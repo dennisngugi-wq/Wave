@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Create Productivity Entry</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background-color: #abc9da;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      overflow-x: hidden;
+    }
+
+    .header,
+    .footer {
+      background-color: #698ea3;
+      padding: 1rem;
+    }
+
+    .header h3 {
+      color: #ffffff;
+      margin: 0;
+    }
+
+    .header h6 a {
+      color: #304675;
+      text-decoration: none;
+    }
+
+    .header h6 span {
+      color: #ffffff;
+    }
+
+    .footer {
+      text-align: center;
+      color: #f7fafc;
+      font-size: 0.9rem;
+    }
+
+    .form-wrapper {
+      background: #ffffff;
+      border-radius: 1rem;
+      padding: 2rem;
+      margin: 2rem auto;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+      max-width: 800px;
+    }
+
+    .form-title {
+      font-weight: 700;
+      color: #304675;
+      margin-bottom: 1.5rem;
+    }
+
+    label {
+      font-weight: 500;
+      color: #698ea3;
+    }
+
+    .form-control,
+    .form-select {
+      border-radius: 0.5rem;
+      border: 1px solid #abc9da;
+    }
+
+    .form-control:focus,
+    .form-select:focus {
+      border-color: #698ea3;
+      box-shadow: 0 0 0 0.2rem rgba(105, 142, 163, 0.25);
+    }
+
+    .btn-primary {
+      background-color: #304675;
+      border-color: #304675;
+      border-radius: 0.5rem;
+    }
+
+    .btn-primary:hover {
+      background-color: #698ea3;
+      border-color: #698ea3;
+    }
+
+    .btn-secondary {
+      background-color: #7b9dad;
+      border-color: #7b9dad;
+      border-radius: 0.5rem;
+      margin-top: 1rem;
+    }
+
+    img.logo {
+      max-height: 60px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Header -->
+  <div class="row header align-items-center">
+    <div class="col-md-4 d-flex align-items-center">
+      <img src="../../images/logo.png" alt="WAVE Logo" class="logo">
+    </div>
+
+    <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
+      <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
+      <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
+        <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
+          <i class="fas fa-home"></i>
+        </a>
+        <span th:text="'Welcome ' + ${currentUserName}">Welcome Supervisor</span> &nbsp;|&nbsp;
+        <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
+        &nbsp;|&nbsp;
+        <form th:action="@{/logout}" method="post" style="display:inline;">
+          <button type="submit" class="btn p-0 m-0 text-white logout" style="text-decoration: none;">Logout</button>
+        </form>
+      </h6>
+    </div>
+  </div>
+
+  <!-- Body -->
+  <div class="row justify-content-center" style="background-color: #ffffff;">
+    <div class="col-12 d-flex justify-content-center" style="background-color: #abc9da;">
+      <div class="form-wrapper">
+        <h2 class="form-title text-center">📝 Create Productivity Entry</h2>
+        <form th:action="@{/employee/fill-productivity}" th:object="${productivityForm}" method="post">
+          <input type="hidden" th:field="*{date}" />
+          <input type="hidden" th:field="*{employeeId}" />
+          <div class="row g-3">
+
+            <div class="col-md-6 mb-3">
+              <label for="assignedProject">Select Project:</label>
+              <select class="form-select" id="assignedProject" name="selectedProjectId" required>
+                <option value="">-- Select a project --</option>
+              </select>
+            </div>
+
+            <div class="col-md-6 mb-3">
+              <label for="assignedTask">Select Task:</label>
+              <select class="form-select" id="assignedTask" th:field="*{selectedTaskId}">
+                <option value="" disabled selected>Select a task</option>
+                <option th:each="task : ${tasks}" th:value="${task.id}" th:text="${task.taskName}"></option>
+              </select>
+            </div>
+
+            <!-- Subtask Dropdown -->
+            <div class="col-md-6 mb-3">
+              <label for="assignedSubtasks">Select Subtasks:</label>
+              <select class="form-select" id="assignedSubtask" th:field="*{selectedSubtaskId}">
+                <option value="" disabled selected>Select a subtask</option>
+                <option th:each="subtask : ${subtasks}" th:value="${subtask.id}"
+                  th:text="${defaultSubtaskNames.contains(subtask.getSubtaskName()) 
+                    ? subtask.getProjectNames() + ' - ' + subtask.getTaskNames() + ' - ' + subtask.subtaskName 
+                    : subtask.getProjectNames() + ' - ' + subtask.getTaskNames() + ' - ' + subtask.subtaskName + ' [' + subtask.unitType + ' - ' + subtask.targetProductivity + ']'}">
+                </option>
+              </select>
+            </div>
+
+            <!-- Affected Task -->
+            <div class="col-md-6 mb-3 d-none" id="affectedTaskGroup">
+              <label for="affectedTask" class="form-label">Affected Task</label>
+              <select class="form-select" id="affectedTask" th:field="*{affectedTaskId}">
+                <option value="" disabled selected>Select affected task</option>
+              </select>
+            </div>
+
+            <!-- Affected Subtask -->
+            <div class="col-md-6 mb-3 d-none" id="affectedSubtaskGroup">
+              <label for="affectedSubtask" class="form-label">Affected Subtask</label>
+              <select class="form-select" id="affectedSubtask" th:field="*{affectedSubtaskId}" disabled>
+                <option value="" disabled selected>Select affected subtask</option>
+              </select>
+            </div>
+
+            <!-- Time Tracker -->
+            <div class="col-12 mb-2">
+              <div class="d-flex gap-2">
+                <button type="button" id="trackBtn" class="btn btn-primary flex-fill">
+                  <i class="fas fa-play"></i> Start Tracking
+                </button>
+                <button type="button" id="pauseBtn" class="btn btn-warning flex-fill d-none">
+                  <i class="fas fa-pause"></i> Pause (Break)
+                </button>
+              </div>
+              <div id="trackStatus" class="text-center mt-2" style="color:#698ea3;"></div>
+              <div id="trackAlert" class="alert alert-warning mt-2 d-none" role="alert"></div>
+            </div>
+
+            <!-- Start Time -->
+            <div class="col-md-6">
+              <label for="startTime" class="form-label">Start Time</label>
+              <input type="time" id="startTime" th:field="*{startTime}" class="form-control" readonly required />
+            </div>
+
+            <!-- End Time -->
+            <div class="col-md-6">
+              <label for="endTime" class="form-label">End Time</label>
+              <input type="time" id="endTime" th:field="*{endTime}" class="form-control" readonly required />
+            </div>
+
+            <!-- Break Time -->
+            <div class="col-md-6">
+              <label for="breakTime" class="form-label">Break Time</label>
+              <input type="text" id="breakTime" th:field="*{breakTime}" class="form-control" readonly
+                pattern="^([01]\d|2[0-3]):([0-5]\d)$" placeholder="Auto-filled from pauses" />
+            </div>
+
+            <!-- Units Completed -->
+            <div class="col-md-6">
+              <label for="unitsCompleted" class="form-label">Units Completed</label>
+              <input type="number" id="unitsCompleted" th:field="*{unitsCompleted}" class="form-control" />
+            </div>
+
+            <!-- Reason for Low Productivity -->
+            <div class="col-12">
+              <label for="reasonLow" class="form-label">Reason for Low Productivity</label>
+              <input type="text" id="reasonLow" th:field="*{reasonLow}" class="form-control" />
+            </div>
+
+            <!-- Submit Button -->
+            <div class="col-12 text-center mt-3">
+              <button type="submit" class="btn btn-primary">Save Entry</button>
+            </div>
+          </div>
+        </form>
+
+        <div class="text-center">
+          <a href="/employee/view-productivity-logs" class="btn btn-secondary">📄 View My Productivity Logs</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="row footer mt-4">
+    <div class="col-12">
+      Work Analytics Value Evaluation Tool<br />
+      Copyright &copy; 2025 by Digital Divide Data.<br />
+      All Rights Reserved.
+    </div>
+  </div>
+
+  <!-- Thymeleaf-provided defaults -->
+  <script th:inline="javascript">
+    /*<![CDATA[*/
+    var defaultSubtaskNames = /*[[${defaultSubtaskNames}]]*/[];
+    /*]]>*/
+  </script>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const projectSelect = document.getElementById('assignedProject');
+      const taskSelect = document.getElementById('assignedTask');
+      const subtaskSelect = document.getElementById('assignedSubtask');
+
+      const affectedTaskGroup = document.getElementById('affectedTaskGroup');
+      const affectedTaskSelect = document.getElementById('affectedTask');
+      const affectedSubtaskGroup = document.getElementById('affectedSubtaskGroup');
+      const affectedSubtaskSelect = document.getElementById('affectedSubtask');
+
+      let tasksCache = [];                        // tasks for the selected project
+      const taskSubtasksMap = new Map();          // cache: taskId -> subtasks[]
+
+      // --- Helpers ---
+      const hideAffected = () => {
+        affectedTaskGroup.classList.add('d-none');
+        affectedTaskSelect.innerHTML = '<option value="" disabled selected>Select affected task</option>';
+
+        affectedSubtaskGroup.classList.add('d-none');
+        affectedSubtaskSelect.innerHTML = '<option value="" disabled selected>Select affected subtask</option>';
+        affectedSubtaskSelect.setAttribute('disabled', 'disabled');
+      };
+
+      const populateAffectedTaskOptions = (tasks) => {
+        affectedTaskSelect.innerHTML = '<option value="" disabled selected>Select affected task</option>';
+        tasks.forEach(t => {
+          const opt = document.createElement('option');
+          opt.value = t.id;
+          opt.textContent = t.taskName;
+          affectedTaskSelect.appendChild(opt);
+        });
+      };
+
+      const populateAffectedSubtaskOptions = (subtasks) => {
+        affectedSubtaskSelect.innerHTML = '<option value="" disabled selected>Select affected subtask</option>';
+        subtasks.forEach(st => {
+          const opt = document.createElement('option');
+          opt.value = st.id;
+          opt.textContent = st.subtaskName + (st.unitType && st.targetProductivity ? ` [${st.unitType} - ${st.targetProductivity}]` : '');
+          affectedSubtaskSelect.appendChild(opt);
+        });
+      };
+
+      // --- Load projects ---
+      fetch('/fetch-projects')
+        .then(response => {
+          if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+          return response.json();
+        })
+        .then(projects => {
+          projectSelect.innerHTML = '<option value="">-- Select a project --</option>';
+          projects.forEach(project => {
+            const option = document.createElement('option');
+            option.value = project.id;
+            option.textContent = project.projectName;
+            projectSelect.appendChild(option);
+          });
+        })
+        .catch(error => {
+          console.error('Failed to load projects:', error);
+          projectSelect.innerHTML = '<option value="">Error loading projects</option>';
+        });
+
+      // --- When Project changes → load tasks ---
+      projectSelect.addEventListener('change', () => {
+        const projectId = projectSelect.value;
+        taskSelect.innerHTML = '<option value="" disabled selected>Select a task</option>';
+        subtaskSelect.innerHTML = '<option value="" disabled selected>Select a subtask</option>';
+        hideAffected();
+        tasksCache = [];
+        taskSubtasksMap.clear();
+
+        if (!projectId) return;
+
+        fetch(`/fetch-tasks/${projectId}`)
+          .then(r => {
+            if (!r.ok) throw new Error(String(r.status));
+            return r.json();
+          })
+          .then(tasks => {
+            tasksCache = Array.isArray(tasks) ? tasks : [];
+            taskSelect.innerHTML = '<option value="" disabled selected>Select a task</option>';
+            tasksCache.forEach(task => {
+              const option = document.createElement('option');
+              option.value = task.id;
+              option.textContent = task.taskName;
+              taskSelect.appendChild(option);
+            });
+          })
+          .catch(error => {
+            console.error('Failed to load tasks:', error);
+            taskSelect.innerHTML = '<option value="" disabled selected>Error loading tasks</option>';
+          });
+      });
+
+      // --- When Task changes → load subtasks ---
+      taskSelect.addEventListener('change', () => {
+        const taskId = taskSelect.value;
+        subtaskSelect.innerHTML = '<option value="" disabled selected>Loading subtasks...</option>';
+        hideAffected();
+
+        if (!taskId) {
+          subtaskSelect.innerHTML = '<option value="" disabled selected>Select a subtask</option>';
+          return;
+        }
+
+        fetch(`/fetch-subtasks/${taskId}`)
+          .then(response => {
+            if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+            return response.json();
+          })
+          .then(subtasks => {
+            subtaskSelect.innerHTML = '<option value="" disabled selected>Select a subtask</option>';
+            subtasks.forEach(subtask => {
+              const option = document.createElement('option');
+              option.value = subtask.id;
+              option.dataset.name = subtask.subtaskName; // keep a clean name for default matching
+              if (defaultSubtaskNames.includes(subtask.subtaskName)) {
+                option.textContent = subtask.subtaskName;
+              } else {
+                option.textContent = `${subtask.subtaskName} [${subtask.unitType} - ${subtask.targetProductivity}]`;
+              }
+              subtaskSelect.appendChild(option);
+            });
+          })
+          .catch(error => {
+            console.error('Failed to load subtasks:', error);
+            subtaskSelect.innerHTML = '<option value="" disabled selected>Error loading subtasks</option>';
+          });
+      });
+
+      // --- When Subtask changes → show Affected task & subtask if default ---
+      subtaskSelect.addEventListener('change', () => {
+        const selectedOpt = subtaskSelect.options[subtaskSelect.selectedIndex];
+        const selectedName = selectedOpt?.dataset?.name || '';
+
+        if (selectedName && defaultSubtaskNames.includes(selectedName)) {
+          // Show groups
+          affectedTaskGroup.classList.remove('d-none');
+          affectedSubtaskGroup.classList.remove('d-none');
+
+          // Populate affected tasks from project cache
+          populateAffectedTaskOptions(tasksCache);
+
+          // Reset affected subtask until a specific task is chosen
+          affectedSubtaskSelect.innerHTML = '<option value="" disabled selected>Select affected subtask</option>';
+          affectedSubtaskSelect.setAttribute('disabled', 'disabled');
+        } else {
+          hideAffected();
+        }
+      });
+
+      // --- When Affected task changes → fetch and enable Affected subtask ---
+      affectedTaskSelect.addEventListener('change', async () => {
+        const taskId = affectedTaskSelect.value;
+        if (!taskId) {
+          affectedSubtaskSelect.innerHTML = '<option value="" disabled selected>Select affected subtask</option>';
+          affectedSubtaskSelect.setAttribute('disabled', 'disabled');
+          return;
+        }
+
+        let subtasks = taskSubtasksMap.get(taskId);
+        if (!subtasks) {
+          try {
+            const r = await fetch(`/fetch-subtasks/${taskId}`);
+            if (!r.ok) throw new Error(String(r.status));
+            subtasks = await r.json();
+            taskSubtasksMap.set(taskId, Array.isArray(subtasks) ? subtasks : []);
+          } catch (e) {
+            console.error('Failed to load affected task subtasks:', e);
+            affectedSubtaskSelect.innerHTML = '<option value="" disabled selected>Error loading affected subtasks</option>';
+            affectedSubtaskSelect.setAttribute('disabled', 'disabled');
+            return;
+          }
+        }
+
+        populateAffectedSubtaskOptions(subtasks || []);
+        affectedSubtaskSelect.removeAttribute('disabled');
+      });
+    });
+  </script>
+
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <script>
+    const startPicker = flatpickr('#startTime', {
+      enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true,
+      clickOpens: false,
+      allowInput: false
+    });
+    const endPicker = flatpickr('#endTime', {
+      enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true,
+      clickOpens: false,
+      allowInput: false
+    });
+
+
+    (function () {
+      const trackBtn = document.getElementById('trackBtn');
+      const pauseBtn = document.getElementById('pauseBtn');
+      const trackStatus = document.getElementById('trackStatus');
+      const trackAlert = document.getElementById('trackAlert');
+      const breakTimeInput = document.getElementById('breakTime');
+
+      const STORAGE_KEY = 'waveTrackingState';
+
+      let tracking = false;      // true once Start has been clicked, until Stop
+      let paused = false;        // true while on a break
+      let startMs = null;        // when tracking originally started
+      let pauseStartMs = null;   // when the current pause began (null if not paused)
+      let totalPausedMs = 0;     // accumulated pause time across all pauses this session
+      let tickInterval = null;
+
+      const showAlert = (msg) => {
+        trackAlert.textContent = msg;
+        trackAlert.classList.remove('d-none');
+      };
+      const hideAlert = () => trackAlert.classList.add('d-none');
+
+      const fmt = (ms) => {
+        const t = Math.max(0, Math.floor(ms / 1000));
+        const p = (n) => String(n).padStart(2, '0');
+        return `${p(Math.floor(t / 3600))}:${p(Math.floor((t % 3600) / 60))}:${p(t % 60)}`;
+      };
+
+      // Formats ms as HH:mm (no seconds) for the breakTime field, matching backend's expected format
+      const fmtHHmm = (ms) => {
+        const totalMinutes = Math.round(ms / 60000);
+        const h = Math.floor(totalMinutes / 60);
+        const m = totalMinutes % 60;
+        const p = (n) => String(n).padStart(2, '0');
+        return `${p(h)}:${p(m)}`;
+      };
+
+      const persist = () => {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          startMs, paused, pauseStartMs, totalPausedMs
+        }));
+      };
+
+      const clearPersisted = () => localStorage.removeItem(STORAGE_KEY);
+
+      const currentPausedMs = () => totalPausedMs + (paused ? (Date.now() - pauseStartMs) : 0);
+
+      const tick = () => {
+        const now = Date.now();
+        const pausedMs = currentPausedMs();
+
+        // Live-update End Time to "now" and Break Time to accumulated pause duration
+        endPicker.setDate(new Date(now), true);
+        breakTimeInput.value = fmtHHmm(pausedMs);
+
+        if (paused) {
+          trackStatus.textContent = 'On break… ' + fmt(now - pauseStartMs) +
+            ' (total worked so far: ' + fmt(now - startMs - pausedMs) + ')';
+        } else {
+          trackStatus.textContent = 'Tracking… ' + fmt(now - startMs - pausedMs);
+        }
+      };
+
+      const enterTrackingUI = () => {
+        trackBtn.innerHTML = '<i class="fas fa-stop"></i> Stop Tracking';
+        trackBtn.classList.remove('btn-primary');
+        trackBtn.classList.add('btn-danger');
+        pauseBtn.classList.remove('d-none');
+        updatePauseBtnUI();
+        tick();
+        tickInterval = setInterval(tick, 1000);
+      };
+
+      const exitTrackingUI = () => {
+        trackBtn.innerHTML = '<i class="fas fa-play"></i> Start Tracking';
+        trackBtn.classList.remove('btn-danger');
+        trackBtn.classList.add('btn-primary');
+        pauseBtn.classList.add('d-none');
+        clearInterval(tickInterval);
+        tickInterval = null;
+      };
+
+      const updatePauseBtnUI = () => {
+        if (paused) {
+          pauseBtn.innerHTML = '<i class="fas fa-play"></i> Resume Tracking';
+          pauseBtn.classList.remove('btn-warning');
+          pauseBtn.classList.add('btn-success');
+        } else {
+          pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Pause (Break)';
+          pauseBtn.classList.remove('btn-success');
+          pauseBtn.classList.add('btn-warning');
+        }
+      };
+
+      // Restore an in-progress session if the page was reloaded mid-tracking
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && saved.startMs) {
+          // discard sessions older than ~16 hours as stale
+          if (Date.now() - saved.startMs > 16 * 60 * 60 * 1000) {
+            clearPersisted();
+          } else {
+            startMs = saved.startMs;
+            totalPausedMs = saved.totalPausedMs || 0;
+            paused = !!saved.paused;
+            pauseStartMs = saved.pauseStartMs || null;
+            tracking = true;
+            startPicker.setDate(new Date(startMs), true);
+            enterTrackingUI();
+          }
+        }
+      } catch (e) {
+        clearPersisted();
+      }
+
+      trackBtn.addEventListener('click', () => {
+        hideAlert();
+
+        if (!tracking) {                       // START
+          startMs = Date.now();
+          totalPausedMs = 0;
+          paused = false;
+          pauseStartMs = null;
+          startPicker.setDate(new Date(startMs), true);
+          tracking = true;
+          persist();
+          enterTrackingUI();
+        } else {                               // STOP
+          const endMs = Date.now();
+          const pausedMs = paused ? (totalPausedMs + (endMs - pauseStartMs)) : totalPausedMs;
+          const workedMs = (endMs - startMs) - pausedMs;
+
+          if (workedMs < 60 * 1000) {          // under 1 minute of actual work
+            showAlert("You can't record less than 1 minute of actual work. Keep tracking, then stop.");
+            return;                            // stay in tracking state
+          }
+
+          endPicker.setDate(new Date(endMs), true);
+          breakTimeInput.value = fmtHHmm(pausedMs);
+
+          clearPersisted();
+          tracking = false;
+          paused = false;
+          pauseStartMs = null;
+          exitTrackingUI();
+          trackStatus.textContent = 'Worked ' + fmt(workedMs) +
+            (pausedMs > 0 ? ' (break: ' + fmt(pausedMs) + ')' : '');
+        }
+      });
+
+      pauseBtn.addEventListener('click', () => {
+        hideAlert();
+        if (!tracking) return;
+
+        if (!paused) {                         // PAUSE (start break)
+          paused = true;
+          pauseStartMs = Date.now();
+          persist();
+          updatePauseBtnUI();
+          tick();
+        } else {                               // RESUME (end break)
+          totalPausedMs += Date.now() - pauseStartMs;
+          paused = false;
+          pauseStartMs = null;
+          persist();
+          updatePauseBtnUI();
+          tick();
+        }
+      });
+    })();
+
+
+
+
+
+
+
+  </script>
+
+  <script>
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
+        location.reload();
+      }
+    });
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WAVE | Tasks</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
+    <style>
+        body {
+            background-color: #abc9da;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .header,
+        .footer {
+            background-color: #698ea3;
+            padding: 1rem;
+        }
+
+        .header h3 {
+            color: #ffffff;
+            margin: 0;
+        }
+
+        .header h6 a {
+            color: #304675;
+            text-decoration: none;
+        }
+
+        .header h6 span {
+            color: #ffffff;
+        }
+
+        .footer {
+            text-align: center;
+            color: #f7fafc;
+            font-size: 0.9rem;
+        }
+
+        .table-wrapper {
+            background: #ffffff;
+            border-radius: 1rem;
+            padding: 2rem;
+            margin: 2rem auto;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .custom-table {
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .custom-table th {
+            background-color: #698ea3;
+            color: #ffffff;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .custom-table td {
+            text-align: center;
+            vertical-align: middle;
+            font-size: 0.9rem;
+            background-color: #ffffff;
+        }
+
+        .custom-table tbody tr:nth-child(odd) td {
+            background-color: #f0f7fa;
+        }
+
+        .custom-table th,
+        .custom-table td {
+            border: 1px solid #dee2e6;
+            padding: 0.75rem;
+        }
+
+        .custom-table tbody tr:hover td {
+            background-color: #e4eff5;
+        }
+
+        .pagination {
+            justify-content: center;
+        }
+
+        .page-link {
+            color: #304675;
+        }
+
+        .page-item.active .page-link {
+            background-color: #304675;
+            border-color: #304675;
+            color: #fff;
+        }
+
+        .btn-view {
+            background-color: #304675;
+            color: #fff;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        .btn-view:hover {
+            background-color: #698ea3;
+        }
+
+        .edit-icon {
+            color: #304675;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .edit-icon:hover {
+            color: #698ea3;
+        }
+
+        img.logo {
+            max-height: 60px;
+        }
+
+        /* Breadcrumb pill styling */
+        .breadcrumb-pill {
+            display: inline-block;
+            background-color: #304675;
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 0.25rem;
+            font-size: 1.1rem;
+            position: relative;
+            /* optional: add a subtle shadow to lift it off the page */
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Arrow pointer on the right */
+        .breadcrumb-pill::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            right: -0.75rem;
+            transform: translateY(-50%);
+            border-top: 0.75rem solid transparent;
+            border-bottom: 0.75rem solid transparent;
+            border-left: 0.75rem solid #304675;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" style="padding: 0;">
+        <!-- Header -->
+        <div class="row header align-items-center">
+            <div class="col-md-4 d-flex align-items-center">
+                <img src="../../images/logo.png" alt="WAVE Logo" class="logo">
+            </div>
+
+            <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
+                <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
+                <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
+                    <!-- Home Icon -->
+                    <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
+                        <i class="fas fa-home"></i>
+                    </a>
+
+                    <!-- Welcome & Links -->
+                    <span th:text="'Welcome ' + ${currentUser}">Welcome Project Manager</span> &nbsp;|&nbsp;
+                    <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
+                    &nbsp;|&nbsp;
+
+                    <!-- Logout Button -->
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn p-0 m-0 text-white logout"
+                            style="text-decoration: none;">Logout</button>
+                    </form>
+                </h6>
+            </div>
+        </div>
+
+        <!-- Main Body -->
+        <div class="table-wrapper">
+
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+                <!-- Heading -->
+                <h4 class="mb-0 flex-grow-1">
+                    <span class="breadcrumb-pill" th:text="'List of ' + ${currentUser}+' tasks'">List of all
+                        tasks</span>
+                </h4>
+
+                <!-- Toolbar Buttons -->
+                <div class="d-flex align-items-center flex-nowrap gap-2">
+                    <a href="/project-manager/panel" class="btn btn-custom text-white"
+                        style="background-color: #304675;">
+                        <i class="fas fa-home me-1"></i> Home
+                    </a>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table custom-table">
+                    <thead>
+                        <tr>
+                            <th>Task Name</th>
+                            <th>Project Name</th>
+                            <th>Office</th>
+                            <th>Subtask</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="task : ${tasks}">
+                            <td th:text="${task.taskName}">Task Name</td>
+
+                            <td>
+                                <span th:if="${task.getProjectNames()?.size() > 0}"
+                                    th:text="${task.getProjectNames().get(0) + (task.getProjectNames().size() > 1 ? ' ...' : '')}"
+                                    th:title="${task.getProjectNames()?.size() > 1 
+              ? #strings.listJoin(task.getProjectNames().subList(1, task.getProjectNames().size()), ', ')
+              : null}">
+                                </span>
+                                <span th:if="${task.getProjectNames() == null || task.getProjectNames().size() == 0}">
+                                    N/A
+                                </span>
+                            </td>
+
+
+                            <td>
+                                <span th:if="${task.getOfficeNames()?.size() > 0}"
+                                    th:text="${task.getOfficeNames().get(0) + (task.getOfficeNames().size() > 1 ? ' ...' : '')}"
+                                    th:title="${task.getOfficeNames()?.size() > 1 
+              ? #strings.listJoin(task.getOfficeNames().subList(1, task.getOfficeNames().size()), ', ')
+              : null}">
+                                </span>
+                                <span th:if="${task.getOfficeNames() == null || task.getOfficeNames().size() == 0}">
+                                    N/A
+                                </span>
+                            </td>
+
+                            <td>
+                                <button class="btn-view"
+                                    th:onclick="'window.location.href=\'/project-manager/view-subtasks/' + ${task.id} + '\';'">
+                                    View Subtasks
+                                </button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Pagination (condensed with ellipses, themed) -->
+            <nav aria-label="Page navigation" th:if="${tasks.totalPages > 1}" th:with="
+       total=${tasks.totalPages},
+       current=${tasks.number},
+       pad=${2},
+       showAll=${total <= (2 * pad + 5)},
+       start=${T(java.lang.Math).max(1, current - pad)},
+       end=${T(java.lang.Math).min(total - 2, current + pad)}
+     ">
+                <ul class="pagination wave mt-4 justify-content-center">
+
+                    <!-- Previous -->
+                    <li class="page-item" th:classappend="${current == 0} ? 'disabled'">
+                        <a class="page-link"
+                            th:href="@{/project-manager/view-tasks(page=${current > 0 ? current - 1 : 0})}">
+                            Previous
+                        </a>
+                    </li>
+
+                    <!-- If few pages, show all -->
+                    <th:block th:if="${showAll}">
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, total - 1)}"
+                            th:classappend="${i == current} ? 'active'">
+                            <a class="page-link" th:href="@{/project-manager/view-tasks(page=${i})}">
+                                [[${i + 1}]]
+                            </a>
+                        </li>
+                    </th:block>
+
+                    <!-- Otherwise condensed with ellipses -->
+                    <th:block th:unless="${showAll}">
+                        <!-- First -->
+                        <li class="page-item" th:classappend="${current == 0} ? 'active'">
+                            <a class="page-link" th:href="@{/project-manager/view-tasks(page=0)}">1</a>
+                        </li>
+
+                        <!-- Left ellipsis -->
+                        <li class="page-item disabled" th:if="${start > 1}">
+                            <a class="page-link">...</a>
+                        </li>
+
+                        <!-- Window -->
+                        <li class="page-item" th:each="i : ${#numbers.sequence(start, end)}"
+                            th:classappend="${i == current} ? 'active'">
+                            <a class="page-link" th:href="@{/project-manager/view-tasks(page=${i})}">
+                                [[${i + 1}]]
+                            </a>
+                        </li>
+
+                        <!-- Right ellipsis -->
+                        <li class="page-item disabled" th:if="${end < total - 2}">
+                            <a class="page-link">...</a>
+                        </li>
+
+                        <!-- Last -->
+                        <li class="page-item" th:classappend="${current == total - 1} ? 'active'">
+                            <a class="page-link" th:href="@{/project-manager/view-tasks(page=${total - 1})}">
+                                [[${total}]]
+                            </a>
+                        </li>
+                    </th:block>
+
+                    <!-- Next -->
+                    <li class="page-item" th:classappend="${current + 1 >= total} ? 'disabled'">
+                        <a class="page-link"
+                            th:href="@{/project-manager/view-tasks(page=${current + 1 < total ? current + 1 : total - 1})}">
+                            Next
+                        </a>
+                    </li>
+
+                </ul>
+            </nav>
+
+        </div>
+
+        <!-- Footer -->
+        <div class="row footer">
+            <div class="col-12">
+                Work Analytics Value Evaluation Tool<br />
+                Copyright &copy; 2025 by Digital Divide Data.<br />
+                All Rights Reserved.
+            </div>
+        </div>
+    </div>
+
+</body>
+
+</html>

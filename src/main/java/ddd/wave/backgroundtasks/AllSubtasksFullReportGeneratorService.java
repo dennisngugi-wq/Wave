@@ -1,0 +1,223 @@
+package ddd.wave.backgroundtasks;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+
+import jakarta.servlet.http.HttpServletResponse;
+
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.streaming.SXSSFWorkbook;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import ddd.wave.entity.Employee;
+import ddd.wave.entity.Productivity;
+import ddd.wave.entity.Subtask;
+import ddd.wave.entity.Supervisor;
+import ddd.wave.repo.ProductivityRepository;
+import ddd.wave.repo.SubtaskRepository;
+
+@Service
+public class AllSubtasksFullReportGeneratorService {
+
+    @Autowired private SubtaskRepository subtaskRepo;
+    @Autowired private ProductivityRepository productivityRepo;
+
+    // --- simple in-memory job store ---
+    private static final class JobInfo {
+        volatile String status; // PENDING | PROCESSING | DONE | FAILED
+        String errorMessage;
+        File resultFile;
+        LocalDate startDate;
+        LocalDate endDate;
+        List<Long> subtaskIds;
+        LocalDateTime createdAt = LocalDateTime.now();
+        LocalDateTime completedAt;
+    }
+    private final Map<String, JobInfo> jobs = new ConcurrentHashMap<>();
+
+    public String startBulkSubtaskReport(List<Long> subtaskIds, LocalDate startDate, LocalDate endDate) {
+        String jobId = UUID.randomUUID().toString();
+        JobInfo info = new JobInfo();
+        info.status = "PENDING";
+        info.startDate = startDate;
+        info.endDate = endDate;
+        info.subtaskIds = new ArrayList<>(subtaskIds);
+        jobs.put(jobId, info);
+
+        // fire & forget
+        generateAsync(jobId);
+        return jobId;
+    }
+
+    public Map<String, Object> getStatus(String jobId) {
+        JobInfo info = jobs.get(jobId);
+        if (info == null) {
+            return Map.of("status", "NOT_FOUND");
+        }
+        Map<String, Object> resp = new LinkedHashMap<>();
+        resp.put("status", info.status);
+        if (info.errorMessage != null) resp.put("errorMessage", info.errorMessage);
+        return resp;
+    }
+
+    public void streamResult(String jobId, HttpServletResponse response) {
+        JobInfo info = jobs.get(jobId);
+        if (info == null || !"DONE".equals(info.status) || info.resultFile == null || !info.resultFile.exists()) {
+            try {
+                response.sendError(HttpServletResponse.SC_NOT_FOUND, "Report not ready or missing");
+            } catch (IOException ignored) {}
+            return;
+        }
+
+        response.setContentType(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        response.setHeader(
+            "Content-Disposition",
+            "attachment; filename=bulk-subtasks-full-report-" + jobId + ".xlsx");
+
+        try {
+            Files.copy(info.resultFile.toPath(), response.getOutputStream());
+            response.flushBuffer();
+        } catch (IOException e) {
+            try { response.sendError(500, "Failed to stream file"); } catch (IOException ignored) {}
+        }
+    }
+
+    // -------- internals --------
+
+    @Async
+    @Transactional(readOnly = true)
+    protected void generateAsync(String jobId) {
+        JobInfo job = jobs.get(jobId);
+        if (job == null) return;
+
+        job.status = "PROCESSING";
+
+        File tempFile = null;
+        try (SXSSFWorkbook workbook = new SXSSFWorkbook(100)) { // streaming
+            Sheet sheet = workbook.createSheet("Detailed Productivity");
+            int rowIdx = 0;
+
+            // Header
+            Row header = sheet.createRow(rowIdx++);
+            header.createCell(0).setCellValue("Project Name");
+            header.createCell(1).setCellValue("Task Name");
+            header.createCell(2).setCellValue("Subtask Name");
+            header.createCell(3).setCellValue("Employee ID");
+            header.createCell(4).setCellValue("Employee Name");
+            header.createCell(5).setCellValue("Supervisor Name(s)");
+            header.createCell(6).setCellValue("Date");
+            header.createCell(7).setCellValue("Start Time");
+            header.createCell(8).setCellValue("End Time");
+            header.createCell(9).setCellValue("Expected Target (Units/Hour)");
+            header.createCell(10).setCellValue("Total Units Completed");
+            header.createCell(11).setCellValue("Total Duration (Hours)");
+            header.createCell(12).setCellValue("Average Units/Hour Attained");
+            header.createCell(13).setCellValue("Percentage Variance");
+            header.createCell(14).setCellValue("Remark Notes");
+
+            // Reusable helpers
+            java.util.function.Function<List<String>, String> firstStr =
+                l -> (l != null && !l.isEmpty()) ? l.get(0) : null;
+
+            // Iterate selected subtasks and append rows
+            for (Long subtaskId : job.subtaskIds) {
+                // Eager fetch employees (same method you used in single-subtask service)
+                Subtask subtask = subtaskRepo.findByIdWithEmployees(subtaskId)
+                        .orElseThrow(() -> new RuntimeException("Subtask not found: " + subtaskId));
+
+                String projectName = firstStr.apply(subtask.getProjectNames());
+                String taskName0   = firstStr.apply(subtask.getTaskNames());
+
+                // join all supervisors for this subtask
+                Set<String> supNames = new LinkedHashSet<>();
+                for (Supervisor s : subtask.getSupervisors()) supNames.add(s.getFullName());
+                String joinedSupervisorNames = String.join(", ", supNames);
+
+                for (Employee employee : subtask.getEmployees()) {
+                    // Pull productivity for THIS employee + THIS (affected) subtask within date range
+                    List<Productivity> records =
+                        productivityRepo.findByEmployeeIdAndAffectedSubtaskIdAndDateBetween(
+                            employee.getId(), subtask.getId(), job.startDate, job.endDate);
+
+                    // Sort to make variance meaningful (by date then startTime)
+                    records.sort(Comparator
+                        .comparing(Productivity::getDate)
+                        .thenComparing(Productivity::getStartTime, Comparator.nullsLast(Comparator.naturalOrder())));
+
+                    double prevUnitsPerHour = 0.0;
+
+                    for (Productivity p : records) {
+                        Row row = sheet.createRow(rowIdx++);
+
+                        // duration in hours (allow fractional)
+                        long minutes = 0L;
+                        if (p.getStartTime() != null && p.getEndTime() != null) {
+                            minutes = ChronoUnit.MINUTES.between(p.getStartTime(), p.getEndTime());
+                        }
+                        double hours = Math.max(minutes / 60.0, 0.000001); // avoid div/0
+
+                        Subtask realSubtask = p.getSubtask(); // authoritative names if they differ
+                        String taskName   = firstStr.apply(realSubtask.getTaskNames());
+                        String subName    = realSubtask.getSubtaskName();
+                        Integer tp = realSubtask.getTargetProductivity();
+                        double expected = tp != null ? tp.doubleValue() : 0.0;
+
+                        double unitsPerHour = p.getUnitsCompleted() / hours;
+                        double variancePct  = (prevUnitsPerHour != 0.0)
+                                ? ((unitsPerHour - prevUnitsPerHour) / prevUnitsPerHour) * 100.0
+                                : 0.0;
+                        prevUnitsPerHour = unitsPerHour;
+
+                        row.createCell(0).setCellValue(nz(projectName));
+                        row.createCell(1).setCellValue(nz(taskName != null ? taskName : taskName0));
+                        row.createCell(2).setCellValue(nz(subName));
+                        row.createCell(3).setCellValue(nz(employee.getUsername()));
+                        row.createCell(4).setCellValue(nz(employee.getFullName()));
+                        row.createCell(5).setCellValue(nz(joinedSupervisorNames));
+                        row.createCell(6).setCellValue(p.getDate() != null ? p.getDate().toString() : "");
+                        row.createCell(7).setCellValue(p.getStartTime() != null ? p.getStartTime().toString() : "");
+                        row.createCell(8).setCellValue(p.getEndTime() != null ? p.getEndTime().toString() : "");
+                        row.createCell(9).setCellValue(expected);
+                        row.createCell(10).setCellValue(p.getUnitsCompleted());
+                        row.createCell(11).setCellValue(hours);
+                        row.createCell(12).setCellValue(round2(unitsPerHour));
+                        row.createCell(13).setCellValue(round2(variancePct));
+                        row.createCell(14).setCellValue(nz(p.getNotes()));
+                    }
+                }
+            }
+
+            // Persist workbook
+            tempFile = File.createTempFile("bulk-subtasks-full-report-" + jobId + "-", ".xlsx");
+            try (FileOutputStream fos = new FileOutputStream(tempFile)) {
+                workbook.write(fos);
+            }
+            workbook.dispose();
+
+            job.resultFile = tempFile;
+            job.status = "DONE";
+            job.completedAt = LocalDateTime.now();
+
+        } catch (Exception e) {
+            job.status = "FAILED";
+            job.errorMessage = e.getMessage();
+            // attempt cleanup
+            if (tempFile != null) try { tempFile.delete(); } catch (Exception ignored) {}
+        }
+    }
+
+    private static String nz(String s) { return s == null ? "" : s; }
+    private static double round2(double v) { return Math.round(v * 100.0) / 100.0; }
+}

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Bulk Subtasks Report</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
+  <style>
+    body {
+      background-color: #abc9da;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .header,
+    .footer {
+      background: #698ea3;
+      padding: 1rem;
+    }
+
+    .header h3 {
+      color: #fff;
+      margin: 0;
+    }
+
+    .footer {
+      text-align: center;
+      color: #f7fafc;
+      font-size: .9rem;
+    }
+
+    .form-wrapper {
+      background: #fff;
+      border-radius: 1rem;
+      padding: 2rem;
+      margin: 2rem auto;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, .1);
+      max-width: 950px;
+    }
+
+    .tree {
+      max-height: 480px;
+      overflow: auto;
+      border: 1px solid #e0eaef;
+      border-radius: .75rem;
+      padding: 1rem;
+      background: #f8fcff;
+    }
+
+    .proj {
+      font-weight: 600;
+      color: #304675;
+      margin-top: .5rem;
+    }
+
+    .task {
+      color: #395a7a;
+      margin-left: 1.25rem;
+    }
+
+    .sub {
+      margin-left: 2.5rem;
+    }
+
+    .sticky-actions {
+      position: sticky;
+      bottom: 0;
+      background: #fff;
+      padding-top: 1rem;
+      margin-top: 1rem;
+      border-top: 1px solid #e6eef3;
+    }
+
+    .filter-bar {
+      background: #f0f7fa;
+      border-radius: .75rem;
+      padding: .75rem 1rem;
+      margin-bottom: 1rem;
+    }
+
+    img.logo {
+      max-height: 60px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container" style="padding:0;">
+    <!-- Header -->
+    <div class="row header align-items-center">
+      <div class="col-md-4 d-flex align-items-center">
+        <img src="../images/logo.png" alt="WAVE Logo" class="logo">
+      </div>
+      <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
+        <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
+        <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
+          <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size:1.1rem;"><i
+              class="fas fa-home"></i></a>
+          <span th:text="'Welcome ' + ${currentUser}">Welcome Project Manager</span> &nbsp;|&nbsp;
+          <a href="/changePassword" class="text-white" style="text-decoration:none;">Change Password</a> &nbsp;|&nbsp;
+          <form th:action="@{/logout}" method="post" style="display:inline;">
+            <button type="submit" class="btn p-0 m-0 text-white logout" style="text-decoration:none;">Logout</button>
+          </form>
+        </h6>
+      </div>
+    </div>
+
+    <div class="form-wrapper">
+      <h4 class="mb-3" style="color:#304675;">Bulk Subtasks Full Report</h4>
+
+      <div class="filter-bar d-flex flex-wrap gap-2 align-items-center">
+        <div class="me-2"><i class="fas fa-filter me-2"></i>Quick filters:</div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="selectAllBtn">Select all</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="clearAllBtn">Clear all</button>
+      </div>
+
+      <form id="bulkReportForm">
+        <input type="hidden" id="_csrf" name="_csrf" th:value="${_csrf.token}" />
+        <input type="hidden" id="_csrf_header" th:value="${_csrf.headerName}" />
+
+        <div class="row g-3">
+          <div class="col-md-7">
+            <div class="tree">
+              <div class="small text-muted mb-2">Select one or more subtasks:</div>
+
+              <!-- Tree: Project -> Task -> Subtasks (checkboxes) -->
+              <div th:each="projEntry : ${projectTaskMap}">
+                <div class="proj">
+                  <i class="far fa-folder-open me-2"></i>
+                  <span th:text="${projEntry.key.name()}">Project</span>
+                  <span class="badge bg-light text-muted border ms-2"
+                    th:text="|ID:${projEntry.key.code()}|">ID:N/A</span>
+                </div>
+
+                <div th:each="taskEntry : ${projEntry.value}">
+                  <div class="task">
+                    <span class="me-2" style="color:#698ea3;">↳</span>
+                    <span th:text="${taskEntry.key.name()}">Task</span>
+                    <span class="badge bg-light text-muted border ms-2"
+                      th:text="|ID:${taskEntry.key.id()}|">ID:N/A</span>
+                  </div>
+
+                  <div th:each="sub : ${taskEntry.value}" class="sub form-check">
+                    <input class="form-check-input subtask-check" type="checkbox" th:id="|sub_${sub.subtaskId()}|"
+                      name="subtaskIds" th:value="${sub.subtaskId()}" />
+                    <label class="form-check-label" th:for="|sub_${sub.subtaskId()}|">
+                      <span class="fw-medium" th:text="${sub.subtaskName()}">Subtask</span>
+                      <span class="badge border ms-2" style="background:#eaf1f5;color:#2b4a5a;border-color:#cfd8dc;"
+                        th:text="|ID:${sub.subtaskId()}|">ID:—</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div class="my-2"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-md-5">
+            <div class="card border-0 shadow-sm">
+              <div class="card-body">
+                <h6 class="mb-3" style="color:#304675;">Date range</h6>
+
+                <div class="mb-3">
+                  <label class="form-label">Start Date</label>
+                  <input type="date" id="startDate" name="startDate" class="form-control" required />
+                </div>
+                <div class="mb-3">
+                  <label class="form-label">End Date</label>
+                  <input type="date" id="endDate" name="endDate" class="form-control" required />
+                </div>
+
+                <div class="sticky-actions">
+                  <button type="submit" class="btn btn-primary w-100" style="background:#698ea3;border:none;">
+                    <i class="fas fa-file-arrow-down me-2"></i>Generate Report
+                  </button>
+                  <p class="mt-2 text-center" id="statusMessage" style="color:#304675;"></p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </form>
+
+    </div>
+
+    <!-- Footer -->
+    <div class="row footer">
+      <div class="col-12">
+        Work Analytics Value Evaluation Tool<br />
+        Copyright &copy; 2025 by Digital Divide Data.<br />
+        All Rights Reserved.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById("bulkReportForm");
+    const statusEl = document.getElementById("statusMessage");
+    const csrfToken = document.getElementById("_csrf")?.value;
+    const csrfHeader = document.getElementById("_csrf_header")?.value;
+
+    document.getElementById("selectAllBtn").addEventListener("click", () => {
+      document.querySelectorAll(".subtask-check").forEach(cb => cb.checked = true);
+    });
+    document.getElementById("clearAllBtn").addEventListener("click", () => {
+      document.querySelectorAll(".subtask-check").forEach(cb => cb.checked = false);
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+
+      const checked = [...document.querySelectorAll(".subtask-check:checked")].map(cb => cb.value);
+      if (checked.length === 0) {
+        statusEl.innerText = "Please select at least one subtask.";
+        return;
+      }
+
+      const startDate = document.getElementById("startDate").value;
+      const endDate = document.getElementById("endDate").value;
+      if (!startDate || !endDate) {
+        statusEl.innerText = "Please choose both start and end dates.";
+        return;
+      }
+
+      const formData = new FormData();
+      checked.forEach(id => formData.append("subtaskIds", id)); // multiple keys -> Spring List<Long>
+      formData.append("startDate", startDate);
+      formData.append("endDate", endDate);
+
+      statusEl.innerText = "Starting bulk report…";
+
+      fetch("/project-manager/request-full-reports", {
+        method: "POST",
+        body: formData,
+        headers: csrfHeader && csrfToken ? { [csrfHeader]: csrfToken } : {}
+      })
+        .then(res => res.json())
+        .then(data => {
+          if (data.jobId) {
+            waitForCompletion(data.jobId);
+          } else {
+            statusEl.innerText = data.error || "Failed to start report.";
+          }
+        })
+        .catch(err => {
+          console.error(err);
+          statusEl.innerText = "Something went wrong.";
+        });
+    });
+
+    function waitForCompletion(jobId) {
+      const interval = setInterval(() => {
+        fetch(`/project-manager/full-reports-status/${jobId}`)
+          .then(res => res.json())
+          .then(data => {
+            if (data.status === "DONE") {
+              clearInterval(interval);
+              statusEl.innerText = "Report is ready. Downloading…";
+              window.location.href = `/project-manager/download-full-report/${jobId}`;
+            } else if (data.status === "FAILED") {
+              clearInterval(interval);
+              statusEl.innerText = "Report failed: " + (data.errorMessage || "Unknown error");
+            } else {
+              statusEl.innerText = "Processing…";
+            }
+          })
+          .catch(() => { /* ignore transient poll errors */ });
+      }, 3000);
+    }
+  </script>
+</body>
+
+</html>

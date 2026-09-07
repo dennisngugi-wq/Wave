@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WAVE | Projects</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
+    <style>
+        body {
+            background-color: #abc9da;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .header,
+        .footer {
+            background-color: #698ea3;
+            padding: 1rem;
+        }
+
+        .header h3 {
+            color: #ffffff;
+            margin: 0;
+        }
+
+        .header h6 a {
+            color: #304675;
+            text-decoration: none;
+        }
+
+        .header h6 span {
+            color: #ffffff;
+        }
+
+        .footer {
+            text-align: center;
+            color: #f7fafc;
+            font-size: 0.9rem;
+        }
+
+        .table-wrapper {
+            background: #ffffff;
+            border-radius: 1rem;
+            padding: 2rem;
+            margin: 2rem auto;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .custom-table {
+            border: 1px solid #ccc;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .custom-table th {
+            background-color: #698ea3;
+            color: #ffffff;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .custom-table td {
+            text-align: center;
+            vertical-align: middle;
+            font-size: 0.9rem;
+            background-color: #ffffff;
+        }
+
+        .custom-table tbody tr:nth-child(odd) td {
+            background-color: #f0f7fa;
+        }
+
+        .custom-table th,
+        .custom-table td {
+            border: 1px solid #dee2e6;
+            padding: 0.75rem;
+        }
+
+        .custom-table tbody tr:hover td {
+            background-color: #e4eff5;
+        }
+
+        .btn-view {
+            background-color: #304675;
+            color: #fff;
+            font-size: 0.9rem;
+            padding: 0.5rem 1rem;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        .btn-view:hover {
+            background-color: #698ea3;
+        }
+
+        .edit-icon {
+            color: #304675;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .edit-icon:hover {
+            color: #698ea3;
+        }
+
+        img.logo {
+            max-height: 60px;
+        }
+
+        /* Breadcrumb pill styling */
+        .breadcrumb-pill {
+            display: inline-block;
+            background-color: #304675;
+            color: #fff;
+            padding: 0.5rem 1rem;
+            border-radius: 0.25rem;
+            font-size: 1.1rem;
+            position: relative;
+            /* optional: add a subtle shadow to lift it off the page */
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Arrow pointer on the right */
+        .breadcrumb-pill::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            right: -0.75rem;
+            transform: translateY(-50%);
+            border-top: 0.75rem solid transparent;
+            border-bottom: 0.75rem solid transparent;
+            border-left: 0.75rem solid #304675;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" style="padding: 0;">
+        <!-- Header -->
+        <div class="row header align-items-center">
+            <div class="col-md-4 d-flex align-items-center">
+                <img src="../../images/logo.png" alt="WAVE Logo" class="logo">
+            </div>
+
+            <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
+                <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
+                <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
+                    <!-- Home Icon -->
+                    <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
+                        <i class="fas fa-home"></i>
+                    </a>
+
+                    <!-- Welcome & Links -->
+                    <span th:text="'Welcome ' + ${currentUser}">Welcome Admin</span> &nbsp;|&nbsp;
+                    <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
+                    &nbsp;|&nbsp;
+
+                    <!-- Logout Button -->
+                    <form th:action="@{/logout}" method="post" style="display:inline;">
+                        <button type="submit" class="btn p-0 m-0 text-white logout"
+                            style="text-decoration: none;">Logout</button>
+                    </form>
+                </h6>
+            </div>
+        </div>
+
+        <!-- Main Body -->
+        <div class="table-wrapper">
+
+            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+                <!-- Heading -->
+                <h4 class="mb-0 flex-grow-1">
+                    <span class="breadcrumb-pill" th:text="${client.clientName} + ' projects'">Clients</span>
+                </h4>
+
+                <!-- Toolbar Buttons -->
+                <div class="d-flex align-items-center flex-nowrap gap-2">
+                    <a href="/admin/panel" class="btn btn-custom text-white" style="background-color: #304675;">
+                        <i class="fas fa-home me-1"></i> Home
+                    </a>
+
+                    <!-- Add Project -->
+                    <a href="/admin/add-project" class="btn btn-custom text-white" style="background-color: #304675;">
+                        <i class="fas fa-plus me-1"></i> Project
+                    </a>
+
+                    <!-- Search by Name -->
+                    <form class="input-group" style="max-width: 200px;" method="get"
+                        th:action="@{'/admin/search-projects/' + ${client.id}}">
+                        <input type="text" class="form-control" name="term" placeholder="Name/ID/Office"
+                            th:value="${term}" />
+                        <button class="btn btn-outline-secondary" type="submit">
+                            <i class="fas fa-search"></i>
+                        </button>
+                    </form>
+
+                    <!-- Refresh -->
+                    <a th:href="@{'/admin/search-projects/' + ${client.id}}" class="btn btn-outline-secondary">
+                        <i class="fas fa-sync-alt"></i>
+                    </a>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table custom-table">
+                    <thead>
+                        <tr>
+                            <th>Project ID</th>
+                            <th>Office</th>
+                            <th>Project Name</th>
+                            <th>Service Line</th>
+                            <th>Tasks</th>
+                            <th>Edit Project</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="project : ${projects}">
+                            <td th:text="${project.projectCode}">Project ID</td>
+                            <td th:text="${project.office}">Project Office</td>
+                            <td th:text="${project.projectName}">Project Name</td>
+                            <td th:text="${project.serviceLine}">Service Line</td>
+                            <td>
+                                <button class="btn-view"
+                                    th:onclick="'window.location.href=\'/admin/view-tasks/' + ${project.id} + '\';'">
+                                    View Tasks
+                                </button>
+                            </td>
+                            <td>
+                                <i class="fas fa-edit edit-icon"
+                                    th:onclick="'window.location.href=\'/admin/edit-project/' + ${project.id} + '\''"></i>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="row footer">
+            <div class="col-12">
+                Work Analytics Value Evaluation Tool<br />
+                Copyright &copy; 2025 by Digital Divide Data.<br />
+                All Rights Reserved.
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>
