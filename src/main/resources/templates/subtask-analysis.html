@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Subtask analysis</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <style>
+    .sa-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:1rem; margin-bottom:1.5rem; }
+    .sa-kpi { background:#fff; border:1px solid var(--w-line); border-radius:14px; padding:1rem 1.15rem; box-shadow:0 1px 3px rgba(16,24,40,.05); }
+    .sa-kpi .lbl { font-size:.8rem; color:#667085; display:flex; align-items:center; gap:.4rem; }
+    .sa-kpi .lbl i { color:#98a2b3; }
+    .sa-kpi .val { font-size:1.6rem; font-weight:700; color:var(--w-navy); line-height:1.2; margin-top:.25rem; }
+    .sa-kpi .sub { font-size:.78rem; color:#667085; margin-top:.15rem; }
+    .sa-kpi.good .val { color:#12804a; } .sa-kpi.warn .val { color:#b26b00; } .sa-kpi.bad .val { color:#c0392b; }
+    .sa-bar { height:6px; background:#eef1f5; border-radius:99px; margin-top:.5rem; overflow:hidden; }
+    .sa-bar span { display:block; height:100%; border-radius:99px; }
+    .sa-meta { display:flex; flex-wrap:wrap; gap:.5rem; margin-top:.5rem; }
+    .sa-tag { background:#f2f4f7; color:#344054; border-radius:999px; padding:.15rem .65rem; font-size:.78rem; }
+    .sa-grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:1.5rem; margin-bottom:1.5rem; }
+    @media (max-width: 992px) { .sa-grid { grid-template-columns:1fr; } }
+    .sa-card-h { display:flex; justify-content:space-between; align-items:center; padding:1rem 1.25rem .25rem; }
+    .sa-card-h h5 { margin:0; font-size:1rem; font-weight:600; color:var(--w-navy); }
+    .sa-card-h small { color:#667085; }
+    .sa-chart { position:relative; height:300px; padding:.5rem 1rem 1rem; }
+    .sa-st { display:inline-block; border-radius:999px; padding:.15rem .6rem; font-size:.74rem; font-weight:600; }
+    .sa-st.above { background:#e8f6ee; color:#12804a; } .sa-st.near { background:#fff5e0; color:#a15c00; }
+    .sa-st.below { background:#fdecec; color:#c0392b; } .sa-st.none { background:#f2f4f7; color:#667085; }
+    .sa-pct { display:flex; align-items:center; gap:.5rem; min-width:120px; }
+    .sa-pct .sa-bar { flex:1; margin:0; }
+    .sa-periods .btn { border-radius:999px !important; margin-right:.3rem; }
+  </style>
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page" style="max-width:1240px">
+          <div class="rpt-head">
+            <div>
+              <h2><span th:text="${#strings.trim(s.subtaskName)}">Subtask</span>
+                <span class="wt-status ms-1" th:classappend="${s.subTaskStatus.name() == 'OPEN'} ? 'ok' : 'off'" th:text="${s.subTaskStatus.name() == 'OPEN'} ? 'Open' : 'Closed'"></span></h2>
+              <p><span th:text="${project}"></span><span th:if="${!#strings.isEmpty(task)}" th:text="' › ' + ${task}"></span></p>
+              <div class="sa-meta">
+                <span class="sa-tag" th:text="'Unit: ' + ${s.unitType}"></span>
+                <span class="sa-tag" th:if="${measured}" th:text="'Target ' + ${target} + ' units / hr'"></span>
+                <span class="sa-tag" th:text="${assigned} + ' people assigned'"></span>
+              </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+              <a class="btn btn-sm btn-outline-primary" th:href="@{'/supervisor/view-employees/' + ${s.id}}"><i class="fas fa-users me-1"></i> People</a>
+              <a class="btn btn-sm btn-outline-secondary" th:href="@{'/supervisor/pull-subtaskreport/' + ${s.id}}"><i class="fas fa-file-lines me-1"></i> Summary report</a>
+              <a class="btn btn-sm btn-outline-secondary" th:href="@{'/supervisor/pull-full-subtaskreport/' + ${s.id}}"><i class="fas fa-table-list me-1"></i> Full report</a>
+              <a class="btn btn-sm btn-primary" th:if="${!people.isEmpty()}" th:href="@{/messages/compose(to=${people.![id]})}"><i class="fas fa-envelope me-1"></i> Email these people</a>
+            </div>
+          </div>
+
+          <section class="rpt-card mb-3"><div class="rpt-body d-flex flex-wrap align-items-center gap-2">
+            <div class="sa-periods">
+              <a class="btn btn-sm" th:each="o : ${ {{'7days','Last 7 days'},{'week','This week'},{'month','This month'},{'last-month','Last month'}} }"
+                 th:href="@{'/supervisor/view-subtask-dashboard/' + ${s.id}(range=${o[0]})}" th:text="${o[1]}"
+                 th:classappend="${range == o[0]} ? 'btn-primary' : 'btn-outline-secondary'"></a>
+            </div>
+            <form method="get" class="d-flex align-items-center gap-1 ms-auto">
+              <input type="hidden" name="range" value="custom">
+              <input type="date" name="from" class="form-control form-control-sm" th:value="${from}" aria-label="From">
+              <span class="text-muted small">to</span>
+              <input type="date" name="to" class="form-control form-control-sm" th:value="${to}" aria-label="To">
+              <button class="btn btn-sm" th:classappend="${range == 'custom'} ? 'btn-primary' : 'btn-outline-secondary'">Show</button>
+            </form>
+          </div></section>
+
+          <div class="sa-kpis">
+            <div class="sa-kpi"><div class="lbl"><i class="fas fa-user-check"></i> People who worked</div>
+              <div class="val"><span th:text="${active}">0</span><small class="text-muted fs-6"> / <span th:text="${assigned}"></span></small></div>
+              <div class="sa-bar"><span th:style="'background:#4f7bd9;width:' + ${assigned > 0 ? active * 100 / assigned : 0} + '%'"></span></div></div>
+            <div class="sa-kpi"><div class="lbl"><i class="fas fa-clock"></i> Time worked</div>
+              <div class="val" th:text="${time}">0h</div><div class="sub" th:text="${avgDay} + ' a day per person'"></div></div>
+            <div class="sa-kpi" th:if="${measured}"><div class="lbl"><i class="fas fa-cubes"></i> Units done</div>
+              <div class="val" th:text="${#numbers.formatInteger(units, 1, 'COMMA')}">0</div><div class="sub" th:text="${entries} + ' entries'"></div></div>
+            <div class="sa-kpi" th:if="${measured}" th:classappend="${teamPct == null} ? '' : (${teamPct >= 100} ? 'good' : (${teamPct >= 80} ? 'warn' : 'bad'))">
+              <div class="lbl"><i class="fas fa-gauge-high"></i> Team units / hr</div>
+              <div class="val" th:text="${teamRate != null} ? ${teamRate} : '-'">0</div>
+              <div class="sub" th:text="${teamPct != null} ? ${teamPct} + '% of the ' + ${target} + ' target' : 'No entries yet'"></div>
+              <div class="sa-bar" th:if="${teamPct != null}"><span th:style="'width:' + ${teamPct > 100 ? 100 : teamPct} + '%;background:' + (${teamPct >= 100} ? '#12a06a' : (${teamPct >= 80} ? '#f29d0b' : '#d64545'))"></span></div></div>
+            <div class="sa-kpi" th:if="${measured}" th:classappend="${below > 0} ? 'bad' : 'good'"><div class="lbl"><i class="fas fa-triangle-exclamation"></i> Below 80% of target</div>
+              <div class="val" th:text="${below}">0</div><div class="sub" th:text="${onTarget} + ' at or above target'"></div></div>
+            <div class="sa-kpi" th:unless="${measured}"><div class="lbl"><i class="fas fa-list-check"></i> Entries</div>
+              <div class="val" th:text="${entries}">0</div><div class="sub">This subtask is counted in hours</div></div>
+          </div>
+
+          <div class="sa-grid">
+            <section class="rpt-card">
+              <div class="sa-card-h"><h5>Day by day</h5><small th:text="${measured} ? 'Units (bars) and units per hour (line) against target' : 'Hours worked per day'"></small></div>
+              <div class="sa-chart"><canvas id="saDays"></canvas></div>
+            </section>
+            <section class="rpt-card">
+              <div class="sa-card-h"><h5 th:text="${measured} ? 'Units per hour by person' : 'Hours by person'">By person</h5><small th:if="${measured}">dashed line = target</small></div>
+              <div class="sa-chart" th:style="'height:' + ${people.size() > 8 ? 60 + people.size() * 26 : 300} + 'px'"><canvas id="saPeople"></canvas></div>
+            </section>
+          </div>
+
+          <section class="rpt-card mb-4">
+            <div class="sa-card-h pb-3"><h5>People</h5><small th:text="${people.size()} + ' with entries' + (${idle.isEmpty()} ? '' : ', ' + ${idle.size()} + ' without')"></small></div>
+            <div class="table-responsive">
+              <table class="table align-middle mb-0" data-wv-tools-off>
+                <thead><tr><th>Name</th><th>Staff ID</th><th class="text-end">Days</th><th class="text-end">Time</th>
+                  <th class="text-end" th:if="${measured}">Units</th><th class="text-end" th:if="${measured}">Units / hr</th>
+                  <th th:if="${measured}">Of target</th><th th:if="${measured}">Status</th><th>Last entry</th></tr></thead>
+                <tbody>
+                  <tr th:each="p : ${people}">
+                    <td><a th:href="@{'/people/' + ${p.id}}" class="fw-semibold text-decoration-none" th:text="${p.name}"></a></td>
+                    <td class="text-muted" th:text="${p.staffId}"></td>
+                    <td class="text-end" th:text="${p.days}"></td>
+                    <td class="text-end" th:text="${p.time()}"></td>
+                    <td class="text-end" th:if="${measured}" th:text="${p.units}"></td>
+                    <td class="text-end fw-semibold" th:if="${measured}" th:text="${p.perHour != null} ? ${p.perHour} : '-'"></td>
+                    <td th:if="${measured}"><div class="sa-pct" th:if="${p.ofTarget != null}">
+                      <div class="sa-bar"><span th:style="'width:' + ${p.ofTarget > 100 ? 100 : p.ofTarget} + '%;background:' + (${p.ofTarget >= 100} ? '#12a06a' : (${p.ofTarget >= 80} ? '#f29d0b' : '#d64545'))"></span></div>
+                      <small th:text="${p.ofTarget} + '%'"></small></div><span th:if="${p.ofTarget == null}" class="text-muted">-</span></td>
+                    <td th:if="${measured}"><span class="sa-st" th:classappend="${p.status}"
+                        th:text="${p.status == 'above'} ? 'On target' : (${p.status == 'near'} ? 'Close' : (${p.status == 'below'} ? 'Below target' : 'No units'))"></span></td>
+                    <td class="text-muted" th:text="${p.last != null} ? ${#temporals.format(p.last, 'EEE d MMM')} : '-'"></td>
+                  </tr>
+                  <tr th:if="${people.isEmpty()}"><td colspan="9" class="text-center text-muted py-4">Nobody entered work on this subtask in this period.</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <details class="px-3 py-2 border-top" th:if="${!idle.isEmpty()}">
+              <summary class="small fw-semibold text-muted" style="cursor:pointer" th:text="'Assigned but no entries in this period (' + ${idle.size()} + ')'"></summary>
+              <div class="d-flex flex-wrap gap-2 py-2">
+                <a th:each="i : ${idle}" class="sa-tag text-decoration-none" th:href="@{'/people/' + ${i.id}}" th:text="${i.full_name} + ' · ' + ${i.username}"></a>
+              </div>
+            </details>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/chartjs/chart.umd.min.js"></script>
+  <script th:inline="javascript">
+    (function () {
+      var c = JSON.parse(/*[[${chartJson}]]*/ '{}');
+      if (!window.Chart) return;
+      Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+      Chart.defaults.color = '#667085';
+      Chart.defaults.animation = false;
+      var grid = { color: '#eef1f5' };
+      var days = c.measured ? [
+        { type: 'bar', label: 'Units', data: c.units, backgroundColor: 'rgba(79,123,217,.75)', borderRadius: 5, yAxisID: 'y', order: 2 },
+        { type: 'line', label: 'Units / hr', data: c.rate, borderColor: '#12a06a', backgroundColor: '#12a06a', tension: .3, spanGaps: true, yAxisID: 'y1', order: 1 },
+        { type: 'line', label: 'Target / hr', data: c.labels.map(function () { return c.target; }), borderColor: '#d64545', borderDash: [6, 4], pointRadius: 0, borderWidth: 1.5, yAxisID: 'y1', order: 0 }
+      ] : [{ type: 'bar', label: 'Hours', data: c.hours, backgroundColor: 'rgba(79,123,217,.75)', borderRadius: 5 }];
+      new Chart(document.getElementById('saDays'), {
+        data: { labels: c.labels, datasets: days },
+        options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8 } },
+            tooltip: { callbacks: { afterBody: function (it) { var p = c.people[it[0].dataIndex]; return p ? p + (p === 1 ? ' person' : ' people') : ''; } } } },
+          scales: Object.assign({ x: { grid: { display: false } }, y: { beginAtZero: true, grid: grid, title: { display: true, text: c.measured ? 'Units' : 'Hours' } } },
+            c.measured ? { y1: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'Units / hr' } } } : {}) }
+      });
+      var colors = c.personRate.map(function (v) {
+        if (!c.measured || v == null || !c.target) return '#4f7bd9';
+        return v >= c.target ? '#12a06a' : v >= c.target * .8 ? '#f29d0b' : '#d64545';
+      });
+      var sets = [{ label: c.measured ? 'Units / hr' : 'Hours', data: c.personRate, backgroundColor: colors, borderRadius: 5, barThickness: 16 }];
+      var targetLine = { id: 'targetLine', afterDatasetsDraw: function (ch) {
+        if (!c.measured || !c.target) return;
+        var x = ch.scales.x.getPixelForValue(c.target), a = ch.chartArea, g = ch.ctx;
+        g.save(); g.strokeStyle = '#d64545'; g.setLineDash([6, 4]); g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(x, a.top); g.lineTo(x, a.bottom); g.stroke(); g.restore();
+      } };
+      new Chart(document.getElementById('saPeople'), {
+        type: 'bar', data: { labels: c.names, datasets: sets }, plugins: [targetLine],
+        options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false } },
+          scales: { x: { beginAtZero: true, grid: grid, suggestedMax: c.measured ? c.target * 1.2 : undefined }, y: { grid: { display: false }, ticks: { autoSkip: false } } } }
+      });
+    })();
+  </script>
+</body>
+</html>

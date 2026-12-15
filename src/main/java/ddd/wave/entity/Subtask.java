@@ -10,6 +10,7 @@ import ddd.wave.util.SubTaskStatus;
 import ddd.wave.util.UnitType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import org.hibernate.annotations.SQLRestriction;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
@@ -35,9 +36,12 @@ public class Subtask {
 
 	@ManyToMany
 	@JoinTable(name = "subtask_employee", joinColumns = @JoinColumn(name = "subtask_id"), inverseJoinColumns = @JoinColumn(name = "employee_id"))
+	// Live data also lists other account types on these links; load only the matching type.
+	@SQLRestriction("user_type = 'Employee'")
 	private List<Employee> employees = new ArrayList<>();
 
 	@ManyToMany(mappedBy = "subtasks")
+	@SQLRestriction("user_type = 'Supervisor'")
 	private Set<Supervisor> supervisors = new HashSet<>();
 
 	@OneToMany(mappedBy = "subtask")
@@ -62,6 +66,48 @@ public class Subtask {
 
 	@Column(nullable = false)
 	private boolean isTargetsManaged = false;
+
+
+	/** Null or APPROVED = live. PENDING = waiting for the location admin. DECLINED = turned down. */
+	@jakarta.persistence.Column(name = "approval", length = 16)
+	private String approval;
+
+	/** An admin can switch a project, task or subtask off: it stays in the system but nobody can log work on it. */
+	@jakarta.persistence.Column(name = "enabled", nullable = false, columnDefinition = "boolean default true")
+	private boolean enabled = true;
+
+	public boolean isEnabled() {
+		return enabled;
+	}
+
+	public void setEnabled(boolean enabled) {
+		this.enabled = enabled;
+	}
+
+	/** The office this subtask belongs to; empty = the office of its task. */
+	@jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+	@jakarta.persistence.Column(name = "office", length = 16)
+	private ddd.wave.util.Office office;
+
+	public ddd.wave.util.Office getOffice() {
+		return office;
+	}
+
+	public void setOffice(ddd.wave.util.Office office) {
+		this.office = office;
+	}
+
+	public String getApproval() {
+		return approval;
+	}
+
+	public void setApproval(String approval) {
+		this.approval = approval;
+	}
+
+	public boolean isPendingOrDeclined() {
+		return "PENDING".equals(approval) || "DECLINED".equals(approval);
+	}
 
 	// Constructors
 	public Subtask() {
@@ -116,6 +162,7 @@ public class Subtask {
 		SubtaskForm subTaskForm = new SubtaskForm();
 		subTaskForm.setId(id);
 		subTaskForm.setSubtaskName(subtaskName);
+		subTaskForm.setOffice(office == null ? "" : office.name());
 		subTaskForm.setTargetLevel(getTargetLevel());
 		subTaskForm.setTargetsManaged(isTargetsManaged);
 
@@ -151,6 +198,18 @@ public class Subtask {
 
 	public void setProductivities(List<Productivity> productivities) {
 		this.productivities = productivities;
+	}
+
+	/** False for leave, downtime and hours-only subtasks: they have no target to meet. */
+	@com.fasterxml.jackson.annotation.JsonIgnore
+	@jakarta.persistence.Transient
+	public boolean isMeasured() {
+		return ddd.wave.config.CompanyActivity.isMeasured(this);
+	}
+
+	/** Measured for work with these units: HOURS subtasks count when units were logged. */
+	public boolean isMeasured(long units) {
+		return ddd.wave.config.CompanyActivity.isMeasured(this, units);
 	}
 
 	public UnitType getUnitType() {
@@ -248,6 +307,7 @@ public class Subtask {
 
 	public List<String> getOfficeNames() {
 		Set<String> officeNames = new HashSet<>();
+		if (office != null) return new ArrayList<>(List.of(office.name()));
 		for (Task t : tasks) {
 
 			officeNames.addAll(t.getOfficeNames());

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<section th:fragment="team" class="st-team" id="team">
+  <style>
+    .st-team { background: #fff; border-radius: 12px; box-shadow: 0 2px 10px rgba(16,24,40,.07); padding: 1rem 1.1rem; margin: 0 0 1rem; }
+    .st-head { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; justify-content: space-between; }
+    .st-head h5 { margin: 0; color: #304675; font-weight: 700; }
+    .st-head small { display: block; color: #6b7280; }
+    .st-tabs { display: inline-flex; gap: 4px; padding: 4px; background: #e9edf3; border-radius: 10px; }
+    .st-tabs a { padding: .35rem .8rem; border-radius: 8px; font-weight: 600; font-size: .85rem; color: #4b5563; text-decoration: none; }
+    .st-tabs a.is-on { background: #304675; color: #fff; }
+    .st-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin: .85rem 0; }
+    .st-sum div { background: #f6f8fb; border-radius: 10px; padding: .6rem .9rem; }
+    .st-sum b { display: block; font-size: 1.25rem; color: #1f2a44; }
+    .st-sum span { font-size: .8rem; color: #6b7280; }
+    .st-pill { display: inline-block; border-radius: 20px; padding: .1rem .6rem; font-size: .78rem; font-weight: 600; white-space: nowrap; background: #eceff3; color: #5b6472; }
+    .st-ok { background: #e3f4ec; color: #0f7a52; }
+    .st-low { background: #fdecec; color: #b42318; }
+  </style>
+  <div class="st-head">
+    <h5><i class="fas fa-users me-2"></i>Employees on <span th:text="${teamSubtask.subtaskName}">subtask</span>
+      <small th:text="'Productivity on this subtask' + (${teamFrom} == '' ? ', all time' : ' since ' + ${teamFrom}) + '. Target: ' + ${teamSubtask.targetProductivity} + ' per hour.'"></small></h5>
+    <a class="btn text-white ms-auto me-2" style="background-color:#304675" th:if="${currentRoleKey == 'admin' or currentRoleKey == 'superadmin'}"
+       th:href="@{'/admin/assign-employees/' + ${teamSubtask.id}}"><i class="fas fa-user-check me-1"></i> Assign employees</a>
+    <nav class="st-tabs" aria-label="Period">
+      <a href="?range=today#team" th:classappend="${teamPeriod == 'today'} ? 'is-on'">Today</a>
+      <a href="?range=week#team" th:classappend="${teamPeriod == 'week'} ? 'is-on'">This week</a>
+      <a href="?range=month#team" th:classappend="${teamPeriod == 'month'} ? 'is-on'">This month</a>
+      <a href="?range=all#team" th:classappend="${teamPeriod == 'all'} ? 'is-on'">All time</a>
+    </nav>
+  </div>
+  <div class="st-sum">
+    <div><b th:text="${teamAssigned}">0</b><span>Employees assigned</span></div>
+    <div><b th:text="${teamHours}">0h 00m</b><span>Time worked</span></div>
+    <div><b th:text="${teamUnits}">0</b><span>Units completed</span></div>
+    <div><b th:text="${teamRate}">-</b><span>Units per hour</span></div>
+  </div>
+  <p class="text-muted mb-0" th:if="${#lists.isEmpty(team)}">No employees have been assigned to this subtask yet.</p>
+  <div class="table-responsive" th:unless="${#lists.isEmpty(team)}">
+    <table class="table custom-table">
+      <thead><tr><th>Staff ID</th><th>Name</th><th>Entries</th><th>Time worked</th><th>Units</th><th>Units / hr</th><th>Result</th><th>Last entry</th><th>Logs</th></tr></thead>
+      <tbody>
+        <tr th:each="m : ${team}">
+          <td th:text="${m.staffId}"></td>
+          <td><span th:text="${m.name}"></span>
+            <span class="st-pill st-ok" th:if="${m.workingNow}">Working now</span>
+            <span class="st-pill" th:unless="${m.assigned}">No longer assigned</span></td>
+          <td th:text="${m.count}"></td>
+          <td th:text="${m.hours}"></td>
+          <td th:text="${m.units}"></td>
+          <td th:text="${m.rate}"></td>
+          <td><span class="st-pill" th:classappend="${m.result == 'On target'} ? 'st-ok' : (${m.result == 'Below target'} ? 'st-low' : '')" th:text="${m.result}"></span></td>
+          <td th:text="${m.lastEntry}"></td>
+          <td><a class="wt-link" th:href="@{/supervisor/view-productivity-logs/{id}(id=${m.id}, subtask=${teamSubtask.id})}">View logs</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</body>
+</html>

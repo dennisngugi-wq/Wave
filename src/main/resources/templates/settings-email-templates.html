@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Email templates</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <style>
+    .st-tabs { display:flex; gap:.4rem; margin-bottom:1rem; flex-wrap:wrap; }
+    .st-tabs a { padding:.45rem .95rem; border-radius:999px; border:1px solid #e4e7ec; background:#fff; color:#344054; text-decoration:none; font-size:.88rem; }
+    .st-tabs a.on { background:#304675; border-color:#304675; color:#fff; }
+    .st-tabs a.soon { color:#98a2b3; pointer-events:none; }
+    .st-state { display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem; border-radius:14px; border:1px solid #e4e7ec; background:#fff; margin-bottom:1rem; }
+    .st-state .ic { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex:none; }
+    .st-state.on .ic { background:#e8f6ee; color:#12804a; } .st-state.off .ic { background:#fff5e0; color:#a15c00; }
+    .st-state b { display:block; color:#101828; } .st-state small { color:#667085; }
+    .st-sec { padding:1.25rem 1.5rem; border-bottom:1px solid #f0f2f5; }
+    .st-sec:last-child { border-bottom:0; }
+    .st-sec h6 { color:#304675; font-weight:700; margin-bottom:.2rem; display:flex; align-items:center; gap:.5rem; }
+    .st-sec > p { color:#667085; font-size:.85rem; margin-bottom:1rem; }
+    .st-must { background:#eef2fa; color:#304675; font-size:.7rem; font-weight:700; border-radius:999px; padding:.1rem .5rem; text-transform:uppercase; letter-spacing:.04em; }
+    .st-switch { padding-left:1rem !important; display:flex; align-items:flex-start; gap:.75rem; padding:.8rem 1rem; border:1px solid #e4e7ec; border-radius:12px; }
+    .st-switch .form-check-input { width:2.6em; height:1.35em; margin:0; flex:none; cursor:pointer; }
+    .st-switch .form-check-input:checked { background-color:#304675; border-color:#304675; }
+    .st-switch b { display:block; font-size:.92rem; } .st-switch small { color:#667085; }
+    .st-test { display:flex; gap:.6rem; flex-wrap:wrap; align-items:flex-end; }
+    .st-test .form-control { max-width:340px; }
+    .st-help { font-size:.8rem; color:#667085; margin-top:.3rem; }
+    .st-big { display:inline-flex; align-items:center; gap:.6rem; border:0; border-radius:999px; padding:.55rem 1.1rem .55rem .55rem; background:#304675; color:#fff; font-weight:600; font-size:.9rem; white-space:nowrap; }
+    .st-big .st-knob { width:40px; height:22px; border-radius:999px; background:rgba(255,255,255,.3); position:relative; flex:none; }
+    .st-big .st-knob::after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .2s; }
+    .st-big.is-on { background:#fff; color:#b42318; border:1px solid #f3c7c3; } .st-big.is-on .st-knob { background:#12804a; } .st-big.is-on .st-knob::after { left:21px; }
+    .st-big:disabled { opacity:.55; cursor:not-allowed; }
+    @media (max-width: 640px) { .st-state { flex-wrap:wrap; } }
+    .st-foot { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; padding:1rem 1.5rem; background:#f9fafb; border-radius:0 0 16px 16px; }
+  </style>
+
+  <style>
+    .tp-group { margin-bottom:1.25rem; }
+    .tp-group h3 { font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:#98a2b3; font-weight:700; margin:0 0 .5rem; }
+    .tp-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:.75rem; }
+    .tp-item { display:flex; gap:.85rem; align-items:flex-start; background:#fff; border:1px solid #e4e7ec; border-radius:14px; padding:1rem 1.1rem; color:inherit; text-decoration:none; transition:border-color .2s, transform .2s; }
+    .tp-item:hover { border-color:#304675; transform:translateY(-2px); }
+    .tp-ic { flex:none; width:38px; height:38px; border-radius:10px; background:#eef2fa; color:#304675; display:flex; align-items:center; justify-content:center; }
+    .tp-item b { display:block; color:#101828; font-size:.93rem; } .tp-item small { display:block; color:#667085; font-size:.8rem; line-height:1.4; margin-top:.15rem; }
+    .tp-subj { display:block; color:#344054; font-size:.8rem; margin-top:.4rem; font-style:italic; }
+    .tp-tag { display:inline-block; font-size:.68rem; font-weight:700; border-radius:999px; padding:.05rem .5rem; margin-left:.35rem; vertical-align:middle; }
+    .tp-tag.custom { background:#eef2fa; color:#304675; } .tp-tag.std { background:#f2f4f7; color:#667085; }
+    .tp-common textarea { font-size:.9rem; }
+    .tp-link { color:#101828; text-decoration:none; } .tp-link:hover { color:#304675; text-decoration:underline; }
+    .tp-rowic { color:#304675; width:18px; text-align:center; }
+    #tpTable td { vertical-align:middle; } #tpTable td:nth-child(3), #tpTable td:nth-child(4) { color:#475467; font-size:.86rem; max-width:340px; }
+  </style>
+  <link rel="stylesheet" th:href="@{/css/wave-dash.css}">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page" style="max-width:1180px">
+          <div class="rpt-head"><div><h2>Email settings</h2>
+            <p>The wording of every email WAVE sends. Change any of them to suit your team; figures, tables and links are added by WAVE and stay correct whatever you write.</p></div></div>
+          <nav class="st-tabs" aria-label="Email settings sections">
+            <a th:if="${canAccount}" href="/settings/email"><i class="fas fa-server me-1"></i> Account &amp; sending</a>
+            <a class="on" href="/settings/email/templates"><i class="fas fa-pen-to-square me-1"></i> Email templates</a>
+            <a href="/settings/email/activity"><i class="fas fa-chart-bar me-1"></i> Sent emails</a>
+          </nav>
+
+          <div class="wd-kpis four" th:with="total=${templates.size()}, edited=${changed.size()}">
+            <a class="wd-kpi" href="#tpTable"><div><span class="wd-kpi-lbl">Emails WAVE sends</span><b th:text="${total}">0</b><small>each one can be reworded</small></div>
+              <span class="wd-ico navy"><i class="fas fa-envelope"></i></span></a>
+            <a class="wd-kpi" href="#tpTable"><div><span class="wd-kpi-lbl">Reworded by your team</span><b th:text="${edited}">0</b><small>changed from the standard text</small></div>
+              <span class="wd-ico green"><i class="fas fa-pen"></i></span></a>
+            <a class="wd-kpi" href="#tpTable"><div><span class="wd-kpi-lbl">Standard wording</span><b th:text="${total - edited}">0</b><small>still as WAVE ships them</small></div>
+              <span class="wd-ico steel"><i class="fas fa-file-lines"></i></span></a>
+            <a class="wd-kpi" href="#tpCommon"><div><span class="wd-kpi-lbl">Greeting and sign-off</span><b>3</b><small>shared by every email</small></div>
+              <span class="wd-ico amber"><i class="fas fa-layer-group"></i></span></a>
+          </div>
+
+          <div class="table-wrapper" id="tpTable">
+            <table class="table custom-table">
+              <thead><tr><th>Email</th><th>Group</th><th>Sent to</th><th>When it is sent</th><th>Wording</th><th>Actions</th></tr></thead>
+              <tbody>
+                <th:block th:each="g : ${ {'Leave','Approvals','Performance','Messages','System'} }">
+                  <tr th:each="t : ${templates}" th:if="${t.group == g}">
+                    <td class="wt-strong"><a class="tp-link" th:href="@{'/settings/email/templates/' + ${t.key}}">
+                      <i class="fas me-2 tp-rowic" th:classappend="${g == 'Leave'} ? 'fa-umbrella-beach' : (${g == 'Approvals'} ? 'fa-circle-check' : (${g == 'Performance'} ? 'fa-chart-line' : (${g == 'Messages'} ? 'fa-comment-dots' : 'fa-vial')))"></i><span th:text="${t.label}"></span></a></td>
+                    <td th:text="${g == 'Messages'} ? 'Send Email starters' : ${g}"></td>
+                    <td th:text="${t.recipient}"></td>
+                    <td th:text="${t.when}"></td>
+                    <td><span class="wt-pill" th:classappend="${changed.contains(t.key)} ? 'ok' : ''" th:text="${changed.contains(t.key)} ? 'Reworded' : 'Standard'"></span></td>
+                    <td><a class="btn btn-outline-primary btn-sm" title="Edit this email" th:href="@{'/settings/email/templates/' + ${t.key}}"><i class="fas fa-pen me-1"></i> Edit</a></td>
+                  </tr>
+                </th:block>
+              </tbody>
+            </table>
+          </div>
+
+          <form method="post" th:action="@{/settings/email/templates/common}" class="rpt-card tp-common mt-3" id="tpCommon">
+            <div class="st-sec">
+              <h6><i class="fas fa-layer-group"></i> Used in every email</h6>
+              <p>The greeting at the top, the sign-off at the end and the note in the footer. <code>{name}</code> is the person's name (taken from their full name, or from their email address when there is no name).</p>
+              <div class="row g-3">
+                <div class="col-md-4"><label class="form-label fw-semibold" for="greeting">Greeting</label>
+                  <input class="form-control" id="greeting" name="greeting" th:value="${greeting}" maxlength="200"></div>
+                <div class="col-md-4"><label class="form-label fw-semibold" for="signoff">Sign-off</label>
+                  <textarea class="form-control" id="signoff" name="signoff" rows="3" maxlength="400" th:text="${signoff}"></textarea></div>
+                <div class="col-md-4"><label class="form-label fw-semibold" for="footer">Footer note</label>
+                  <textarea class="form-control" id="footer" name="footer" rows="3" maxlength="600" th:text="${footer}"></textarea></div>
+              </div>
+            </div>
+            <div class="st-foot"><span class="small text-muted">Admins, managers and solutions managers can change the wording of emails. Supervisors use them but cannot change them.</span>
+              <button class="btn btn-primary px-4" type="submit"><i class="fas fa-floppy-disk me-1"></i> Save</button></div>
+          </form>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+</html>

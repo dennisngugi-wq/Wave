@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Location Admins</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page">
+          <div th:replace="~{fragments/people-tabs :: tabs('locations')}"></div>
+          <div class="rpt-head"><div><h2>Location admins</h2>
+            <p>Place an admin in an office (NBO, PNH, VTE) to make them its location admin: new projects, tasks and subtasks of that office made by anyone else wait for their approval, by email or here. Admins with no office look after every office.</p></div></div>
+          <div class="alert alert-info" role="status" th:if="${locNotice}" th:text="${locNotice}"></div>
+          <div class="alert alert-danger" role="alert" th:if="${locError}" th:text="${locError}"></div>
+          <div class="alert alert-secondary" th:unless="${canChange}">Only the super admin or an admin of every office can change this.</div>
+          <section class="rpt-card"><div class="rpt-body"><div class="table-responsive"><table class="table align-middle mb-0">
+            <thead><tr><th>Staff ID</th><th>Name</th><th>Email</th><th>Office</th><th>Status</th></tr></thead>
+            <tbody><tr th:each="a : ${admins}">
+              <td th:text="${a.username}"></td><td><strong th:text="${a.name}"></strong></td><td th:text="${a.email}"></td>
+              <td><form th:action="@{'/admin/location-admins/' + ${a.id}}" method="post" class="m-0 d-flex gap-2">
+                <select name="office" class="form-select form-select-sm" style="max-width:220px" data-no-search th:disabled="${!canChange}" onchange="this.form.submit()">
+                  <option value="" th:selected="${a.office == null}">Every office</option>
+                  <option th:each="o : ${offices}" th:value="${o}" th:text="${o} + ' (location admin)'" th:selected="${a.office == o}"></option>
+                </select></form></td>
+              <td><span class="wv-pill" th:text="${a.active} ? 'Active' : 'Inactive'"></span></td>
+            </tr></tbody></table></div></div></section>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script>document.querySelectorAll('select.ts').forEach((el) => { if (window.TomSelect) new TomSelect(el, { maxOptions: 50, dropdownParent: 'body' }); });</script>
+</body>
+</html>

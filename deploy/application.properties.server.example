@@ -1,0 +1,65 @@
+# WAVE on the live server. Copy to /home/ubuntu/application.properties (next to the jar) and replace every CHANGE_ME.
+# Keep this file private on the server: chmod 600 /home/ubuntu/application.properties
+
+server.port=8080
+server.servlet.session.timeout=30m
+
+spring.datasource.url=jdbc:mysql://127.0.0.1:3306/wave?allowPublicKeyRetrieval=true&useSSL=false&serverTimezone=UTC
+spring.datasource.username=CHANGE_ME
+spring.datasource.password=CHANGE_ME
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.show-sql=false
+spring.jpa.open-in-view=true
+spring.jpa.properties.hibernate.default_batch_fetch_size=200
+
+spring.servlet.multipart.max-file-size=25MB
+spring.servlet.multipart.max-request-size=25MB
+app.project-documents.storage-path=/home/ubuntu/wave-project-documents
+
+# These only matter on a brand-new database (the live one already has its super admin).
+app.superadmin.username=superadmin
+app.superadmin.fullname=WAVE Super Admin
+app.superadmin.email=CHANGE_ME
+app.superadmin.password=CHANGE_ME
+app.users.start.password=CHANGE_ME
+default.project.manager.fullname=Default Project Manager
+default.project.manager.username=DddDefaultProjectManager
+default.project.manager.email=default.pm@digitaldividedata.com
+default.project.manager.startpassword=CHANGE_ME
+default.supervisor.fullname=Default Supervisor
+default.supervisor.username=DddDefaultSupervisor
+default.supervisor.email=default.supervisor@digitaldividedata.com
+default.supervisor.startpassword=CHANGE_ME
+default.task.name=Project Down Time
+wave.default.taskNames=Project Down Time
+wave.default.subtaskNames=Meeting,Client Technical Downtime,3rd Party Tool Technical Downtime,DDD Technical Downtime,Idle Time (No work),Practice work,Break Time
+
+# A long random value (for example: openssl rand -hex 32)
+app.remember-me.key=CHANGE_ME
+
+logging.file.name=/home/ubuntu/logs/wave.log
+logging.level.root=INFO
+logging.level.ddd.wave=INFO
+logging.logback.rollingpolicy.max-file-size=10MB
+logging.logback.rollingpolicy.max-history=30
+logging.logback.rollingpolicy.total-size-cap=500MB
+
+# Email: start with it off. Turn it on from Settings > Email once the Gmail app password is given to the app as the
+# environment variables WAVE_MAIL_USERNAME and WAVE_MAIL_PASSWORD (never in this file).
+wave.mail.enabled=${WAVE_MAIL_ENABLED:false}
+wave.mail.from=${WAVE_MAIL_FROM:${WAVE_MAIL_USERNAME:}}
+wave.mail.redirect-to=${WAVE_MAIL_REDIRECT_TO:}
+wave.base-url=${WAVE_BASE_URL:http://56.228.51.27:8080}
+wave.mail.monthly.enabled=${WAVE_MAIL_MONTHLY:false}
+wave.mail.monthly.cron=0 0 7 1 * *
+spring.mail.host=smtp.gmail.com
+spring.mail.port=587
+spring.mail.username=${WAVE_MAIL_USERNAME:}
+spring.mail.password=${WAVE_MAIL_PASSWORD:}
+spring.mail.properties.mail.smtp.auth=true
+spring.mail.properties.mail.smtp.starttls.enable=true
+spring.mail.properties.mail.smtp.connectiontimeout=10000
+spring.mail.properties.mail.smtp.timeout=10000
+spring.mail.properties.mail.smtp.writetimeout=10000
+
+# Do NOT add wave.seed.* here: the made-up test data and the downtime seeder must stay off on live.

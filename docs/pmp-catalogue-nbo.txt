@@ -1,0 +1,115 @@
+# Read from PMP "Create Productivity Entry" on 2026-12-08 (projects visible to the signed-in user). Read only.
+# T|key|task~subtask;subtask      P|project|task keys
+T|0|Project Downtime~Meeting;Client Technical Downtime;3rd Party Tool Technical Downtime;DDD Technical Downtime;Idle Time (No work);Practice work;Break Time
+T|1|Big Data Analysis~Data Analysis
+T|2|Training~DDD Tool Training;Client Tool Training;Refresher Training;New Hire Training;New Process Training;Due to lack of work
+T|3|Quality Control (Review)~Digitization_Review Structure;Digitization_Review Text;Digitization_Review Zoning;Digitization_IP_Pre-metadata Checking;Digitization_Review Page Sequence;Digitization_Review Cropping;AIML_Annotation;Processing
+T|4|Rework~Digitization_Review Structure;Digitization_Review Text;Digitization_Review Zoning;Digitization_IP_Pre-metadata Checking;Digitization_Review Page Sequence;Digitization_Review Cropping;AIML_Annotation;Processing_Correction
+T|5|Project Management and Supervision~Work Planning and Allocation;Delivery Monitoring and Reporting;Team Coaching;Client Coordination;Process Improvement
+T|6|Image and Lidar Labeling~Image and Lidar Labeling
+T|7|MSL Worklflow~First Pass;Ad hoc workflow
+T|8|FTE~FTE
+T|9|Web Research and Entry~Data Entry;URL Information;Amazon URLs
+T|a|Financial Analysis~Financial Data Analysis;Financial Data Analysis Unit Based
+T|b|Tagging Tables~Tagging Tables (Large);Tagging Tables (Small)
+T|c|Manual Download~Manual Download
+T|d|Name/URL Validation~Name/URL Validation
+T|e|Verifying Hospital Names~Verifying Hospital Names
+T|f|Matching Files~Matching Files
+T|g|Finding Hospital Pricing Files~Finding Hospital Pricing Files
+T|h|CCN Matching~CCN Matching
+T|i|Finding Facilities Telephone Numbers~Finding Facilities Telephone Numbers
+T|j|Data Entry Double Key - KChar~Data Entry KChar
+T|k|OCR~Property Data PDFs OCR
+T|l|100% Review of OCR Output~Review & Editing of OCR
+T|m|Output Hamonization~Output Hamonization
+T|n|Document Editing~Document editing QA & Review
+T|o|Ocr Plate Transcription~Licence Plate OCR;QA
+T|p|State Plates Transcription~1st Key;QA
+T|q|Color labeling Transcription~Color labeling
+T|r|Quality Control (Review)~OCR & State Labeling
+T|s|Labeling~Crops and weeds meristem annotation
+T|t|Quality Control (Review)~Crops and weeds meristem annotation
+T|u|Data Entry - Records~Records Entry;Datasets Research
+T|v|Project Support - Engineering~Script Engineering
+T|w|Data Clean up and Validation~Chat Agent Validation;UN Data: Codelist Geography Mapping
+T|x|Research and Development~Source Data;Croissant Metadata;India Census Mapping;India Census Mapping - Review
+T|y|Data Update and Maintenance~Search Import Refresh Status
+T|z|Data Clean up and Validation~Autorater Evals
+T|10|Project Downtime~Meeting
+T|11|Metadata Zoning~Meta Data;Reason Title Type;Journal Title type;Image Conversion
+T|12|Tiff Renaming~Tiff Renaming
+T|13|TOC Book Marking~Book Marking
+T|14|Xenomatix Crack detection~Annotation Xenomatix;Review Xenomatix
+T|15|Xenomatix large distress and lane demarcation~Annotation
+T|16|Xenomatix QGIS~Annotation
+T|17|Soybean Stem Anomally~Image Annotation
+T|18|Corn Canopy~Annotation
+T|19|Corn Classification~Annotation;Full plots- Stitched
+T|1a|Rice Classification~Annotation;Stitched Rice Labelling
+T|1b|Bean pod~Bean pod-Annotation
+T|1c|Soybean Grain insect~Annotation
+T|1d|Anthracnose Bean Pod~Annotation
+T|1e|Whitefly Count~Annotation
+T|1f|Cereal Count~Annotation;Annotation complex;Annotation 2
+T|1g|Soybean Classification 2~Annotation;QC
+T|1h|Cotton Aphid~Annotation
+T|1i|Weed- Amaranthus~Annotation
+T|1j|Echinochloa Project~Annotation
+T|1k|Cotton Project~Annotation;QC
+T|1l|Rice Panicle~Annotation- Rice Panicle
+T|1m|Echinochloa Panicle~Annotation
+T|1n|Soybean Canopy~Annotation;QC
+T|1o|Scandit Alert Validation (Do not use)~Alert Validation - Votes
+T|1p|Scandit Validation - Rejection (Do not use)~Alert Validation - Alert Rejection
+T|1q|Shelfview~Realogram;ShelfView Gaps;Alert Validation Votes
+T|1r|Label Cloud~Realogram Correction;Alert Validation;GC-LC;AVIP
+T|1s|Specimen Sheets Processing~Keying;Validation;QA
+T|1t|Folders Processing~Keying;Validation
+T|1u|Project Management and Supervision~Work Planning and Allocation;Delivery Monitoring and Reporting;Team Coaching;Client Coordination;Process Improvement;QA
+T|1v|Project Downtime~Meeting;Client Technical Downtime;Client Technical Downtime;Client Technical Downtime
+T|1w|Cocoa Pod Annotation~Annotation
+T|1x|Lidar Segmentation~Lidar Segmentation
+T|1y|3D~Review;Labelling;Meta Review 1;Meta Review 2
+T|1z|GW~Labelling
+T|20|Vega~Labelling
+T|21|Omega~Labelling
+T|22|NRIB Pilot~NRIB Pilot;Client Test;NRIB Production
+T|23|Project Downtime~Meeting;Client Technical Downtime;Client Technical Downtime;Client Technical Downtime;3rd Party Tool Technical Downtime;DDD Technical Downtime;Idle Time (No work);Practice work;Break Time
+T|24|Lane Let~Labelling;Labelling Complex
+T|25|Bounding Boxes Creation~Object Detection
+T|26|Project Torc~Labelling
+T|27|Video Annotation~Video Annotation
+T|28|Video Review~Video Review
+T|29|Research and Development~GCC & US ESG Sources
+T|2a|Project Downtime~Break Time
+T|2b|Annual_Planned~Public Holiday;Annual Leave;Sick Leave;Project downtime
+T|2c|Training (Operator)~Training (Operator)
+T|2d|Annual_Unplanned~Sick Leave;Project Downtime;Personal Leave;Sick Leave
+T|2e|Company Downtime~Meeting;Team Engagement
+T|2f|Rework~Digitization_IP_Pre-metadata Checking
+T|2g|Project Management and Supervision~Work Planning and Allocation;Delivery Monitoring and Reporting;Team Coaching;Client Coordination;Process Improvement;Pilot Team
+P|101806 Bovitz - CS|0,1,2,3,4,5
+P|102528 Cruise - Data Labeling and Mapping Workflows RFI|0,6,7,2,3,4,3,4,5
+P|102634 Welocalize - Music Lyrics Transcription and QA (Africa)|0,8,2,3,4,5
+P|102710 Citadel-London|0,4,9,a,2,3,5
+P|102731 Data Scraping|0,4,8,b,c,d,e,f,g,h,i,2,3,5
+P|102937 Welocalize - Swahili and Hausa 2023|0,8,2,3,4,5
+P|102954 Federal Reserve Bank of Philadelphia - Property Data Transcription & Tagging|0,j,k,l,m,2,3,4,5
+P|103065 Laws.Africa - Document Editing Services|0,n,2,3,4,5
+P|103203 Selex ES - CV OCR Consensus|0,4,o,p,q,2,r,5
+P|103235 Verdant CV 2024|0,4,s,2,t,5
+P|103289 Data Commons 2024|0,4,u,v,w,x,y,z,2,3,5
+P|103337 Coherent DIgital Newspapers Digitization|10,11,12,13,5
+P|103514 Xenomatix Crack detection|0,4,14,15,16,2,3,5
+P|103578 Syngenta Crop 2025 Multi|0,4,17,18,19,1a,1b,1c,1d,1e,1f,1g,1h,1i,1j,1k,1l,1m,1n,2,3,5
+P|103605 Scandit Production ShelfView 2025-2026|0,4,1o,1p,1q,1r,2,3,5
+P|103632 California Academy of Sciences - Data Entry|10,1s,1t,1u
+P|103661 Barry Callebaut - Cocoa Harvesting ML Models|1v,1w,5
+P|103694 Uber AI Solutions - AV Labelling 2025-26|0,4,1x,1y,1z,20,21,22,2,3,5
+P|103741 HD Map Annotation Pilot|23,4,24,2,3,5
+P|103761 Map labelling|23,25,2,3,4,5
+P|103784 Applied Intuition - L4 VLA Annotation - Project Torc|23,26,2,3,4,5
+P|103841 Egocentric Data Collection|23,27,28,2,3,4,5
+P|103869 Source Coverage Expansion, Phase 1: GCC and US|29,5
+P|Company Downtime - NBO|2a,2b,2c,2d,2e,2f,2g

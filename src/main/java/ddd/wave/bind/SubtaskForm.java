@@ -18,6 +18,15 @@ public class SubtaskForm {
 
 	private boolean targetsManaged;
 	private String targetLevel = "Not Managed";
+	private String office = "";
+
+	public String getOffice() {
+		return office;
+	}
+
+	public void setOffice(String office) {
+		this.office = office;
+	}
 
 	// Getters and Setters
 

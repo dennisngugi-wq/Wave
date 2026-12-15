@@ -72,6 +72,11 @@ public class AllSubtasksFullReportGeneratorService {
     }
 
     public void streamResult(String jobId, HttpServletResponse response) {
+        streamResult(jobId, "xlsx", response);
+    }
+
+    /** Sends the finished report as Excel ("xlsx") or PDF ("pdf"). */
+    public void streamResult(String jobId, String format, HttpServletResponse response) {
         JobInfo info = jobs.get(jobId);
         if (info == null || !"DONE".equals(info.status) || info.resultFile == null || !info.resultFile.exists()) {
             try {
@@ -79,18 +84,10 @@ public class AllSubtasksFullReportGeneratorService {
             } catch (IOException ignored) {}
             return;
         }
-
-        response.setContentType(
-            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        response.setHeader(
-            "Content-Disposition",
-            "attachment; filename=bulk-subtasks-full-report-" + jobId + ".xlsx");
-
         try {
-            Files.copy(info.resultFile.toPath(), response.getOutputStream());
-            response.flushBuffer();
+            ddd.wave.util.ReportDownloads.stream(info.resultFile, "bulk-subtasks-full-report-" + jobId, "Bulk Subtasks Full Report", format, response);
         } catch (IOException e) {
-            try { response.sendError(500, "Failed to stream file"); } catch (IOException ignored) {}
+            try { response.sendError(500, "Failed to build the report file: " + e.getMessage()); } catch (IOException ignored) {}
         }
     }
 
@@ -114,7 +111,7 @@ public class AllSubtasksFullReportGeneratorService {
             header.createCell(0).setCellValue("Project Name");
             header.createCell(1).setCellValue("Task Name");
             header.createCell(2).setCellValue("Subtask Name");
-            header.createCell(3).setCellValue("Employee ID");
+            header.createCell(3).setCellValue("Staff ID");
             header.createCell(4).setCellValue("Employee Name");
             header.createCell(5).setCellValue("Supervisor Name(s)");
             header.createCell(6).setCellValue("Date");
@@ -126,6 +123,12 @@ public class AllSubtasksFullReportGeneratorService {
             header.createCell(12).setCellValue("Average Units/Hour Attained");
             header.createCell(13).setCellValue("Percentage Variance");
             header.createCell(14).setCellValue("Remark Notes");
+            header.createCell(15).setCellValue("Breaks");
+            header.createCell(16).setCellValue("Entry Type");
+			header.createCell(17).setCellValue("Typing Practice");
+			header.createCell(18).setCellValue("Night Shift");
+			header.createCell(19).setCellValue("Late Entry");
+			header.createCell(20).setCellValue("Late Reason");
 
             // Reusable helpers
             java.util.function.Function<List<String>, String> firstStr =
@@ -162,10 +165,7 @@ public class AllSubtasksFullReportGeneratorService {
                         Row row = sheet.createRow(rowIdx++);
 
                         // duration in hours (allow fractional)
-                        long minutes = 0L;
-                        if (p.getStartTime() != null && p.getEndTime() != null) {
-                            minutes = ChronoUnit.MINUTES.between(p.getStartTime(), p.getEndTime());
-                        }
+                        long minutes = p.workedMinutes();
                         double hours = Math.max(minutes / 60.0, 0.000001); // avoid div/0
 
                         Subtask realSubtask = p.getSubtask(); // authoritative names if they differ
@@ -195,6 +195,12 @@ public class AllSubtasksFullReportGeneratorService {
                         row.createCell(12).setCellValue(round2(unitsPerHour));
                         row.createCell(13).setCellValue(round2(variancePct));
                         row.createCell(14).setCellValue(nz(p.getNotes()));
+                        row.createCell(15).setCellValue(p.getBreaksShown());
+                        row.createCell(16).setCellValue(p.getEntryType());
+				row.createCell(17).setCellValue(p.getTypingPracticeText());
+				row.createCell(18).setCellValue(p.isNightShift() ? "Yes" : "No");
+				row.createCell(19).setCellValue(p.isLate() ? "Yes (" + p.getDaysLate() + (p.getDaysLate() == 1 ? " day" : " days") + ")" : "No");
+				row.createCell(20).setCellValue(p.getLateReason() == null ? "" : p.getLateReason());
                     }
                 }
             }

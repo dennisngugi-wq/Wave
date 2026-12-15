@@ -4,237 +4,353 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WAVE | Create Productivity Entry</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
+  <title th:text="${teamMode} ? 'WAVE | Add Team Entry' : 'WAVE | Create Productivity Entry'">WAVE | Create Productivity Entry</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+    <style>
+        .form-wrapper { background: #ffffff; border-radius: 1rem; padding: 2rem; margin: 2rem auto; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); max-width: 800px; }
+    </style>
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
   <style>
-    body {
-      background-color: #abc9da;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      margin: 0;
-      overflow-x: hidden;
-    }
-
-    .header,
-    .footer {
-      background-color: #698ea3;
-      padding: 1rem;
-    }
-
-    .header h3 {
-      color: #ffffff;
-      margin: 0;
-    }
-
-    .header h6 a {
-      color: #304675;
-      text-decoration: none;
-    }
-
-    .header h6 span {
-      color: #ffffff;
-    }
-
-    .footer {
-      text-align: center;
-      color: #f7fafc;
-      font-size: 0.9rem;
-    }
-
-    .form-wrapper {
-      background: #ffffff;
-      border-radius: 1rem;
-      padding: 2rem;
-      margin: 2rem auto;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-      max-width: 800px;
-    }
-
-    .form-title {
-      font-weight: 700;
-      color: #304675;
-      margin-bottom: 1.5rem;
-    }
-
-    label {
-      font-weight: 500;
-      color: #698ea3;
-    }
-
-    .form-control,
-    .form-select {
-      border-radius: 0.5rem;
-      border: 1px solid #abc9da;
-    }
-
-    .form-control:focus,
-    .form-select:focus {
-      border-color: #698ea3;
-      box-shadow: 0 0 0 0.2rem rgba(105, 142, 163, 0.25);
-    }
-
-    .btn-primary {
-      background-color: #304675;
-      border-color: #304675;
-      border-radius: 0.5rem;
-    }
-
-    .btn-primary:hover {
-      background-color: #698ea3;
-      border-color: #698ea3;
-    }
-
-    .btn-secondary {
-      background-color: #7b9dad;
-      border-color: #7b9dad;
-      border-radius: 0.5rem;
-      margin-top: 1rem;
-    }
-
-    img.logo {
-      max-height: 60px;
-    }
+    .entry-mode { display: flex; gap: 4px; padding: 4px; margin-bottom: .75rem; background: #e9edf3; border-radius: 10px; }
+    .entry-mode button { flex: 1; border: 0; background: none; border-radius: 8px; padding: .55rem .5rem; font-weight: 600; color: #4b5563; }
+    .entry-mode button.is-on { background: #304675; color: #fff; }
+    #manualCard .form-label { margin: .6rem 0 .25rem; font-weight: 600; font-size: .85rem; }
+    .entry-pair, .entry-brk { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+    .entry-brk { grid-template-columns: 1fr 1fr auto; margin-bottom: .4rem; }
+    .entry-total { margin-top: .75rem; padding: .6rem .75rem; border-radius: 8px; background: #f1f4f8; font-weight: 600; text-align: center; }
+    .entry-fix { display: block; width: 100%; border: 0; background: none; margin: .5rem 0; }
+    .entry-fix[hidden] { display: none; }
+    #breakToggle, #breakList .tk-bl-x { display: none; }
+    .tk-day { margin-top: .75rem; padding: .7rem .85rem; background: #f6f8fb; border-radius: 10px; font-size: .88rem; }
+    .tk-day-title { font-weight: 700; color: #304675; margin-bottom: .35rem; }
+    .tk-day-row { display: flex; justify-content: space-between; padding: .12rem 0; color: #4b5563; }
+    .tk-day-row b { color: #1f2a44; }
+    .tk-day-row.is-total { border-top: 1px solid #dde3ec; margin-top: .25rem; padding-top: .35rem; font-weight: 700; }
+    /* Compact timer: it fits on one screen, the rest is behind "More details". */
+    .wave-main .entry-head { margin-bottom: .6rem; }
+    .wave-main .entry-timer { padding: .8rem 1rem; }
+    .wave-main #entryTimer .tk-ring { width: 160px; height: 160px; margin: .5rem auto .65rem; }
+    .wave-main #entryTimer .entry-clock { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+    .wave-main #entryTimer .tk-sub { margin-top: .15rem; font-size: .72rem; }
+    .wave-main #entryTimer .entry-btns { flex-direction: row; }
+    .wave-main #entryTimer .entry-btns .btn { flex: 1; padding: .6rem .5rem; font-size: .9rem; }
+    .wave-main #entryTimer .tk-hint { margin: .4rem 0 0; font-size: .78rem; }
+    .tk-quick { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: .7rem; padding: .5rem 0; background: #f6f8fb; border-radius: 10px; text-align: center; }
+    .tk-quick span { display: block; font-size: .7rem; color: #6b7280; }
+    .tk-quick b { font-size: .95rem; color: #1f2a44; }
+    .tk-more-btn { display: block; width: 100%; margin-top: .45rem; border: 0; background: none; color: #304675; font-weight: 600; font-size: .85rem; padding: .3rem; }
+    .tk-more-btn:hover { text-decoration: underline; }
+    .tk-more { width: min(430px, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); border: 0; border-radius: 14px; padding: 1rem 1.15rem 1.15rem; box-shadow: 0 24px 60px rgba(16,24,40,.3); }
+    .tk-more::backdrop { background: rgba(16,24,40,.45); }
+    .tk-more-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
+    .tk-more-head h5 { margin: 0; font-weight: 700; color: #1f2a44; }
+    .tk-more-x { border: 0; background: none; font-size: 1.5rem; line-height: 1; color: #6b7280; }
+    .wv-busy { position: relative; }
+    .wv-busy::after { content: ''; position: absolute; right: 2.4rem; bottom: .75rem; width: 1rem; height: 1rem; border-radius: 50%; border: 2px solid #c8d2e0; border-top-color: #304675; animation: wv-spin .7s linear infinite; }
+    @keyframes wv-spin { to { transform: rotate(360deg); } }
+    .entry-ro { background: #f1f4f8 !important; color: #475467; }
+    .tk-type { display: block; width: 100%; margin-top: .45rem; padding: .45rem; border: 1px dashed #aab6cc; border-radius: 10px; background: #fff; color: #304675; font-weight: 600; font-size: .85rem; }
+    .tk-type.is-on { border-style: solid; background: #eef3fb; }
+    .tk-type[hidden], .tk-night[hidden] { display: none; }
+    .tk-night { margin-top: .45rem; padding: .35rem .6rem; border-radius: 8px; background: #eef0fb; color: #33396b; font-size: .78rem; text-align: center; }
+    .entry-read { display: block; min-height: 1.05rem; font-size: .76rem; color: #0f7a52; font-weight: 600; }
+    .entry-read.is-bad { color: #b42318; }
+    .entry-night { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin: .2rem 0 .1rem; }
+    .entry-night label { display: flex; align-items: center; gap: .4rem; font-size: .82rem; margin: 0; }
+    .entry-night input { margin: 0; }
+    #manualCard .form-label { margin: .35rem 0 .15rem; }
+    #manualCard .entry-total { margin-top: .35rem; padding: .45rem .6rem; font-size: .88rem; }
   </style>
 </head>
 
 <body>
   <!-- Header -->
-  <div class="row header align-items-center">
-    <div class="col-md-4 d-flex align-items-center">
-      <img src="../../images/logo.png" alt="WAVE Logo" class="logo">
-    </div>
-
-    <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
-      <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
-      <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
-        <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
-          <i class="fas fa-home"></i>
-        </a>
-        <span th:text="'Welcome ' + ${currentUserName}">Welcome Supervisor</span> &nbsp;|&nbsp;
-        <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
-        &nbsp;|&nbsp;
-        <form th:action="@{/logout}" method="post" style="display:inline;">
-          <button type="submit" class="btn p-0 m-0 text-white logout" style="text-decoration: none;">Logout</button>
-        </form>
-      </h6>
-    </div>
-  </div>
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
 
   <!-- Body -->
   <div class="row justify-content-center" style="background-color: #ffffff;">
-    <div class="col-12 d-flex justify-content-center" style="background-color: #abc9da;">
+    <div class="col-12 d-flex justify-content-center" style="background-color: #ffffff;">
       <div class="form-wrapper">
-        <h2 class="form-title text-center">📝 Create Productivity Entry</h2>
-        <form th:action="@{/employee/fill-productivity}" th:object="${productivityForm}" method="post">
+        <div class="entry-head"><h2 class="form-title" th:text="${teamMode} ? 'Add an entry for a team member' : 'Create productivity entry'">Create productivity entry</h2><p th:text="${teamMode} ? 'Pick the person, the work they did and their times.' : 'Start the timer, take breaks as they happen, and press End day to save. Forgot to track? Use Manual entry.'">Start the timer.</p></div>
+        <div class="alert alert-warning" role="alert" id="onLeave" th:if="${leaveNow != null}">
+          <strong th:text="'You are on ' + ${leaveNow.leaveType} + ' until ' + ${leaveNow.toDate} + '.'">You are on leave.</strong>
+          <span th:text="' You will be able to work once your leave is over, from ' + ${leaveNow.backOn} + '. Your supervisor or an admin can resume you earlier.'"> You can work once your leave is over.</span>
+        </div>
+        <div class="emp-continue" data-hide-if-tracking th:if="${continueEntry != null and teamMode != true}">
+          <span class="emp-continue-ico"><i class="fas fa-rotate-right"></i></span>
+          <div class="emp-continue-txt">
+            <strong>Pressed Save by mistake?</strong>
+            <span th:text="'Your last entry today, ' + ${continueEntry.subtask.subtaskName.trim()} + ' (' + ${#temporals.format(continueEntry.startTime, 'HH:mm')} + ' to ' + ${#temporals.format(continueEntry.endTime, 'HH:mm')} + '), can be resumed. The timer carries on from ' + ${#temporals.format(continueEntry.startTime, 'HH:mm')} + ' and the time since you saved counts as a break.'">Your last entry can be resumed.</span>
+          </div>
+          <button type="button" class="btn btn-primary" id="continueEntryBtn" th:attr="data-id=${continueEntry.id}"><i class="fas fa-play"></i> Resume this entry</button>
+        </div>
+        <form id="productivityFormEl" th:action="${teamMode} ? @{/supervisor/team-entry} : @{/employee/fill-productivity}" th:object="${productivityForm}" method="post" novalidate
+          th:attr="data-has-errors=${#fields.hasErrors('*')},data-project=*{selectedProjectId},data-task=*{selectedTaskId},data-subtask=*{selectedSubtaskId},data-atask=*{affectedTaskId},data-asub=*{affectedSubtaskId}">
+          <div class="alert alert-danger" role="alert" th:if="${#fields.hasErrors('*')}">
+            <strong>Please fix the following before saving:</strong>
+            <ul class="mb-0">
+              <li th:each="e : ${#fields.errors('*')}" th:text="${e}"></li>
+            </ul>
+          </div>
           <input type="hidden" th:field="*{date}" />
-          <input type="hidden" th:field="*{employeeId}" />
-          <div class="row g-3">
+          <input type="hidden" th:unless="${teamMode}" th:field="*{employeeId}" />
+          <input type="hidden" th:field="*{breaks}" />
+          <input type="hidden" th:field="*{entryMode}" />
+          <div class="entry-grid">
 
-            <div class="col-md-6 mb-3">
-              <label for="assignedProject">Select Project:</label>
-              <select class="form-select" id="assignedProject" name="selectedProjectId" required>
-                <option value="">-- Select a project --</option>
-              </select>
-            </div>
-
-            <div class="col-md-6 mb-3">
-              <label for="assignedTask">Select Task:</label>
-              <select class="form-select" id="assignedTask" th:field="*{selectedTaskId}">
-                <option value="" disabled selected>Select a task</option>
-                <option th:each="task : ${tasks}" th:value="${task.id}" th:text="${task.taskName}"></option>
-              </select>
-            </div>
-
-            <!-- Subtask Dropdown -->
-            <div class="col-md-6 mb-3">
-              <label for="assignedSubtasks">Select Subtasks:</label>
-              <select class="form-select" id="assignedSubtask" th:field="*{selectedSubtaskId}">
-                <option value="" disabled selected>Select a subtask</option>
-                <option th:each="subtask : ${subtasks}" th:value="${subtask.id}"
-                  th:text="${defaultSubtaskNames.contains(subtask.getSubtaskName()) 
-                    ? subtask.getProjectNames() + ' - ' + subtask.getTaskNames() + ' - ' + subtask.subtaskName 
-                    : subtask.getProjectNames() + ' - ' + subtask.getTaskNames() + ' - ' + subtask.subtaskName + ' [' + subtask.unitType + ' - ' + subtask.targetProductivity + ']'}">
-                </option>
-              </select>
-            </div>
-
-            <!-- Affected Task -->
-            <div class="col-md-6 mb-3 d-none" id="affectedTaskGroup">
-              <label for="affectedTask" class="form-label">Affected Task</label>
-              <select class="form-select" id="affectedTask" th:field="*{affectedTaskId}">
-                <option value="" disabled selected>Select affected task</option>
-              </select>
-            </div>
-
-            <!-- Affected Subtask -->
-            <div class="col-md-6 mb-3 d-none" id="affectedSubtaskGroup">
-              <label for="affectedSubtask" class="form-label">Affected Subtask</label>
-              <select class="form-select" id="affectedSubtask" th:field="*{affectedSubtaskId}" disabled>
-                <option value="" disabled selected>Select affected subtask</option>
-              </select>
-            </div>
-
-            <!-- Time Tracker -->
-            <div class="col-12 mb-2">
-              <div class="d-flex gap-2">
-                <button type="button" id="trackBtn" class="btn btn-primary flex-fill">
-                  <i class="fas fa-play"></i> Start Tracking
-                </button>
-                <button type="button" id="pauseBtn" class="btn btn-warning flex-fill d-none">
-                  <i class="fas fa-pause"></i> Pause (Break)
-                </button>
+            <!-- Left: what the work is -->
+            <div class="entry-main">
+              <div class="mb-3" th:if="${teamMode}">
+                <label for="employeeId">Entry for (team member)</label>
+                <select class="form-select" id="employeeId" name="employeeId">
+                  <option value="">-- Select a team member --</option>
+                  <option th:each="m : ${team}" th:value="${m.id}" th:text="${m.fullName} + ' (' + ${m.username} + ')'" th:selected="${m.id == productivityForm.employeeId}"></option>
+                </select>
+                <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('employeeId')}" th:errors="*{employeeId}"></div>
               </div>
-              <div id="trackStatus" class="text-center mt-2" style="color:#698ea3;"></div>
-              <div id="trackAlert" class="alert alert-warning mt-2 d-none" role="alert"></div>
+              <details id="assignBox" class="mb-3" th:if="${teamMode == true and canOrganise == true}" hidden>
+                <summary class="fw-semibold" style="color:#304675">Assign more work to this person</summary>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                  <div class="flex-fill" style="min-width:12rem"><select class="form-select" id="assignProject" aria-label="Project to assign from"></select></div>
+                  <div class="flex-fill" style="min-width:12rem"><select class="form-select" id="assignTask" aria-label="Task to assign from"></select></div>
+                  <div class="w-100"><select class="form-select" id="assignSubtask" aria-label="Subtask to assign"></select></div>
+                  <button type="button" class="btn btn-outline-primary ms-auto" id="assignBtn">Assign</button>
+                </div>
+              </details>
+              <div class="entry-sec"><span>1</span> <em class="fst-normal" th:text="${teamMode} ? 'What did they work on?' : 'What are you working on?'">What are you working on?</em></div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label for="assignedProject">Project</label>
+                  <select class="form-select" id="assignedProject" name="selectedProjectId">
+                    <option value="">-- Select a project --</option>
+                  </select>
+                  <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('selectedProjectId')}" th:errors="*{selectedProjectId}"></div>
+                </div>
+
+                <div class="col-md-6">
+                  <label for="assignedTask">Task</label>
+                  <select class="form-select" id="assignedTask" th:field="*{selectedTaskId}">
+                    <option value="" disabled selected>Select a task</option>
+                    <option th:each="task : ${tasks}" th:value="${task.id}" th:text="${task.taskName}"></option>
+                  </select>
+                  <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('selectedTaskId')}" th:errors="*{selectedTaskId}"></div>
+                </div>
+
+                <div class="col-12">
+                  <label for="assignedSubtask">Subtask</label>
+                  <select class="form-select" id="assignedSubtask" th:field="*{selectedSubtaskId}">
+                    <option value="" disabled selected>Select a subtask</option>
+                    <option th:each="subtask : ${subtasks}" th:value="${subtask.id}"
+                      th:text="${defaultSubtaskNames.contains(subtask.getSubtaskName()) 
+                        ? subtask.getProjectNames() + ' - ' + subtask.getTaskNames() + ' - ' + subtask.subtaskName 
+                        : subtask.getProjectNames() + ' - ' + subtask.getTaskNames() + ' - ' + subtask.subtaskName + ' [' + subtask.unitType + ' - ' + subtask.targetProductivity + ']'}">
+                    </option>
+                  </select>
+                  <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('selectedSubtaskId')}" th:errors="*{selectedSubtaskId}"></div>
+                </div>
+
+                <div class="col-6">
+                  <label for="unitTypeOut">Unit type</label>
+                  <input type="text" class="form-control entry-ro" id="unitTypeOut" readonly tabindex="-1" placeholder="-">
+                </div>
+                <div class="col-6">
+                  <label for="targetOut">Target productivity (per hour)</label>
+                  <input type="text" class="form-control entry-ro" id="targetOut" readonly tabindex="-1" placeholder="-">
+                </div>
+
+                <!-- Affected Task / Subtask (only for down-time style subtasks) -->
+                <div class="col-md-6 d-none" id="affectedTaskGroup">
+                  <label for="affectedTask" class="form-label">Affected task</label>
+                  <select class="form-select" id="affectedTask" th:field="*{affectedTaskId}">
+                    <option value="" disabled selected>Select affected task</option>
+                  </select>
+                  <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('affectedTaskId')}" th:errors="*{affectedTaskId}"></div>
+                </div>
+                <div class="col-md-6 d-none" id="affectedSubtaskGroup">
+                  <label for="affectedSubtask" class="form-label">Affected subtask</label>
+                  <select class="form-select" id="affectedSubtask" th:field="*{affectedSubtaskId}" disabled>
+                    <option value="" disabled selected>Select affected subtask</option>
+                  </select>
+                  <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('affectedSubtaskId')}" th:errors="*{affectedSubtaskId}"></div>
+                </div>
+              </div>
+
+              <div class="entry-sec"><span>2</span> What did you complete?</div>
+              <div class="row g-3">
+                <div class="col-md-5">
+                  <label for="unitsCompleted" class="form-label">Units completed</label>
+                  <input type="number" id="unitsCompleted" th:field="*{unitsCompleted}" class="form-control" />
+                  <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('unitsCompleted')}" th:errors="*{unitsCompleted}"></div>
+                </div>
+              </div>
             </div>
 
-            <!-- Start Time -->
-            <div class="col-md-6">
-              <label for="startTime" class="form-label">Start Time</label>
-              <input type="time" id="startTime" th:field="*{startTime}" class="form-control" readonly required />
-            </div>
+            <!-- Right: the timer -->
+            <aside class="entry-side">
+              <div class="entry-mode" role="tablist" aria-label="How to record time" th:classappend="${teamMode} ? 'd-none'">
+                <button type="button" role="tab" id="modeAuto" class="is-on" aria-selected="true"><i class="fas fa-stopwatch"></i> Automatic timer</button>
+                <button type="button" role="tab" id="modeManual" aria-selected="false"><i class="fas fa-keyboard"></i> Manual entry</button>
+              </div>
 
-            <!-- End Time -->
-            <div class="col-md-6">
-              <label for="endTime" class="form-label">End Time</label>
-              <input type="time" id="endTime" th:field="*{endTime}" class="form-control" readonly required />
-            </div>
+              <div class="entry-timer tk" id="manualCard" hidden>
+                <div class="tk-head"><span class="tk-title"><i class="fas fa-keyboard"></i> Manual entry</span></div>
+                <p class="tk-hint" th:unless="${teamMode}">For time you forgot to track. It is marked as manual.</p>
+                <div id="leaveBox" class="mb-2" hidden>
+                  <label for="leaveType" class="form-label">Type of leave</label>
+                  <select id="leaveType" name="leaveType" class="form-select mb-2" disabled>
+                    <option value="">Choose the type of leave</option>
+                    <option th:each="t : ${leaveTypes}" th:value="${t}" th:text="${t}" th:selected="${t == productivityForm.leaveType}"></option>
+                  </select>
+                  <label for="leaveDays" class="form-label">Number of working days on leave, starting today</label>
+                  <input type="number" id="leaveDays" name="leaveDays" class="form-control" min="1" max="60" value="1" th:value="${productivityForm.leaveDays != null ? productivityForm.leaveDays : 1}" disabled />
+                  <small class="entry-read" id="leaveRead"></small>
+                </div>
+                <div class="entry-pair">
+                  <div><label for="mStart" class="form-label">Start time</label><input type="text" id="mStart" class="form-control" placeholder="e.g. 730" autocomplete="off" inputmode="text" /><small class="entry-read" id="mStartRead"></small></div>
+                  <div><label for="mEnd" class="form-label">End time</label><input type="text" id="mEnd" class="form-control" placeholder="e.g. 4.30" autocomplete="off" inputmode="text" /><small class="entry-read" id="mEndRead"></small></div>
+                </div>
+                <div class="entry-night">
+                  <label><input type="checkbox" class="form-check-input" id="mNight" name="nightShift" value="true" th:checked="*{nightShift}"> Shift ends the next day</label>
+                  <label title="For the part of a night shift after midnight. It is counted under the day the shift started."><input type="checkbox" class="form-check-input" id="mContinues" name="continuesPrev" value="true" th:checked="*{continuesPrev}"> Continues last night's shift</label>
+                </div>
+                <label for="mDate" class="form-label" id="mDateLabel">Date</label>
+                <input type="date" id="mDate" class="form-control" />
+                <small class="entry-read" id="mDateRead"></small>
+                <div class="entry-late" id="lateBox" th:hidden="${!#fields.hasErrors('lateReason') and (productivityForm.lateReason == null or productivityForm.lateReason.isEmpty())}">
+                  <div class="entry-late-head"><span class="wv-pill late">Late entry</span> <span id="lateDays"></span></div>
+                  <p>This day has passed, so the entry is marked <b>Late</b> in your logs and for your supervisor.</p>
+                  <label for="lateReason" class="form-label">Why was it not entered on the day?</label>
+                  <textarea id="lateReason" name="lateReason" class="form-control" rows="2" maxlength="300" placeholder="e.g. Forgot to start the timer; was in training" th:text="*{lateReason}"></textarea>
+                  <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('lateReason')}" th:errors="*{lateReason}"></div>
+                </div>
+                <div class="entry-pair">
+                  <div><label for="mBreak" class="form-label">Break time</label><input type="text" id="mBreak" class="form-control" placeholder="e.g. 1:00 or 30" autocomplete="off" /><small class="entry-read" id="mBreakRead"></small></div>
+                  <div><label for="mPractice" class="form-label">Typing practice</label><input type="text" id="mPractice" class="form-control" placeholder="e.g. 30" autocomplete="off" /><small class="entry-read" id="mPracticeRead"></small></div>
+                </div>
+                <input type="hidden" name="typingPractice" id="typingPractice" th:value="*{typingPractice}" />
+                <div class="entry-total" id="mTotal" aria-live="polite">Enter the start and end time.</div>
+              </div>
 
-            <!-- Break Time -->
-            <div class="col-md-6">
-              <label for="breakTime" class="form-label">Break Time</label>
-              <input type="text" id="breakTime" th:field="*{breakTime}" class="form-control" readonly
-                pattern="^([01]\d|2[0-3]):([0-5]\d)$" placeholder="Auto-filled from pauses" />
-            </div>
+              <div class="entry-timer tk" id="entryTimer">
+                <div class="tk-head">
+                  <span class="tk-title"><i class="far fa-clock"></i> Time tracker</span>
+                  <span class="entry-state" id="trackState">Ready</span>
+                </div>
 
-            <!-- Units Completed -->
-            <div class="col-md-6">
-              <label for="unitsCompleted" class="form-label">Units Completed</label>
-              <input type="number" id="unitsCompleted" th:field="*{unitsCompleted}" class="form-control" />
-            </div>
+                <div class="tk-ring">
+                  <svg viewBox="0 0 120 120" aria-hidden="true">
+                    <circle class="tk-track" cx="60" cy="60" r="54"></circle>
+                    <circle class="tk-prog" id="tkProg" cx="60" cy="60" r="54"></circle>
+                  </svg>
+                  <div class="tk-center">
+                    <div id="trackStatus" class="entry-clock" role="timer" aria-live="off">00:00:00</div>
+                    <div class="tk-sub" id="tkSub">Working time</div>
+                  </div>
+                </div>
 
-            <!-- Reason for Low Productivity -->
-            <div class="col-12">
-              <label for="reasonLow" class="form-label">Reason for Low Productivity</label>
-              <input type="text" id="reasonLow" th:field="*{reasonLow}" class="form-control" />
-            </div>
+                <div class="entry-btns">
+                  <button type="button" id="trackBtn" class="btn btn-primary">
+                    <i class="fas fa-play"></i> Start tracking
+                  </button>
+                  <button type="button" id="pauseBtn" class="btn btn-warning d-none">
+                    <i class="fas fa-pause"></i> Take a break
+                  </button>
+                  <button type="button" id="lunchBtn" class="btn btn-outline-secondary d-none">
+                    <i class="fas fa-utensils"></i> Lunch
+                  </button>
+                  <button type="button" id="saveHereBtn" class="btn btn-primary d-none">
+                    <i class="fas fa-check"></i> Save entry
+                  </button>
+                  <button type="button" id="discardBtn" class="btn btn-outline-secondary d-none">
+                    <i class="fas fa-rotate-left"></i> Discard this entry and start again
+                  </button>
+                </div>
+                <button type="button" id="typingBtn" class="tk-type" hidden></button>
+                <div class="tk-night" id="tkNight" hidden></div>
+                <div id="trackAlert" class="d-none" role="alert"></div>
 
-            <!-- Submit Button -->
-            <div class="col-12 text-center mt-3">
-              <button type="submit" class="btn btn-primary">Save Entry</button>
-            </div>
+                <div class="tk-quick">
+                  <div><span>Day started</span><b id="qStarted">--:--</b></div>
+                  <div><span>Break today</span><b id="qBreak">0h 00m</b></div>
+                  <div><span>Worked today</span><b id="qWorked">0h 00m</b></div>
+                </div>
+                <button type="button" class="tk-more-btn" id="tkMoreBtn" aria-haspopup="dialog"><i class="fas fa-circle-info"></i> More details</button>
+
+                <!-- A native dialog stays inside the form, so the times are still submitted. -->
+                <dialog class="tk-more" id="tkMore" aria-labelledby="tkMoreTitle">
+                  <div class="tk-more-head"><h5 id="tkMoreTitle">Time details</h5><button type="button" class="tk-more-x" aria-label="Close">&times;</button></div>
+                <div id="breakTools" class="tk-breaks d-none">
+                  <div class="tk-breaks-head">
+                    <span class="tk-breaks-title"><i class="fas fa-mug-hot"></i> Breaks <span class="tk-breaks-total" id="breakTotal"></span></span>
+                    <button type="button" id="breakToggle" class="tk-add"><i class="fas fa-plus"></i> Add break</button>
+                  </div>
+                  <div class="tk-bf" id="breakForm" hidden>
+                    <div class="tk-bf-fields">
+                      <div><label for="breakFrom">Break from</label><input type="text" id="breakFrom" class="tk-time" placeholder="e.g. 1pm or 100" autocomplete="off" inputmode="text" /></div>
+                      <div><label for="breakTo">Break to</label><input type="text" id="breakTo" class="tk-time" placeholder="e.g. 2pm or 200" autocomplete="off" inputmode="text" /></div>
+                    </div>
+                    <div class="tk-bf-help" id="breakHelp">Type the time as you say it: 1pm, 100 or 13:00 all work.</div>
+                    <div class="tk-bf-actions">
+                      <button type="button" id="breakAdd" class="btn btn-primary">Add break</button>
+                      <button type="button" id="breakCancel" class="btn btn-secondary">Cancel</button>
+                    </div>
+                  </div>
+                  <ul class="tk-break-list" id="breakList"></ul>
+                  <div class="tk-break-empty" id="breakEmpty">No breaks yet. Press Take a break when you step away.</div>
+                </div>
+
+                <div class="tk-stats">
+                  <div>
+                    <label for="startTime">Start</label>
+                    <input type="text" id="startTime" th:field="*{startTime}" class="form-control" readonly placeholder="--:--" autocomplete="off"/>
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('startTime')}" th:errors="*{startTime}"></div>
+                  </div>
+                  <div>
+                    <label for="endTime">End</label>
+                    <input type="text" id="endTime" th:field="*{endTime}" class="form-control" readonly placeholder="--:--" autocomplete="off"/>
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('endTime')}" th:errors="*{endTime}"></div>
+                  </div>
+                  <div>
+                    <label for="breakTime">Break total</label>
+                    <input type="text" id="breakTime" th:field="*{breakTime}" class="form-control" readonly
+                      pattern="^([01]\d|2[0-3]):([0-5]\d)$" placeholder="00:00" />
+                    <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('breakTime')}" th:errors="*{breakTime}"></div>
+                  </div>
+                </div>
+                <div class="tk-day" id="dayBox" th:attr="data-worked=${dayWorked ?: 0},data-break=${dayBreak ?: 0},data-start=${dayStart ?: ''}">
+                  <div class="tk-day-title">Whole day so far</div>
+                  <div class="tk-day-row"><span>Day started</span><b id="dayStarted">--:--</b></div>
+                  <div class="tk-day-row"><span>Total break</span><b id="dayBreakOut">0h 00m</b></div>
+                  <div class="tk-day-row"><span>Total worked</span><b id="dayWorkedOut">0h 00m</b></div>
+                  <div class="tk-day-row is-total"><span>Total time (work + breaks)</span><b id="dayTotalOut">0h 00m</b></div>
+                </div>
+                </dialog>
+                <p class="tk-hint" id="tkHint">Press Start when you begin. Press End day when you finish and the entry is saved for you.</p>
+              </div>
+
+              <button type="button" id="fixByHand" class="emp-link entry-fix" hidden><i class="fas fa-pen"></i> Times wrong? Correct them by hand</button>
+              <button type="submit" class="btn btn-primary entry-save w-100"><i class="fas fa-check"></i> Save entry</button>
+              <a href="/employee/view-productivity-logs" th:unless="${teamMode}" class="emp-link entry-logs"><i class="fas fa-list-ul"></i> View my productivity logs</a>
+            </aside>
           </div>
         </form>
 
-        <div class="text-center">
-          <a href="/employee/view-productivity-logs" class="btn btn-secondary">📄 View My Productivity Logs</a>
-        </div>
       </div>
     </div>
   </div>
 
   <!-- Footer -->
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
   <div class="row footer mt-4">
     <div class="col-12">
       Work Analytics Value Evaluation Tool<br />
@@ -250,6 +366,36 @@
     /*]]>*/
   </script>
 
+  <span id="waveLive" hidden th:if="${live != null}"
+    th:attr="data-start=${live.startedAt},data-since=${live.breakSince},data-lunch=${live.lunch},data-breaks=${live.breaks},data-project=${live.projectId},data-task=${live.taskId},data-subtask=${live.subtaskId}"></span>
+  <script>
+    // This browser has no timer but the server does (cleared data, another computer): carry on from there.
+    (function () {
+      const live = document.getElementById('waveLive');
+      if (!live || localStorage.getItem('waveTrackingState') || localStorage.getItem('waveStoppedEntry')) return;
+      const d = live.dataset, startMs = Number(d.start);
+      const breaks = (d.breaks || '').split(',').filter(Boolean).map((x) => {
+        const [from, to, kind] = x.split('-'), fromMs = Number(from), toMs = Number(to); return { fromMs, toMs, ms: toMs - fromMs, lunch: kind === 'L' };
+      });
+      localStorage.setItem('waveTrackingState', JSON.stringify({ startMs, paused: !!d.since, lunch: d.lunch === 'true',
+        pauseStartMs: d.since ? Number(d.since) : null, totalPausedMs: 0, lastSeenMs: Date.now(), nextNudgeMs: null, breaks }));
+      localStorage.setItem('waveTrackingStart', JSON.stringify({ startMs }));
+      localStorage.setItem('waveEntrySelections', JSON.stringify({ assignedProject: d.project || '', assignedTask: d.task || '', assignedSubtask: d.subtask || '' }));
+    })();
+
+    // No internet at "End day": keep the page and send the entry as soon as the connection returns.
+    (function () {
+      const form = document.getElementById('productivityFormEl');
+      let waiting = false;
+      document.addEventListener('submit', (e) => {
+        if (e.target !== form || navigator.onLine) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (window.WaveToast) WaveToast.warning('No internet. Your times are kept and will be saved when you are back online.', 9000);
+        if (!waiting) { waiting = true; window.addEventListener('online', () => { waiting = false; form.requestSubmit(); }, { once: true }); }
+      }, true);
+    })();
+  </script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       const projectSelect = document.getElementById('assignedProject');
@@ -263,369 +409,880 @@
 
       let tasksCache = [];                        // tasks for the selected project
       const taskSubtasksMap = new Map();          // cache: taskId -> subtasks[]
+      const subtaskNames = new Map();             // subtask id -> clean name (for default-subtask matching)
 
-      // --- Helpers ---
+      // --- Searchable dropdowns (type to filter; every word must match) ---
+      const noMatch = '<div class="no-results">No match. Try a different word.</div>';
+      const makeSearchable = (el, placeholder) => {
+        if (!window.TomSelect || !el) return;
+        new TomSelect(el, {
+          placeholder, maxOptions: null, openOnFocus: true, selectOnTab: true, allowEmptyOption: false,
+          render: { no_results: () => noMatch }
+        });
+      };
+      makeSearchable(projectSelect, 'Search or select a project');
+      makeSearchable(taskSelect, 'Search or select a task');
+      makeSearchable(subtaskSelect, 'Search or select a subtask');
+      makeSearchable(affectedTaskSelect, 'Search or select the affected task');
+      makeSearchable(affectedSubtaskSelect, 'Search or select the affected subtask');
+      const assignList = document.getElementById('assignSubtask');
+      if (assignList) {
+        makeSearchable(document.getElementById('assignProject'), 'Search project');
+        makeSearchable(document.getElementById('assignTask'), 'Search task');
+        makeSearchable(assignList, 'Search subtask, project or task');
+      }
+
+      // Re-read a <select> after its options were replaced, and mirror its disabled state.
+      const sync = (el) => {
+        const ts = el.tomselect;
+        if (!ts) return;
+        ts.clear(true);
+        ts.clearOptions();
+        ts.sync();
+        if (el.disabled) ts.disable(); else ts.enable();
+      };
+      // Replace every option of a select in one go.
+      const fill = (el, placeholder, rows, disabled) => {
+        el.innerHTML = '';
+        const first = document.createElement('option');
+        first.value = ''; first.disabled = true; first.selected = true; first.textContent = placeholder;
+        el.appendChild(first);
+        rows.forEach(r => {
+          const o = document.createElement('option');
+          o.value = r.value; o.textContent = r.text;
+          el.appendChild(o);
+        });
+        el.disabled = !!disabled;
+        sync(el);
+        el.parentElement.classList.toggle('wv-busy', placeholder.startsWith('Loading'));
+      };
+
+      const subtaskText = (st) => defaultSubtaskNames.includes(st.subtaskName) || !st.targetProductivity
+        ? st.subtaskName
+        : `${st.subtaskName} [${st.unitType} - ${st.targetProductivity}]`;
+
       const hideAffected = () => {
         affectedTaskGroup.classList.add('d-none');
-        affectedTaskSelect.innerHTML = '<option value="" disabled selected>Select affected task</option>';
-
         affectedSubtaskGroup.classList.add('d-none');
-        affectedSubtaskSelect.innerHTML = '<option value="" disabled selected>Select affected subtask</option>';
-        affectedSubtaskSelect.setAttribute('disabled', 'disabled');
+        fill(affectedTaskSelect, 'Select affected task', [], false);
+        fill(affectedSubtaskSelect, 'Select affected subtask', [], true);
       };
 
-      const populateAffectedTaskOptions = (tasks) => {
-        affectedTaskSelect.innerHTML = '<option value="" disabled selected>Select affected task</option>';
-        tasks.forEach(t => {
-          const opt = document.createElement('option');
-          opt.value = t.id;
-          opt.textContent = t.taskName;
-          affectedTaskSelect.appendChild(opt);
-        });
+      // Only the person's own assigned work is offered.
+      const owner = document.querySelector('[name=employeeId]');
+      const mine = () => '?for=' + encodeURIComponent((owner && owner.value) || '0');
+      const info = new Map();                      // subtask id -> unit type and target
+      const showTarget = () => {
+        const i = info.get(String(subtaskSelect.value));
+        document.getElementById('unitTypeOut').value = i ? i.unitType : '';
+        document.getElementById('targetOut').value = i ? i.targetProductivity : '';
       };
-
-      const populateAffectedSubtaskOptions = (subtasks) => {
-        affectedSubtaskSelect.innerHTML = '<option value="" disabled selected>Select affected subtask</option>';
-        subtasks.forEach(st => {
-          const opt = document.createElement('option');
-          opt.value = st.id;
-          opt.textContent = st.subtaskName + (st.unitType && st.targetProductivity ? ` [${st.unitType} - ${st.targetProductivity}]` : '');
-          affectedSubtaskSelect.appendChild(opt);
-        });
+      // Entering for a team member: nothing remembered from the previous person is carried over.
+      const forTeam = !!owner && owner.tagName === 'SELECT';
+      let last = {};
+      try { if (!forTeam) last = JSON.parse(localStorage.getItem('waveLastWork')) || {}; } catch (e) {}
+      let restoring = false;
+      try { restoring = !forTeam && !!(JSON.parse(localStorage.getItem('waveEntrySelections')) || {}).assignedProject; } catch (e) {}
+      // Leave and downtime are occasional: they are never remembered or picked ahead of real work.
+      const occasional = (name) => name === 'Company Downtime' || name === 'Project Down Time' || name === 'Project Downtime' || defaultSubtaskNames.includes(name);
+      // One choice is picked for you; otherwise the one you used last, or your only usual work.
+      const preselect = (el, rows) => {
+        const usual = rows.filter(r => !occasional(r.projectName || r.taskName || r.subtaskName));
+        const wanted = rows.length === 1 ? String(rows[0].id)
+          : !restoring && usual.some(r => String(r.id) === last[el.id]) ? last[el.id]
+          : usual.length === 1 ? String(usual[0].id) : '';
+        if (!wanted || !el.tomselect) return;
+        setTimeout(() => { if (!el.value) el.tomselect.setValue(wanted); }, 0);
       };
-
-      // --- Load projects ---
-      fetch('/fetch-projects')
-        .then(response => {
-          if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
-          return response.json();
-        })
-        .then(projects => {
-          projectSelect.innerHTML = '<option value="">-- Select a project --</option>';
-          projects.forEach(project => {
-            const option = document.createElement('option');
-            option.value = project.id;
-            option.textContent = project.projectName;
-            projectSelect.appendChild(option);
-          });
-        })
-        .catch(error => {
-          console.error('Failed to load projects:', error);
-          projectSelect.innerHTML = '<option value="">Error loading projects</option>';
-        });
-
-      // --- When Project changes → load tasks ---
-      projectSelect.addEventListener('change', () => {
-        const projectId = projectSelect.value;
-        taskSelect.innerHTML = '<option value="" disabled selected>Select a task</option>';
-        subtaskSelect.innerHTML = '<option value="" disabled selected>Select a subtask</option>';
-        hideAffected();
-        tasksCache = [];
-        taskSubtasksMap.clear();
-
-        if (!projectId) return;
-
-        fetch(`/fetch-tasks/${projectId}`)
-          .then(r => {
-            if (!r.ok) throw new Error(String(r.status));
-            return r.json();
-          })
-          .then(tasks => {
-            tasksCache = Array.isArray(tasks) ? tasks : [];
-            taskSelect.innerHTML = '<option value="" disabled selected>Select a task</option>';
-            tasksCache.forEach(task => {
-              const option = document.createElement('option');
-              option.value = task.id;
-              option.textContent = task.taskName;
-              taskSelect.appendChild(option);
-            });
-          })
-          .catch(error => {
-            console.error('Failed to load tasks:', error);
-            taskSelect.innerHTML = '<option value="" disabled selected>Error loading tasks</option>';
-          });
-      });
-
-      // --- When Task changes → load subtasks ---
-      taskSelect.addEventListener('change', () => {
-        const taskId = taskSelect.value;
-        subtaskSelect.innerHTML = '<option value="" disabled selected>Loading subtasks...</option>';
-        hideAffected();
-
-        if (!taskId) {
-          subtaskSelect.innerHTML = '<option value="" disabled selected>Select a subtask</option>';
-          return;
-        }
-
-        fetch(`/fetch-subtasks/${taskId}`)
+      // --- Load projects (again whenever another team member is picked) ---
+      const loadProjects = () => {
+        fill(projectSelect, 'Loading projects...', [], true);
+        fetch('/fetch-projects' + mine())
           .then(response => {
             if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
             return response.json();
           })
-          .then(subtasks => {
-            subtaskSelect.innerHTML = '<option value="" disabled selected>Select a subtask</option>';
-            subtasks.forEach(subtask => {
-              const option = document.createElement('option');
-              option.value = subtask.id;
-              option.dataset.name = subtask.subtaskName; // keep a clean name for default matching
-              if (defaultSubtaskNames.includes(subtask.subtaskName)) {
-                option.textContent = subtask.subtaskName;
-              } else {
-                option.textContent = `${subtask.subtaskName} [${subtask.unitType} - ${subtask.targetProductivity}]`;
-              }
-              subtaskSelect.appendChild(option);
-            });
+          .then(projects => {
+            const none = owner && owner.value ? 'No work assigned yet. Ask your supervisor.' : 'Select a team member first';
+            fill(projectSelect, projects.length ? 'Search or select a project' : none, projects.map(p => ({ value: p.id, text: p.projectName })), projects.length === 0);
+            preselect(projectSelect, projects);
           })
           .catch(error => {
-            console.error('Failed to load subtasks:', error);
-            subtaskSelect.innerHTML = '<option value="" disabled selected>Error loading subtasks</option>';
+            console.error('Failed to load projects:', error);
+            fill(projectSelect, 'Error loading projects. Refresh the page.', [], true);
+          });
+      };
+      loadProjects();
+
+      // Picking a team member reloads only their lists: whatever else was typed stays.
+      const assignBox = document.getElementById('assignBox'), assignSelect = document.getElementById('assignSubtask');
+      // Assigning: narrow down by project and task, or search the subtask and let the other two fill themselves.
+      const assignProject = document.getElementById('assignProject'), assignTask = document.getElementById('assignTask');
+      let openWork = [];
+      const ANY = '*';
+      const picked = (el) => el.value && el.value !== ANY ? el.value : '';
+      const choose = (el, value) => { if (el.tomselect) el.tomselect.setValue(value, true); else el.value = value; };
+      const names = (rows, key) => [...new Set(rows.map(w => w[key]))].sort((a, b) => a.localeCompare(b))
+        .map(n => ({ value: n, text: n }));
+      const listTasks = (project) => fill(assignTask, 'All tasks',
+        [{ value: ANY, text: 'All tasks' }, ...names(openWork.filter(w => !project || w.project === project), 'task')], !openWork.length);
+      const listSubtasks = (project, task) => {
+        const rows = openWork.map((w, i) => ({ w, i })).filter(({ w }) => (!project || w.project === project) && (!task || w.task === task));
+        fill(assignSelect, openWork.length ? 'Search subtask, project or task' : 'Nothing left to assign',
+          rows.map(({ w, i }) => ({ value: String(i), text: `${w.subtask}  ·  ${w.project} > ${w.task}` })), !rows.length);
+      };
+      const loadAssignable = () => {
+        if (!assignBox) return;
+        assignBox.hidden = !owner.value;
+        if (!owner.value) return;
+        fill(assignSelect, 'Loading work...', [], true);
+        fetch('/supervisor/team-entry/work?employeeId=' + encodeURIComponent(owner.value))
+          .then(r => r.json())
+          .then(rows => {
+            openWork = rows.filter(w => !w.assigned);
+            fill(assignProject, 'All projects', [{ value: ANY, text: 'All projects' }, ...names(openWork, 'project')], !openWork.length);
+            listTasks(''); listSubtasks('', '');
+          })
+          .catch(() => fill(assignSelect, 'Could not load work', [], true));
+      };
+      if (assignProject) {
+        assignProject.addEventListener('change', () => { listTasks(picked(assignProject)); listSubtasks(picked(assignProject), ''); });
+        assignTask.addEventListener('change', () => listSubtasks(picked(assignProject), picked(assignTask)));
+        assignSelect.addEventListener('change', () => {
+          const w = openWork[assignSelect.value];
+          if (!assignSelect.value || !w) return;
+          choose(assignProject, w.project); listTasks(w.project); choose(assignTask, w.task);
+        });
+      }
+      const reloadWork = () => {
+        shownProject = null; shownTask = null;   // another person: the same project must load their tasks
+        info.clear(); tasksCache = []; taskSubtasksMap.clear(); hideAffected();
+        fill(taskSelect, 'Select a project first', [], true);
+        fill(subtaskSelect, 'Select a task first', [], true);
+        showTarget(); loadProjects();
+      };
+      if (forTeam) {
+        owner.addEventListener('change', () => {
+          history.replaceState(null, '', '/supervisor/team-entry' + (owner.value ? '?employeeId=' + owner.value : ''));
+          reloadWork(); loadAssignable();
+        });
+        document.getElementById('assignBtn').addEventListener('click', () => {
+          const work = assignSelect.value ? openWork[assignSelect.value] : null;
+          if (!work) { showToast('Choose the subtask to assign.'); return; }
+          const role = document.getElementById('waveRole'), name = `${work.project} > ${work.task} > ${work.subtask}`;
+          fetch('/supervisor/team-entry/assign', { method: 'POST', headers: { [role.dataset.csrfHeader]: role.dataset.csrf },
+            body: new URLSearchParams({ employeeId: owner.value, subtaskId: work.id }) })
+            .then(r => {
+              if (!r.ok) return;                 // toast.js already reports failed requests
+              if (window.WaveToast) WaveToast.success('Assigned: ' + name);
+              reloadWork(); loadAssignable();
+            });
+        });
+        loadAssignable();
+      }
+      function showToast(m) { if (window.WaveToast) WaveToast.error(m); }
+
+      fill(taskSelect, 'Select a project first', [], true);
+      fill(subtaskSelect, 'Select a task first', [], true);
+
+      // --- When Project changes -> load tasks ---
+      // The same project can be "picked" twice while a saved entry is put back; loading its tasks twice let the
+      // second, slower answer wipe the task that had just been chosen. Only a real change reloads, and only the
+      // newest answer is used.
+      var shownProject = null, taskReq = 0, shownTask = null, subReq = 0;   // var: reloadWork (above) resets them
+      projectSelect.addEventListener('change', () => {
+        const projectId = projectSelect.value;
+        if (projectId && projectId === shownProject) return;
+        shownProject = projectId; shownTask = null;
+        const req = ++taskReq;
+        info.clear(); showTarget();
+        fill(taskSelect, 'Select a project first', [], true);
+        fill(subtaskSelect, 'Select a task first', [], true);
+        hideAffected();
+        tasksCache = [];
+        taskSubtasksMap.clear();
+        if (!projectId) return;
+
+        fill(taskSelect, 'Loading tasks...', [], true);
+        fetch(`/fetch-tasks/${projectId}` + mine())
+          .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+          .then(tasks => {
+            if (req !== taskReq) return;
+            tasksCache = Array.isArray(tasks) ? tasks : [];
+            fill(taskSelect, tasksCache.length ? 'Search or select a task' : 'This project has no tasks',
+              tasksCache.map(t => ({ value: t.id, text: t.taskName })), tasksCache.length === 0);
+            preselect(taskSelect, tasksCache);
+          })
+          .catch(error => {
+            console.error('Failed to load tasks:', error);
+            fill(taskSelect, 'Error loading tasks', [], true);
           });
       });
 
-      // --- When Subtask changes → show Affected task & subtask if default ---
-      subtaskSelect.addEventListener('change', () => {
-        const selectedOpt = subtaskSelect.options[subtaskSelect.selectedIndex];
-        const selectedName = selectedOpt?.dataset?.name || '';
+      // --- When Task changes -> load subtasks ---
+      taskSelect.addEventListener('change', () => {
+        const taskId = taskSelect.value;
+        if (taskId && taskId === shownTask) return;
+        shownTask = taskId;
+        const req = ++subReq;
+        hideAffected();
+        fill(subtaskSelect, taskId ? 'Loading subtasks...' : 'Select a task first', [], true);
+        if (!taskId) return;
 
-        if (selectedName && defaultSubtaskNames.includes(selectedName)) {
-          // Show groups
+        fetch(`/fetch-subtasks/${taskId}` + mine())
+          .then(response => { if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`); return response.json(); })
+          .then(subtasks => {
+            if (req !== subReq) return;
+            subtasks.forEach(s => { subtaskNames.set(String(s.id), s.subtaskName); info.set(String(s.id), s); });
+            fill(subtaskSelect, subtasks.length ? 'Search or select a subtask' : 'This task has no subtasks',
+              subtasks.map(s => ({ value: s.id, text: subtaskText(s) })), subtasks.length === 0);
+            showTarget();
+            preselect(subtaskSelect, subtasks);
+          })
+          .catch(error => {
+            console.error('Failed to load subtasks:', error);
+            fill(subtaskSelect, 'Error loading subtasks', [], true);
+          });
+      });
+
+      // --- When Subtask changes -> show Affected task & subtask if default ---
+      subtaskSelect.addEventListener('change', () => {
+        showTarget();
+        const selectedName = subtaskNames.get(String(subtaskSelect.value)) || '';
+        const projectText = (projectSelect.options[projectSelect.selectedIndex] || {}).textContent || '';
+        if (!forTeam && subtaskSelect.value && !occasional(selectedName) && !occasional(projectText.trim())) {
+          localStorage.setItem('waveLastWork', JSON.stringify({ assignedProject: projectSelect.value, assignedTask: taskSelect.value, assignedSubtask: subtaskSelect.value }));
+        }
+        const taskText = ((taskSelect.options[taskSelect.selectedIndex] || {}).textContent || '').trim();
+        if (selectedName && taskText === 'Project Down Time') {
           affectedTaskGroup.classList.remove('d-none');
           affectedSubtaskGroup.classList.remove('d-none');
-
-          // Populate affected tasks from project cache
-          populateAffectedTaskOptions(tasksCache);
-
-          // Reset affected subtask until a specific task is chosen
-          affectedSubtaskSelect.innerHTML = '<option value="" disabled selected>Select affected subtask</option>';
-          affectedSubtaskSelect.setAttribute('disabled', 'disabled');
+          const held = tasksCache.filter(t => !occasional(t.taskName));   // downtime cannot hold up itself
+          fill(affectedTaskSelect, 'Search or select the affected task', held.map(t => ({ value: t.id, text: t.taskName })), false);
+          fill(affectedSubtaskSelect, 'Select the affected task first', [], true);
+          preselect(affectedTaskSelect, held);
         } else {
           hideAffected();
         }
       });
 
-      // --- When Affected task changes → fetch and enable Affected subtask ---
+      // --- When Affected task changes -> fetch and enable Affected subtask ---
       affectedTaskSelect.addEventListener('change', async () => {
         const taskId = affectedTaskSelect.value;
-        if (!taskId) {
-          affectedSubtaskSelect.innerHTML = '<option value="" disabled selected>Select affected subtask</option>';
-          affectedSubtaskSelect.setAttribute('disabled', 'disabled');
-          return;
-        }
+        if (!taskId) { fill(affectedSubtaskSelect, 'Select the affected task first', [], true); return; }
 
         let subtasks = taskSubtasksMap.get(taskId);
         if (!subtasks) {
           try {
-            const r = await fetch(`/fetch-subtasks/${taskId}`);
+            const r = await fetch(`/fetch-subtasks/${taskId}` + mine());
             if (!r.ok) throw new Error(String(r.status));
             subtasks = await r.json();
             taskSubtasksMap.set(taskId, Array.isArray(subtasks) ? subtasks : []);
           } catch (e) {
             console.error('Failed to load affected task subtasks:', e);
-            affectedSubtaskSelect.innerHTML = '<option value="" disabled selected>Error loading affected subtasks</option>';
-            affectedSubtaskSelect.setAttribute('disabled', 'disabled');
+            fill(affectedSubtaskSelect, 'Error loading affected subtasks', [], true);
             return;
           }
         }
-
-        populateAffectedSubtaskOptions(subtasks || []);
-        affectedSubtaskSelect.removeAttribute('disabled');
+        fill(affectedSubtaskSelect, 'Search or select the affected subtask',
+          (subtasks || []).map(st => ({ value: st.id, text: subtaskText(st) })), false);
+        preselect(affectedSubtaskSelect, subtasks || []);
       });
     });
   </script>
 
-  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
   <script>
-    const startPicker = flatpickr('#startTime', {
-      enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true,
-      clickOpens: false,
-      allowInput: false
-    });
-    const endPicker = flatpickr('#endTime', {
-      enableTime: true, noCalendar: true, dateFormat: 'H:i', time_24hr: true,
-      clickOpens: false,
-      allowInput: false
-    });
-
-
     (function () {
-      const trackBtn = document.getElementById('trackBtn');
-      const pauseBtn = document.getElementById('pauseBtn');
-      const trackStatus = document.getElementById('trackStatus');
-      const trackAlert = document.getElementById('trackAlert');
-      const breakTimeInput = document.getElementById('breakTime');
+      const $ = (id) => document.getElementById(id);
+      const trackBtn = $('trackBtn'), pauseBtn = $('pauseBtn'), trackStatus = $('trackStatus'), trackAlert = $('trackAlert');
+      const startInput = $('startTime'), endInput = $('endTime'), breakTimeInput = $('breakTime');
+      const breakTools = $('breakTools'), breakForm = $('breakForm'), breakList = $('breakList'), breakEmpty = $('breakEmpty'), breakTotal = $('breakTotal');
+      const breakFrom = $('breakFrom'), breakTo = $('breakTo'), breakHelp = $('breakHelp');
+      const timerCard = $('entryTimer'), ring = $('tkProg'), tkSub = $('tkSub'), tkHint = $('tkHint'), trackState = $('trackState');
 
       const STORAGE_KEY = 'waveTrackingState';
+      const STOP_BREAKS = 'waveStopBreaks';
+      const LONG_STRETCH_MS = 4 * 60 * 60 * 1000;     // nudge after this long without a break
+      const MAX_MS = 16 * 60 * 60 * 1000;             // longer than this means the timer was forgotten
+      const RING = 2 * Math.PI * 54, SHIFT_MS = 8 * 60 * 60 * 1000;
 
-      let tracking = false;      // true once Start has been clicked, until Stop
-      let paused = false;        // true while on a break
-      let startMs = null;        // when tracking originally started
-      let pauseStartMs = null;   // when the current pause began (null if not paused)
-      let totalPausedMs = 0;     // accumulated pause time across all pauses this session
-      let tickInterval = null;
+      let tracking = false, paused = false, lunch = false;
+      const lunchBtn = document.getElementById('lunchBtn');
+      let startMs = null, pauseStartMs = null;
+      let totalPausedMs = 0;                          // time paused with the Pause button
+      let breaks = [];                                // breaks typed in: { fromMs, toMs, ms, label }
+      let lastTickMs = Date.now(), nextNudgeMs = null, forcedEndMs = null, tickInterval = null;
+      let stopped = null;                             // { startMs, endMs } once stopped, until saved
 
-      const showAlert = (msg) => {
-        trackAlert.textContent = msg;
-        trackAlert.classList.remove('d-none');
-      };
-      const hideAlert = () => trackAlert.classList.add('d-none');
+      ring.style.strokeDasharray = RING;
+      const showAlert = (msg) => { if (window.WaveToast) WaveToast.error(msg, 7000); };
 
-      const fmt = (ms) => {
-        const t = Math.max(0, Math.floor(ms / 1000));
-        const p = (n) => String(n).padStart(2, '0');
-        return `${p(Math.floor(t / 3600))}:${p(Math.floor((t % 3600) / 60))}:${p(t % 60)}`;
-      };
+      // ---------- formatting ----------
+      const pad = (n) => String(n).padStart(2, '0');
+      const fmt = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return `${pad(Math.floor(t / 3600))}:${pad(Math.floor((t % 3600) / 60))}:${pad(t % 60)}`; };
+      const hhmm = (ms) => { const d = new Date(ms); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+      const to12 = (h, m) => ((h % 12) || 12) + ':' + pad(m) + ' ' + (h < 12 ? 'AM' : 'PM');
+      const human = (ms) => { const m = Math.round(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)}h ${pad(m % 60)}m` : `${m} min`; };
+      const fmtHHmm = (ms) => { const t = Math.round(ms / 60000); return pad(Math.floor(t / 60)) + ':' + pad(t % 60); };
+      const dayStart = (ms) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+      const setRing = (workedMs) => { ring.style.strokeDashoffset = RING * (1 - Math.min(1, Math.max(0, workedMs) / SHIFT_MS)); };
+      setRing(0);
 
-      // Formats ms as HH:mm (no seconds) for the breakTime field, matching backend's expected format
-      const fmtHHmm = (ms) => {
-        const totalMinutes = Math.round(ms / 60000);
-        const h = Math.floor(totalMinutes / 60);
-        const m = totalMinutes % 60;
-        const p = (n) => String(n).padStart(2, '0');
-        return `${p(h)}:${p(m)}`;
-      };
+      // ---------- smart time typing: "1", "100", "1pm", "13:00", "1.30" all work ----------
+      // Returns the possible clock readings, most likely first, or null if it is not a time.
+      function parseClock(raw) {
+        let t = String(raw || '').trim().toLowerCase().replace(/\s+/g, '').replace(/\./g, ':');
+        if (!t) return null;
+        let suffix = null;
+        const sm = t.match(/(am|pm|a|p)$/);
+        if (sm) { suffix = sm[1][0] === 'p' ? 'pm' : 'am'; t = t.slice(0, -sm[1].length); }
+        let h, m;
+        if (t.includes(':')) {
+          const [a, b] = t.split(':');
+          if (!/^\d{1,2}$/.test(a) || !/^\d{1,2}$/.test(b === undefined || b === '' ? '0' : b)) return null;
+          h = +a; m = b ? +b : 0;
+        } else {
+          if (!/^\d{1,4}$/.test(t)) return null;
+          if (t.length <= 2) { h = +t; m = 0; } else { h = +t.slice(0, -2); m = +t.slice(-2); }
+        }
+        if (m > 59 || h > 23) return null;
+        if (suffix) {
+          if (h < 1 || h > 12) return null;
+          if (suffix === 'pm' && h < 12) h += 12;
+          if (suffix === 'am' && h === 12) h = 0;
+          return [{ h, m }];
+        }
+        if (h === 0 || h >= 13) return [{ h, m }];                       // clearly 24-hour
+        const alt = h === 12 ? 0 : h + 12;
+        return h <= 6 || h === 12 ? [{ h: alt === 0 ? 12 : alt, m }, { h: alt === 0 ? 0 : h, m }] : [{ h, m }, { h: alt, m }];  // 1-6 reads as afternoon
+      }
+      // Find the reading that lands inside [lo, hi] (and after `after`, when given).
+      function resolveClock(raw, lo, hi, after, nearest) {
+        const cands = parseClock(raw);
+        if (!cands) return { error: 'Type a time such as 1pm, 100 or 13:00.' };
+        const base = dayStart(lo), found = [];
+        cands.forEach((c) => [0, 1].forEach((off) => {
+          const ms = base + off * 864e5 + c.h * 36e5 + c.m * 6e4;
+          if (ms >= lo - 3e4 && ms <= hi + 3e4 && (after == null || ms > after)) found.push(ms);
+        }));
+        if (!found.length) return { error: `That time is outside your working period (${hhmm(lo)} to ${hhmm(hi)}).` };
+        if (nearest != null) found.sort((a, b) => Math.abs(a - nearest) - Math.abs(b - nearest));
+        return { ms: found[0] };
+      }
 
+      // ---------- breaks ----------
+      const manualMs = () => breaks.reduce((s, b) => s + b.ms, 0);
+      const livePausedMs = (at) => (paused ? Math.max(0, at - pauseStartMs) : 0);
+      const totalBreakMs = (at) => totalPausedMs + manualMs() + livePausedMs(at);
+      const windowEnd = () => (tracking ? Date.now() : (stopped ? stopped.endMs : Date.now()));
+
+      // If someone else has signed in on this computer, this old page must not write into their storage.
+      const pageUser = (document.getElementById('waveRole') || { dataset: {} }).dataset.user;
+      const notMine = () => { const owner = localStorage.getItem('waveOwner'); return !!(owner && pageUser && owner !== pageUser); };
       const persist = () => {
+        if (notMine()) return;
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          startMs, paused, pauseStartMs, totalPausedMs
+          startMs, paused, lunch, pauseStartMs, totalPausedMs, lastSeenMs: lastTickMs, nextNudgeMs, breaks
         }));
       };
+      const persistStopped = () => {
+        if (notMine()) return;
+        localStorage.setItem(STOP_BREAKS, JSON.stringify(breaks));
+        const prev = JSON.parse(localStorage.getItem('waveStoppedEntry') || 'null') || {};
+        localStorage.setItem('waveStoppedEntry', JSON.stringify({
+          startMs: stopped.startMs, start: startInput.value, end: endInput.value, brk: breakTimeInput.value
+        }));
+      };
+      const persistAny = () => (tracking ? persist() : (stopped ? persistStopped() : null));
 
-      const clearPersisted = () => localStorage.removeItem(STORAGE_KEY);
+      function renderBreaks() {
+        breakList.innerHTML = '';
+        breaks.forEach((b, i) => {
+          const li = document.createElement('li');
+          const when = document.createElement('span'); when.className = 'tk-bl-time';
+          when.textContent = b.fromMs ? `${b.lunch ? 'Lunch' : 'Break'} ${hhmm(b.fromMs)} – ${hhmm(b.toMs)}` : b.label;
+          const dur = document.createElement('span'); dur.className = 'tk-bl-dur'; dur.textContent = human(b.ms);
+          const x = document.createElement('button'); x.type = 'button'; x.className = 'tk-bl-x'; x.setAttribute('aria-label', 'Remove this break'); x.innerHTML = '&times;';
+          x.addEventListener('click', () => { breaks.splice(i, 1); renderBreaks(); refresh(); persistAny(); });
+          li.append(when, dur, x); breakList.appendChild(li);
+        });
+        if (paused) {                                  // the one happening now
+          const li = document.createElement('li');
+          const when = document.createElement('span'); when.className = 'tk-bl-time'; when.textContent = `${lunch ? 'Lunch' : 'Break'} ${hhmm(pauseStartMs)} – now`;
+          const dur = document.createElement('span'); dur.className = 'tk-bl-dur'; dur.textContent = human(Date.now() - pauseStartMs);
+          li.append(when, dur); breakList.appendChild(li);
+        }
+        breakEmpty.hidden = breaks.length > 0 || paused;
+        const total = totalBreakMs(windowEnd());
+        breakTotal.textContent = total > 0 ? 'Total ' + human(total) : '';
+      }
 
-      const currentPausedMs = () => totalPausedMs + (paused ? (Date.now() - pauseStartMs) : 0);
+      // Add a break that has already happened, by length only (used by the "away" prompts).
+      function addBreakLength(ms, label) {
+        if (ms >= (windowEnd() - startMs) - totalBreakMs(windowEnd()) - 6e4) { showAlert('That break is longer than the time you have worked.'); return false; }
+        breaks.push({ ms, label: label || 'Added break' });
+        renderBreaks(); refresh(); persistAny(); return true;
+      }
 
-      const tick = () => {
-        const now = Date.now();
-        const pausedMs = currentPausedMs();
+      function addTypedBreak() {
+        const s = tracking ? startMs : stopped && stopped.startMs;
+        if (!s) return;
+        const hi = windowEnd();
+        const a = resolveClock(breakFrom.value, s, hi);
+        if (a.error) { showAlert('Break start: ' + a.error); breakFrom.focus(); return; }
+        const b = resolveClock(breakTo.value, s, hi, a.ms);
+        if (b.error) { showAlert(breakTo.value.trim() ? 'Break end: ' + (b.error.startsWith('That') ? 'it must be after the break start and inside your working period.' : b.error) : 'Enter when the break ended.'); breakTo.focus(); return; }
+        const ms = Math.round((b.ms - a.ms) / 6e4) * 6e4;
+        if (ms < 6e4) { showAlert('A break must be at least a minute long.'); return; }
+        if (breaks.some((x) => x.fromMs && a.ms < x.toMs && b.ms > x.fromMs)) { showAlert('That overlaps a break you already added.'); return; }
+        if (ms >= (hi - s) - totalBreakMs(hi) - 6e4) { showAlert('Breaks cannot take up all of the time you worked.'); return; }
+        breaks.push({ fromMs: a.ms, toMs: b.ms, ms });
+        breaks.sort((x, y) => (x.fromMs || 0) - (y.fromMs || 0));
+        breakFrom.value = ''; breakTo.value = ''; breakHelp.textContent = '';
+        breakForm.hidden = true; $('breakToggle').classList.remove('is-open');
+        renderBreaks(); refresh(); persistAny();
+      }
 
-        // Live-update End Time to "now" and Break Time to accumulated pause duration
-        endPicker.setDate(new Date(now), true);
-        breakTimeInput.value = fmtHHmm(pausedMs);
+      // live hint while typing a break time: shows how it was understood
+      function hint() {
+        const s = tracking ? startMs : stopped && stopped.startMs;
+        if (!s) return;
+        const parts = [];
+        const a = breakFrom.value.trim() ? resolveClock(breakFrom.value, s, windowEnd()) : null;
+        if (a) parts.push(a.ms ? 'From ' + hhmm(a.ms) + ' (' + to12(new Date(a.ms).getHours(), new Date(a.ms).getMinutes()) + ')' : a.error);
+        const b = breakTo.value.trim() ? resolveClock(breakTo.value, s, windowEnd(), a && a.ms) : null;
+        if (b) parts.push(b.ms ? 'to ' + hhmm(b.ms) + ' (' + to12(new Date(b.ms).getHours(), new Date(b.ms).getMinutes()) + ')' + (a && a.ms ? ' = ' + human(b.ms - a.ms) : '') : b.error);
+        breakHelp.textContent = parts.join(' ') || 'Type the time as you say it: 1pm, 100 or 13:00 all work.';
+        breakHelp.classList.toggle('is-bad', !!((a && a.error) || (b && b.error)));
+      }
 
-        if (paused) {
-          trackStatus.textContent = 'On break… ' + fmt(now - pauseStartMs) +
-            ' (total worked so far: ' + fmt(now - startMs - pausedMs) + ')';
-        } else {
-          trackStatus.textContent = 'Tracking… ' + fmt(now - startMs - pausedMs);
+      // ---------- notices ----------
+      const hideNotice = () => { trackAlert.className = 'd-none'; trackAlert.innerHTML = ''; };
+      const showNotice = (kind, title, text, actions) => {
+        trackAlert.className = 'entry-notice is-' + kind;
+        trackAlert.innerHTML = '';
+        const h = document.createElement('div'); h.className = 'entry-notice-title'; h.textContent = title;
+        const p = document.createElement('div'); p.className = 'entry-notice-text'; p.textContent = text;
+        trackAlert.append(h, p);
+        if (actions.length) {
+          const row = document.createElement('div'); row.className = 'entry-notice-actions';
+          actions.forEach((a) => {
+            const b = document.createElement('button');
+            b.type = 'button'; b.textContent = a.label; b.className = a.primary ? 'is-primary' : '';
+            b.addEventListener('click', () => { hideNotice(); a.run(); });
+            row.appendChild(b);
+          });
+          trackAlert.appendChild(row);
         }
       };
+      const askLongStretch = () => showNotice('info', 'Have you had a break?',
+        `You have been tracking for ${human(Date.now() - startMs - totalBreakMs(Date.now()))} without pausing. Take a break when you step away so your hours stay accurate.`, [
+          { label: 'Start a break now', primary: true, run: () => { if (!paused) pauseBtn.click(); } },
+          { label: 'No break, keep going', run: () => {} }
+        ]);
 
+      // ---------- clock ----------
+      function setState(label, cls) { trackState.textContent = label; trackState.className = 'entry-state ' + cls; }
+
+      // A forgotten timer keeps its start and breaks: only the time work stopped is asked for.
+      function askEndTime() {
+        clearInterval(tickInterval); tickInterval = null; tracking = true;
+        const from = startMs, began = new Date(from).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+        [trackBtn, pauseBtn, lunchBtn, breakTools].forEach((el) => el.classList.add('d-none'));
+        timerCard.classList.remove('is-live', 'is-break');
+        trackStatus.textContent = '--:--:--'; setRing(0); setState('Left running', 'is-break');
+        tkSub.textContent = 'Not saved yet'; tkHint.textContent = '';
+        showNotice('warn', 'You left the timer running',
+          'It started ' + began + '. Your start time and breaks are kept. Add your units, then enter the time you stopped work.', [
+            { label: 'Save entry', primary: true, run: () => {} },
+            { label: 'Discard timer', run: () => {} }
+          ]);
+        const input = document.createElement('input');
+        input.type = 'text'; input.id = 'leftAt'; input.className = 'form-control mt-2'; input.autocomplete = 'off';
+        input.placeholder = 'e.g. 5pm or 17:00'; input.setAttribute('aria-label', 'Time you stopped work');
+        if (paused && pauseStartMs) input.value = hhmm(pauseStartMs);   // never came back from a break
+        const help = document.createElement('div'); help.className = 'tk-bf-help'; help.setAttribute('aria-live', 'polite');
+        const row = trackAlert.querySelector('.entry-notice-actions');
+        trackAlert.insertBefore(input, row); trackAlert.insertBefore(help, row);
+
+        const read = () => {
+          const r = resolveClock(input.value, from, from + MAX_MS, from + 6e4);
+          if (r.error) return r.error.startsWith('That') ? { error: 'It must be after you started and within 16 hours of it.' } : r;
+          // breaks are cut off at the end time; a break that was never ended is left out
+          const kept = breaks.filter((b) => !b.fromMs || b.fromMs < r.ms)
+            .map((b) => (b.fromMs && b.toMs > r.ms ? { ...b, toMs: r.ms, ms: r.ms - b.fromMs } : b));
+          if (totalPausedMs > 0) kept.push({ ms: totalPausedMs, label: 'Paused with the button' });
+          const worked = r.ms - from - kept.reduce((s, b) => s + b.ms, 0);
+          return worked < 6e4 ? { error: 'Your breaks cover all of that time. Check the time.' } : { ms: r.ms, kept, worked };
+        };
+        const preview = () => {
+          const r = input.value.trim() ? read() : null;
+          help.textContent = !r ? '' : r.error || 'Ends ' + hhmm(r.ms) + ' · worked ' + human(r.worked);
+          help.classList.toggle('is-bad', !!(r && r.error));
+        };
+        const [save, discard] = row.children;
+        // replace the buttons so the notice stays open until the time is right
+        const button = (old, run) => { const b = old.cloneNode(true); old.replaceWith(b); b.addEventListener('click', run); return b; };
+        const saveBtn = button(save, () => {
+          if (missingChoice()) { showAlert('Choose the project, task and subtask first.'); return; }
+          const r = read();
+          if (r.error) { showAlert(r.error); input.focus(); return; }
+          try {   // typing practice stops when the work did
+            const t = JSON.parse(localStorage.getItem('waveTyping'));
+            if (t && t.since) localStorage.setItem('waveTyping', JSON.stringify({ totalMs: t.totalMs + Math.max(0, r.ms - t.since), since: null }));
+          } catch (e) { localStorage.removeItem('waveTyping'); }
+          breaks = r.kept; totalPausedMs = 0; tracking = false; paused = false; pauseStartMs = null;
+          localStorage.removeItem(STORAGE_KEY);
+          exitTrackingUI(); trackBtn.classList.remove('d-none');
+          enterStopped(from, r.ms); persistStopped();
+          window.WaveDiscardTimer = null; document.dispatchEvent(new Event('wave:notify'));
+          $('modeAuto').click();   // shows Save entry, in case the save is stopped
+          commit();
+        });
+        window.WaveDiscardTimer = () => {
+          [STORAGE_KEY, STOP_BREAKS, 'waveStoppedEntry', 'waveTrackingStart', 'waveTyping'].forEach((k) => localStorage.removeItem(k));
+          tracking = false; paused = false; lunch = false; stopped = null; startMs = null; pauseStartMs = null; totalPausedMs = 0; breaks = [];
+          exitTrackingUI(); trackBtn.classList.remove('d-none'); renderBreaks();
+          startInput.value = ''; endInput.value = ''; breakTimeInput.value = '00:00';
+          trackStatus.textContent = '00:00:00'; setState('Ready', ''); tkSub.textContent = 'Working time';
+          window.WaveDiscardTimer = null;
+        };
+        button(discard, () => window.WaveForgotten && window.WaveForgotten.discard());
+        input.addEventListener('input', preview);
+        input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveBtn.click(); } });
+        preview();
+        if (window.WaveForgotten) window.WaveForgotten.remind();
+      }
+
+      function tick() {
+        const now = Date.now();
+        if (now - startMs > MAX_MS) { askEndTime(); return; }
+        if (!paused && nextNudgeMs && now >= nextNudgeMs) { askLongStretch(); nextNudgeMs = now + 2 * 36e5; }
+        lastTickMs = now;
+        refresh();
+        if (Math.floor(now / 15000) !== Math.floor((now - 1000) / 15000)) persist();
+      }
+
+      // Redraw everything that depends on start, end and breaks.
+      function refresh() {
+        // An ended entry is waiting for its units: Save entry is the next step, not Start tracking.
+        const waiting = !tracking && !!stopped;
+        trackBtn.classList.toggle('d-none', waiting);
+        $('discardBtn').classList.toggle('d-none', !waiting);
+        $('saveHereBtn').classList.toggle('d-none', !waiting);
+        const lowSave = document.querySelector('.entry-save'); if (lowSave) lowSave.classList.toggle('d-none', waiting); // one Save, beside Discard
+        if (tracking) {
+          const now = Date.now(), br = totalBreakMs(now), worked = now - startMs - br;
+          setClock(endInput, now); breakTimeInput.value = fmtHHmm(br);
+          trackStatus.textContent = fmt(worked); setRing(worked);
+          if (paused) {
+            setState((lunch ? 'At lunch · ' : 'On break · ') + fmt(now - pauseStartMs), 'is-break');
+            timerCard.classList.add('is-break'); timerCard.classList.remove('is-live', 'is-done');
+            tkSub.textContent = lunch ? 'At lunch' : 'On break'; tkHint.textContent = 'The clock is paused. Press Resume work when you are back.';
+            renderBreaks();
+          } else {
+            setState('Tracking', 'is-live');
+            timerCard.classList.add('is-live'); timerCard.classList.remove('is-break', 'is-done');
+            tkSub.textContent = 'Working time'; tkHint.textContent = 'Tracking. Press Take a break when you step away.';
+          }
+        } else if (stopped) {
+          const br = totalBreakMs(stopped.endMs), worked = (stopped.endMs - stopped.startMs) - br;
+          breakTimeInput.value = fmtHHmm(br);
+          trackStatus.textContent = fmt(worked); setRing(worked); tkSub.textContent = 'Total worked';
+          setState(br > 0 ? 'Stopped · break ' + human(br) : 'Stopped', 'is-done');
+          timerCard.classList.add('is-done'); timerCard.classList.remove('is-live', 'is-break');
+          tkHint.textContent = 'Ended but not saved yet. Type the units you completed, then press Save entry.';
+        }
+        const total = totalBreakMs(windowEnd());
+        breakTotal.textContent = total > 0 ? 'Total ' + human(total) : '';
+      }
+      function setClock(input, ms) { input.value = hhmm(ms); }
+
+      // ---------- start / stop ----------
       const enterTrackingUI = () => {
-        trackBtn.innerHTML = '<i class="fas fa-stop"></i> Stop Tracking';
-        trackBtn.classList.remove('btn-primary');
-        trackBtn.classList.add('btn-danger');
-        pauseBtn.classList.remove('d-none');
-        updatePauseBtnUI();
-        tick();
+        trackBtn.innerHTML = '<i class="fas fa-flag-checkered"></i> End day and save';
+        trackBtn.classList.remove('btn-primary'); trackBtn.classList.add('btn-danger');
+        pauseBtn.classList.remove('d-none'); breakTools.classList.remove('d-none');
+        startInput.readOnly = true; endInput.readOnly = true; setEditable(false);
+        updatePauseBtnUI(); renderBreaks(); tick();
         tickInterval = setInterval(tick, 1000);
       };
-
       const exitTrackingUI = () => {
-        trackBtn.innerHTML = '<i class="fas fa-play"></i> Start Tracking';
-        trackBtn.classList.remove('btn-danger');
-        trackBtn.classList.add('btn-primary');
-        pauseBtn.classList.add('d-none');
-        clearInterval(tickInterval);
-        tickInterval = null;
+        trackBtn.innerHTML = '<i class="fas fa-play"></i> Start tracking';
+        trackBtn.classList.remove('btn-danger'); trackBtn.classList.add('btn-primary');
+        pauseBtn.classList.add('d-none'); lunchBtn.classList.add('d-none');
+        timerCard.classList.remove('is-live', 'is-break');
+        hideNotice(); clearInterval(tickInterval); tickInterval = null;
       };
-
       const updatePauseBtnUI = () => {
-        if (paused) {
-          pauseBtn.innerHTML = '<i class="fas fa-play"></i> Resume Tracking';
-          pauseBtn.classList.remove('btn-warning');
-          pauseBtn.classList.add('btn-success');
-        } else {
-          pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Pause (Break)';
-          pauseBtn.classList.remove('btn-success');
-          pauseBtn.classList.add('btn-warning');
-        }
+        lunchBtn.classList.toggle('d-none', paused);
+        if (paused) { pauseBtn.innerHTML = '<i class="fas fa-play"></i> Resume work'; pauseBtn.classList.remove('btn-warning'); pauseBtn.classList.add('btn-success'); }
+        else { pauseBtn.innerHTML = '<i class="fas fa-pause"></i> Take a break'; pauseBtn.classList.remove('btn-success'); pauseBtn.classList.add('btn-warning'); }
       };
+      // After stopping, start and end can be corrected by typing.
+      function setEditable(on) {
+        [startInput, endInput].forEach((i) => { i.readOnly = !on; i.classList.toggle('is-editable', on); });
+      }
 
-      // Restore an in-progress session if the page was reloaded mid-tracking
+      // Enter the "stopped" state for a given start and end.
+      function enterStopped(sMs, eMs) {
+        stopped = { startMs: sMs, endMs: eMs };
+        breakTools.classList.remove('d-none');
+        startInput.value = hhmm(sMs); endInput.value = hhmm(eMs);
+        setEditable(false); renderBreaks(); refresh();
+      }
+
+      function onEditTime(which) {
+        if (tracking || !stopped) return;
+        const input = which === 'start' ? startInput : endInput;
+        const cur = which === 'start' ? stopped.startMs : stopped.endMs;
+        let res;
+        if (which === 'start') {
+          res = resolveClock(input.value, dayStart(stopped.startMs), dayStart(stopped.startMs) + 864e5 - 6e4, null, cur);
+          if (!res.error) {
+            const dur = ((stopped.endMs - res.ms) % 864e5 + 864e5) % 864e5;
+            if (!dur) res = { error: 'Start and end cannot be the same time.' };
+            else { stopped.startMs = res.ms; stopped.endMs = res.ms + dur; }
+          }
+        } else {
+          res = resolveClock(input.value, stopped.startMs, stopped.startMs + MAX_MS, stopped.startMs + 6e4, cur);
+          if (!res.error) stopped.endMs = res.ms;
+          else if (res.error.startsWith('That')) res = { error: 'The end time must be after the start time and within 16 hours of it.' };
+        }
+        if (res.error) { showAlert(res.error); input.value = hhmm(cur); return; }
+        // breaks that no longer fit inside the new working period are dropped
+        const before = breaks.length;
+        breaks = breaks.filter((b) => !b.fromMs || (b.fromMs >= stopped.startMs && b.toMs <= stopped.endMs));
+        if (breaks.length !== before) showAlert('A break fell outside the new times, so it was removed.');
+        startInput.value = hhmm(stopped.startMs); endInput.value = hhmm(stopped.endMs);
+        if (totalBreakMs(stopped.endMs) >= stopped.endMs - stopped.startMs) { showAlert('Your breaks now cover all of the time worked. Check the times.'); }
+        renderBreaks(); refresh(); persistStopped();
+      }
+      [ ['start', startInput], ['end', endInput] ].forEach(([w, i]) => {
+        i.addEventListener('change', () => onEditTime(w));
+        i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } });
+      });
+
+      let discardOk = false;
+      // What still has to be chosen before the day can be saved.
+      const missingChoice = () => ['assignedProject', 'assignedTask', 'assignedSubtask', 'affectedTask', 'affectedSubtask']
+        .map($).some((el) => el && !el.value && !el.closest('.d-none'));
+      // End day saves straight away; with no units it checks first.
+      function commit() {
+        const form = $('productivityFormEl'), save = () => form.requestSubmit();
+        if (Number($('unitsCompleted').value) > 0 || !window.WaveAsk) { save(); return; }
+        WaveAsk('Save with 0 units?', 'You have not entered any units. Cancel to type them in, then press Save entry.', 'Save with 0 units', false, '', save);
+      }
+
+      trackBtn.addEventListener('click', (e) => {
+        if (!tracking) {                                   // START
+          if (stopped && !discardOk) {
+            e.stopImmediatePropagation();
+            if (window.WaveAsk) WaveAsk('Discard the unsaved entry?', 'Your last entry has not been saved. Starting again throws it away.', 'Discard and start', true, '', () => { discardOk = true; trackBtn.click(); discardOk = false; });
+            return;
+          }
+          stopped = null; breaks = []; localStorage.removeItem(STOP_BREAKS);
+          startMs = Date.now(); lastTickMs = startMs;
+          totalPausedMs = 0; paused = false; pauseStartMs = null;
+          nextNudgeMs = startMs + LONG_STRETCH_MS;
+          startInput.value = hhmm(startMs); endInput.value = '';
+          tracking = true; persist(); enterTrackingUI();
+        } else {                                           // END DAY
+          if (Date.now() - startMs > MAX_MS) { e.stopImmediatePropagation(); askEndTime(); return; }
+          if (missingChoice()) { e.stopImmediatePropagation(); showAlert('Choose the project, task and subtask first. The timer is still running.'); return; }
+          const endMs = forcedEndMs || Date.now();
+          forcedEndMs = null;
+          const br = totalPausedMs + manualMs() + (paused ? Math.max(0, endMs - pauseStartMs) : 0);
+          const workedMs = (endMs - startMs) - br;
+          if (workedMs < 60 * 1000) { showAlert("You can't record less than 1 minute of actual work. Keep tracking, then stop."); return; }
+
+          // a running pause becomes a break with real times
+          if (paused) { breaks.push({ fromMs: pauseStartMs, toMs: endMs, ms: Math.max(0, endMs - pauseStartMs), lunch }); }
+          if (totalPausedMs > 0) { breaks.push({ ms: totalPausedMs, label: 'Paused with the button' }); }
+          totalPausedMs = 0;
+          const keepStart = startMs;
+          localStorage.removeItem(STORAGE_KEY);
+          tracking = false; paused = false; pauseStartMs = null;
+          exitTrackingUI();
+          enterStopped(keepStart, Math.round(endMs / 6e4) * 6e4 > keepStart ? Math.round(endMs / 6e4) * 6e4 : endMs);
+          localStorage.setItem(STOP_BREAKS, JSON.stringify(breaks));
+          setTimeout(commit, 0);   // after the copy of this entry has been stored
+        }
+      });
+
+      $('saveHereBtn').addEventListener('click', () => { const f = $('productivityFormEl'); if (f) f.requestSubmit(); });
+      $('discardBtn').addEventListener('click', () => trackBtn.click()); // asks first, then starts a fresh entry
+
+      pauseBtn.addEventListener('click', () => {
+        if (!tracking) return;
+        hideNotice();
+        if (!paused) { paused = true; lunch = false; pauseStartMs = Date.now(); }
+        else { const back = Date.now(); breaks.push({ fromMs: pauseStartMs, toMs: back, ms: back - pauseStartMs, lunch }); paused = false; lunch = false; pauseStartMs = null; nextNudgeMs = Date.now() + LONG_STRETCH_MS; }
+        persist(); updatePauseBtnUI(); renderBreaks(); tick();
+      });
+      lunchBtn.addEventListener('click', () => {
+        if (!tracking || paused) return;
+        hideNotice();
+        paused = true; lunch = true; pauseStartMs = Date.now();
+        persist(); updatePauseBtnUI(); renderBreaks(); tick();
+      });
+
+      // ---------- break form wiring ----------
+      $('breakToggle').addEventListener('click', function () {
+        breakForm.hidden = !breakForm.hidden; this.classList.toggle('is-open', !breakForm.hidden);
+        if (!breakForm.hidden) { breakFrom.focus(); hint(); }
+      });
+      $('breakCancel').addEventListener('click', () => { breakForm.hidden = true; $('breakToggle').classList.remove('is-open'); });
+      $('breakAdd').addEventListener('click', addTypedBreak);
+      [breakFrom, breakTo].forEach((i) => {
+        i.addEventListener('change', () => {
+          const s = tracking ? startMs : stopped && stopped.startMs;
+          if (!s || !i.value.trim()) return;
+          const from = breakFrom.value.trim() ? resolveClock(breakFrom.value, s, windowEnd()) : null;
+          const r = i === breakFrom ? from : resolveClock(breakTo.value, s, windowEnd(), from && from.ms);
+          if (r && r.ms) { i.value = hhmm(r.ms); hint(); }
+        });
+        i.addEventListener('input', hint);
+        i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addTypedBreak(); } });
+      });
+
+      // The break times go to the server with the entry.
+      $('productivityFormEl').addEventListener('submit', () => {
+        if ($('entryMode').value === 'MANUAL') return;
+        $('breaks').value = breaks.filter((b) => b.fromMs).map((b) => hhmm(b.fromMs) + '-' + hhmm(b.toMs)).join(',');
+      });
+
+      // ---------- restore after reload ----------
+      // An entry ended with more than 16 hours on it can never be saved: ask for the real end time instead.
+      try {
+        const old = JSON.parse(localStorage.getItem('waveStoppedEntry'));
+        if (old && old.startMs && old.start && old.end) {
+          const mins = (t) => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+          if ((mins(old.end) - mins(old.start) + 1440) % 1440 > MAX_MS / 60000) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ startMs: old.startMs, breaks: JSON.parse(localStorage.getItem(STOP_BREAKS) || '[]') }));
+            localStorage.removeItem('waveStoppedEntry');
+          }
+        }
+      } catch (e) { localStorage.removeItem('waveStoppedEntry'); }
       try {
         const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (saved && saved.startMs) {
-          // discard sessions older than ~16 hours as stale
-          if (Date.now() - saved.startMs > 16 * 60 * 60 * 1000) {
-            clearPersisted();
-          } else {
-            startMs = saved.startMs;
-            totalPausedMs = saved.totalPausedMs || 0;
-            paused = !!saved.paused;
-            pauseStartMs = saved.pauseStartMs || null;
-            tracking = true;
-            startPicker.setDate(new Date(startMs), true);
-            enterTrackingUI();
+          {
+            startMs = saved.startMs; totalPausedMs = saved.totalPausedMs || 0; paused = !!saved.paused; lunch = !!saved.lunch;
+            pauseStartMs = saved.pauseStartMs || null; lastTickMs = saved.lastSeenMs || Date.now();
+            nextNudgeMs = saved.nextNudgeMs || null; breaks = saved.breaks || [];
+            tracking = true; startInput.value = hhmm(startMs);
+            // after DOMContentLoaded, so every other script on the page is ready
+            if (Date.now() - startMs > MAX_MS) document.addEventListener('DOMContentLoaded', askEndTime);
+            else enterTrackingUI();
           }
         }
-      } catch (e) {
-        clearPersisted();
-      }
+      } catch (e) { localStorage.removeItem(STORAGE_KEY); }
 
-      trackBtn.addEventListener('click', () => {
-        hideAlert();
-
-        if (!tracking) {                       // START
-          startMs = Date.now();
-          totalPausedMs = 0;
-          paused = false;
-          pauseStartMs = null;
-          startPicker.setDate(new Date(startMs), true);
-          tracking = true;
-          persist();
-          enterTrackingUI();
-        } else {                               // STOP
-          const endMs = Date.now();
-          const pausedMs = paused ? (totalPausedMs + (endMs - pauseStartMs)) : totalPausedMs;
-          const workedMs = (endMs - startMs) - pausedMs;
-
-          if (workedMs < 60 * 1000) {          // under 1 minute of actual work
-            showAlert("You can't record less than 1 minute of actual work. Keep tracking, then stop.");
-            return;                            // stay in tracking state
-          }
-
-          endPicker.setDate(new Date(endMs), true);
-          breakTimeInput.value = fmtHHmm(pausedMs);
-
-          clearPersisted();
-          tracking = false;
-          paused = false;
-          pauseStartMs = null;
-          exitTrackingUI();
-          trackStatus.textContent = 'Worked ' + fmt(workedMs) +
-            (pausedMs > 0 ? ' (break: ' + fmt(pausedMs) + ')' : '');
-        }
+      // A stopped-but-unsaved entry (the second script puts the saved values back first).
+      document.addEventListener('DOMContentLoaded', () => {
+        if (tracking) return;
+        const st = JSON.parse(localStorage.getItem('waveStoppedEntry') || 'null');
+        if (!st || !st.start || !st.end) return;
+        const base = dayStart(st.startMs || Date.now());
+        const [sh, sm] = st.start.split(':').map(Number), [eh, em] = st.end.split(':').map(Number);
+        const sMs = base + sh * 36e5 + sm * 6e4;
+        let eMs = base + eh * 36e5 + em * 6e4; if (eMs <= sMs) eMs += 864e5;
+        try { breaks = JSON.parse(localStorage.getItem(STOP_BREAKS) || '[]'); } catch (e) { breaks = []; }
+        // the saved total is the truth; if the list is missing, keep the total as one line
+        const wanted = (st.brk || '00:00').split(':').map(Number); const wantedMs = (wanted[0] * 60 + wanted[1]) * 6e4;
+        if (manualMs() !== wantedMs) breaks = wantedMs > 0 ? [{ ms: wantedMs, label: 'Break' }] : [];
+        enterStopped(sMs, eMs);
+        showNotice('info', 'This entry was stopped but not saved', 'Check the times, add the units and press Save entry.', []);
       });
 
-      pauseBtn.addEventListener('click', () => {
-        hideAlert();
-        if (!tracking) return;
-
-        if (!paused) {                         // PAUSE (start break)
-          paused = true;
-          pauseStartMs = Date.now();
-          persist();
-          updatePauseBtnUI();
-          tick();
-        } else {                               // RESUME (end break)
-          totalPausedMs += Date.now() - pauseStartMs;
-          paused = false;
-          pauseStartMs = null;
-          persist();
-          updatePauseBtnUI();
-          tick();
-        }
-      });
     })();
-
-
-
-
-
-
-
   </script>
 
+  <script>
+    // Keeps the entry safe across a page reload and sets the date from the user's own clock.
+    (function () {
+      const form = document.getElementById('productivityFormEl');
+      if (!form) return;
+      const SEL_KEY = 'waveEntrySelections';
+      const STOP_KEY = 'waveStoppedEntry';
+      const dateInput = form.querySelector('input[name="date"]');
+      const startInput = document.getElementById('startTime');
+      const endInput = document.getElementById('endTime');
+      const breakInput = document.getElementById('breakTime');
+      const units = document.getElementById('unitsCompleted');
+      const ids = ['assignedProject', 'assignedTask', 'assignedSubtask', 'affectedTask', 'affectedSubtask'];
+      const localDate = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const hasErrors = form.dataset.hasErrors === 'true';
+      const tracking = !!(JSON.parse(localStorage.getItem('waveTrackingState') || 'null') || {}).startMs;
+      const stopped = JSON.parse(localStorage.getItem(STOP_KEY) || 'null');
+
+      // The date follows the person's clock (not the server's), so early-morning shifts get the right day.
+      const tracked = JSON.parse(localStorage.getItem('waveTrackingState') || 'null');
+      if (dateInput && !hasErrors) {
+        dateInput.value = localDate(new Date(tracked && tracked.startMs ? tracked.startMs : (stopped ? stopped.startMs : Date.now())));
+      }
+      document.getElementById('trackBtn').addEventListener('click', () => {
+        // Start: use today's date on this device. Stop keeps the date the shift started on.
+        if (!(JSON.parse(localStorage.getItem('waveTrackingState') || 'null') || {}).startMs && dateInput) {
+          // a stop was just clicked (tracking state was cleared) -> keep the start date, remember the entry
+          const s = JSON.parse(localStorage.getItem('waveTrackingStart') || 'null');
+          localStorage.setItem(STOP_KEY, JSON.stringify({
+            startMs: s ? s.startMs : Date.now(), start: startInput.value, end: endInput.value, brk: breakInput.value
+          }));
+        } else {
+          const st = JSON.parse(localStorage.getItem('waveTrackingState') || 'null');
+          localStorage.setItem('waveTrackingStart', JSON.stringify({ startMs: st.startMs }));
+          localStorage.removeItem(STOP_KEY);
+          if (dateInput) dateInput.value = localDate(new Date(st.startMs));
+        }
+      });
+
+      const saveSel = () => {
+        const sel = {};
+        ids.forEach(i => { sel[i] = (document.getElementById(i) || {}).value || ''; });
+        sel.units = units ? units.value : '';
+        localStorage.setItem(SEL_KEY, JSON.stringify(sel));
+      };
+      ids.forEach(i => { const el = document.getElementById(i); if (el) el.addEventListener('change', saveSel); });
+      if (units) units.addEventListener('input', saveSel);
+      // The saved copy is NOT cleared on submit: if the save fails (signed out, network down) it must survive.
+      // The logs page clears it once the server has accepted the entry.
+
+      if (hasErrors) return;                       // the server already sent the values back
+      if (form.querySelector('select[name=employeeId]')) return;   // each team member starts from their own work
+      const saved = JSON.parse(localStorage.getItem(SEL_KEY) || 'null');
+      if (!tracking && !stopped && !localStorage.getItem('waveManualDraft')) { localStorage.removeItem(SEL_KEY); return; }
+
+      if (stopped && !tracking) {                  // tracking was stopped but the entry was not saved yet
+        startInput.value = stopped.start; endInput.value = stopped.end; breakInput.value = stopped.brk || '00:00';
+        const st = document.getElementById('trackState');
+        if (st) { st.textContent = 'Stopped · press Save entry'; st.className = 'entry-state is-done';  var tc = document.getElementById('entryTimer'); if (tc) tc.classList.add('is-done'); var th = document.getElementById('tkHint'); if (th) th.textContent = 'This entry was stopped but not saved yet. Add the units and press Save entry.'; }
+      }
+      if (!saved) return;
+      const waitFor = (sel, val, tries = 80) => new Promise(res => {
+        const t = setInterval(() => {
+          if ([...sel.options].some(o => o.value === String(val)) || --tries <= 0) { clearInterval(t); res(); }
+        }, 100);
+      });
+      const pick = async (id, val) => {
+        if (!val) return false;
+        const sel = document.getElementById(id);
+        await waitFor(sel, val);
+        if (![...sel.options].some(o => o.value === String(val))) return false;
+        if (sel.tomselect) { sel.tomselect.setValue(String(val)); } else { sel.value = val; sel.dispatchEvent(new Event('change')); }
+        return true;
+      };
+      // Units first: choosing the project/task/subtask below re-saves the form, units included.
+      if (units && saved.units !== undefined && saved.units !== '') units.value = saved.units;
+      (async () => {
+        if (await pick('assignedProject', saved.assignedProject) && await pick('assignedTask', saved.assignedTask) && await pick('assignedSubtask', saved.assignedSubtask)) {
+          if (await pick('affectedTask', saved.affectedTask)) await pick('affectedSubtask', saved.affectedSubtask);
+        }
+        saveSel();
+      })();
+    })();
+  </script>
   <script>
     window.addEventListener('pageshow', function (event) {
       if (event.persisted || performance.getEntriesByType('navigation')[0]?.type === 'back_forward') {
@@ -633,6 +1290,448 @@
       }
     });
   </script>
+  <script>
+    // After a failed save, put the project / task / subtask selections back.
+    (function () {
+      const form = document.getElementById('productivityFormEl');
+      if (!form || form.dataset.hasErrors !== 'true') return;
+      const d = form.dataset;
+      const waitFor = (sel, val, tries = 60) => new Promise(res => {
+        const t = setInterval(() => {
+          if ([...sel.options].some(o => o.value === String(val)) || --tries <= 0) { clearInterval(t); res(); }
+        }, 100);
+      });
+      const pick = async (id, val) => {
+        if (!val || val === 'null' || val === '-1') return false;
+        const sel = document.getElementById(id);
+        await waitFor(sel, val);
+        if (![...sel.options].some(o => o.value === String(val))) return false;
+        if (sel.tomselect) { sel.tomselect.setValue(String(val)); } else { sel.value = val; sel.dispatchEvent(new Event('change')); }
+        return true;
+      };
+      (async () => {
+        if (await pick('assignedProject', d.project) && await pick('assignedTask', d.task) && await pick('assignedSubtask', d.subtask)) {
+          if (await pick('affectedTask', d.atask)) await pick('affectedSubtask', d.asub);
+        }
+        const firstErr = form.querySelector('.invalid-feedback, .alert-danger');
+        if (firstErr) firstErr.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      })();
+    })();
+  </script>
+  <script>
+    // Manual entry, and the switch between it and the timer.
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const form = $('productivityFormEl'), KEY = 'waveManualDraft';
+      const save = form.querySelector('.entry-save'), timer = $('entryTimer'), card = $('manualCard');
+      const day = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const mins = (v) => { const [h, m] = v.split(':').map(Number); return h * 60 + m; };
+      const since = (from, to) => (mins(to) - mins(from) + 1440) % 1440;
+      const human = (m) => Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm';
+      let manual = false;
+
+      const today = new Date(), first = new Date(); first.setDate(today.getDate() - 31);
+      $('mDate').max = day(today); $('mDate').min = day(first); $('mDate').value = day(today);
+      // Planned leave is booked for today or later, unplanned up to tomorrow, everything else for the last 31 days.
+      const taskBox = $('assignedTask');
+      taskBox.addEventListener('change', () => {
+        const picked = taskBox.options[taskBox.selectedIndex];
+        const name = picked ? picked.textContent.trim() : '', planned = name === 'Annual_Planned';
+        const ahead = new Date(), tomorrow = new Date(); ahead.setDate(today.getDate() + 365); tomorrow.setDate(today.getDate() + 1);
+        $('mDate').min = day(planned ? today : first);
+        $('mDate').max = day(planned ? ahead : name === 'Annual_Unplanned' ? tomorrow : today);
+        if ($('mDate').value < $('mDate').min || $('mDate').value > $('mDate').max) $('mDate').value = day(today);
+      });
+      const pad = (n) => String(n).padStart(2, '0');
+      const hm = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+
+      // "730", "7:30", "7.30", "7 30" and "7:30pm" are all read; returns {h, m, suffix} or null.
+      function parse(raw) {
+        let t = String(raw || '').trim().toLowerCase().replace(/[.\s]+/g, ':').replace(/:?(a|p)m?$/, '$1');
+        let suffix = '';
+        if (/[ap]$/.test(t)) { suffix = t.slice(-1); t = t.slice(0, -1); }
+        let h, m;
+        if (/^\d{1,2}:\d{0,2}$/.test(t)) { const p = t.split(':'); h = +p[0]; m = +(p[1] || 0); }
+        else if (/^\d{1,2}$/.test(t)) { h = +t; m = 0; }
+        else if (/^\d{3,4}$/.test(t)) { h = +t.slice(0, -2); m = +t.slice(-2); }
+        else return null;
+        if (m > 59 || h > 23 || (suffix && (h < 1 || h > 12))) return null;
+        return { h, m, suffix };
+      }
+      // A clock time as HH:mm. On a night shift the start is in the evening; a day shift's end is after its start.
+      // What the person typed, even after the box has been rewritten as HH:MM.
+      const typed = (el) => (el.value === el.dataset.shown ? el.dataset.raw : el.value);
+      function clock(raw, which) {
+        const p = parse(raw);
+        if (!p) return '';
+        let h = p.h;
+        if (p.suffix) h = (h % 12) + (p.suffix === 'p' ? 12 : 0);
+        else if (h >= 1 && h < 12) {
+          if (which === 'start' && $('mNight').checked) h += 12;
+          if (which === 'end' && !$('mNight').checked && !$('mContinues').checked) {
+            const start = clock(typed($('mStart')), 'start');
+            if (start && h * 60 + p.m <= mins(start)) h += 12;
+          }
+        }
+        return pad(h) + ':' + pad(p.m);
+      }
+      // A length of time as HH:mm: "1:30" and "130" are 1h 30m, "30" is 30 minutes, "1" is 1 hour.
+      function length(raw) {
+        const t = String(raw || '').trim();
+        if (!t) return '00:00';
+        if (/^\d{2}$/.test(t)) return +t < 60 ? '00:' + t : hm(+t);
+        const p = parse(t);
+        return p && !p.suffix ? pad(p.h) + ':' + pad(p.m) : '';
+      }
+      const to12 = (v) => { const [h, m] = v.split(':').map(Number); return ((h % 12) || 12) + ':' + pad(m) + (h < 12 ? ' AM' : ' PM'); };
+      const words = (v) => { const [h, m] = v.split(':').map(Number); return (h ? h + ' hr ' : '') + m + ' mins'; };
+      function note(id, raw, value, text) {
+        const el = $(id);
+        el.textContent = !raw.trim() ? '' : value ? text : 'Not a time';
+        el.classList.toggle('is-bad', !!raw.trim() && !value);
+      }
+
+      // The day the shift is counted under, from the date picked and the night-shift boxes.
+      function dates() {
+        const night = $('mNight').checked, cont = $('mContinues').checked, picked = $('mDate').value;
+        $('mDateLabel').textContent = night ? 'Shift end date' : 'Date';
+        let text = '';
+        if ((night || cont) && picked) {
+          const d = new Date(picked + 'T00:00'); d.setDate(d.getDate() - 1);
+          text = night ? 'Starts ' + day(d) + ', ends ' + picked : 'Counted under ' + day(d);
+        }
+        $('mDateRead').textContent = text;
+      }
+
+      // Returns the entry, or an error message.
+      function read() {
+        const start = clock(typed($('mStart')), 'start'), end = clock(typed($('mEnd')), 'end');
+        const brk = length($('mBreak').value), practice = length($('mPractice').value);
+        if (!$('mDate').value || !start || !end) return { error: 'Enter the start time, end time and date.' };
+        if (!brk || !practice) return { error: 'Break and typing practice are hours and minutes, e.g. 1:00 or 30.' };
+        const span = since(start, end), night = $('mNight').checked;
+        if (!span) return { error: 'Start and end cannot be the same.' };
+        if (night && mins(end) > mins(start)) return { error: 'Night shift: the end time must be earlier than the start time.' };
+        if (!night && mins(end) < mins(start)) return { error: 'End must be after start. For a night shift tick "Shift ends the next day".' };
+        if (span > 16 * 60) return { error: 'That is ' + human(span) + '. A shift cannot be longer than 16 hours: check the times.' };
+        if ($('mContinues').checked && mins(start) >= 720) return { error: 'Continuing last night: the start time must be before 12:00.' };
+        const off = mins(brk);
+        if (off >= span) return { error: 'The break cannot take up all of the time.' };
+        if (mins(practice) > span - off) return { error: 'Typing practice cannot be longer than the time worked.' };
+        return { start, end, off, worked: span - off, brk, practice };
+      }
+      function show() {
+        const start = clock(typed($('mStart')), 'start'), end = clock(typed($('mEnd')), 'end');
+        note('mStartRead', $('mStart').value, start, start && start + ' (' + to12(start) + ')');
+        note('mEndRead', $('mEnd').value, end, end && end + ' (' + to12(end) + ')');
+        const brk = length($('mBreak').value), practice = length($('mPractice').value);
+        note('mBreakRead', $('mBreak').value, brk, brk && words(brk));
+        note('mPracticeRead', $('mPractice').value, practice, practice && words(practice));
+        dates();
+        const e = read();
+        $('mTotal').textContent = e.error || 'Worked ' + human(e.worked) + (e.off ? ' · break ' + human(e.off) : '');
+      }
+      const BOXES = ['mDate', 'mStart', 'mEnd', 'mBreak', 'mPractice'];
+      function store() {
+        const d = { on: manual, night: $('mNight').checked, continues: $('mContinues').checked };
+        BOXES.forEach((id) => { d[id] = $(id).value; });
+        localStorage.setItem(KEY, JSON.stringify(d));
+      }
+      function changed() { show(); store(); }
+      // Leaving a box rewrites what was typed in full, e.g. 730 -> 07:30.
+      [ ['mStart', 'start'], ['mEnd', 'end'], ['mBreak'], ['mPractice'] ].forEach(([id, which]) => {
+        $(id).addEventListener('change', () => { format(); changed(); });
+      });
+      // Start first: a day shift's end depends on it.
+      function format() {
+        [ ['mStart', 'start'], ['mEnd', 'end'], ['mBreak'], ['mPractice'] ].forEach(([id, which]) => {
+          const el = $(id), raw = typed(el), v = which ? clock(raw, which) : length(raw);
+          if (!raw.trim() || !v) return;
+          el.value = v; el.dataset.raw = raw; el.dataset.shown = v;
+        });
+      }
+      $('mNight').addEventListener('change', () => {
+        if ($('mNight').checked) $('mContinues').checked = false;
+        // Keep the shift's length: 08:00-17:00 by day becomes 20:00-05:00 overnight.
+        const shown = (id) => (/^\d\d:\d\d$/.test($(id).value) ? $(id).value : ''); // times as shown before the tick
+        const s0 = shown('mStart'), e0 = shown('mEnd');
+        const shift = s0 && e0 && since(s0, e0) ? since(s0, e0) : 9 * 60;
+        retime();
+        const s = clock(typed($('mStart')), 'start'), e = clock(typed($('mEnd')), 'end');
+        if ($('mNight').checked && s && (!e || since(s, e) !== shift)) {
+          const end = hm((mins(s) + Math.min(shift, 16 * 60)) % 1440), el = $('mEnd');
+          el.value = end; el.dataset.raw = end; el.dataset.shown = end;
+          changed();
+        }
+      });
+      $('mContinues').addEventListener('change', () => { if ($('mContinues').checked) $('mNight').checked = false; retime(); });
+      // Ticking or unticking a night-shift box re-reads what was typed: 730 is 19:30 at night, 07:30 by day.
+      function retime() {
+        format();
+        changed();
+      }
+
+      function setMode(on) {
+        manual = on;
+        $('entryMode').value = on ? 'MANUAL' : 'AUTO';
+        timer.hidden = on; card.hidden = !on;
+        [ ['modeAuto', !on], ['modeManual', on] ].forEach(([id, sel]) => { $(id).classList.toggle('is-on', sel); $(id).setAttribute('aria-selected', sel); });
+        buttons();
+      }
+      // Save is only offered when there is something to save by hand.
+      function buttons() {
+        const running = !!localStorage.getItem('waveTrackingState'), waiting = !!localStorage.getItem('waveStoppedEntry');
+        save.hidden = !(manual || (!running && (waiting || timer.classList.contains('is-done'))));
+        $('fixByHand').hidden = manual || save.hidden;
+      }
+
+      $('modeManual').onclick = () => {
+        if (localStorage.getItem('waveTrackingState')) { if (window.WaveToast) WaveToast.error('The timer is running. Press End day first.'); return; }
+        setMode(true); changed();
+      };
+      $('modeAuto').onclick = () => { setMode(false); store(); };
+      card.addEventListener('input', changed);
+      $('trackBtn').addEventListener('click', () => setTimeout(buttons, 0));
+
+      $('fixByHand').onclick = () => {
+        $('mStart').value = $('startTime').value; $('mEnd').value = $('endTime').value;
+        $('mBreak').value = $('breakTime').value;
+        const ranOver = $('endTime').value < $('startTime').value, d = new Date(form.querySelector('[name=date]').value + 'T00:00');
+        if (ranOver) d.setDate(d.getDate() + 1);
+        $('mDate').value = day(d); $('mNight').checked = ranOver; $('mContinues').checked = false;
+        setMode(true); changed();
+      };
+
+      // Runs before the other submit handlers: copy the typed times into the fields that are sent.
+      form.addEventListener('submit', (ev) => {
+        if (!manual) return;
+        const e = read();
+        if (e.error) { ev.preventDefault(); ev.stopImmediatePropagation(); if (window.WaveToast) WaveToast.error(e.error); return; }
+        form.querySelector('[name=date]').value = $('mDate').value;
+        $('startTime').value = e.start; $('endTime').value = e.end; $('breaks').value = '';
+        $('breakTime').value = e.brk; $('typingPractice').value = e.practice;
+        store();
+      }, true);
+
+      let draft = null;
+      try { draft = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+      if (draft) {
+        BOXES.forEach((id) => { if (draft[id]) $(id).value = draft[id]; });
+        $('mNight').checked = !!draft.night; $('mContinues').checked = !!draft.continues;
+      }
+      show();
+      const team = !!document.querySelector('select[name=employeeId]');
+      setMode(team || !!(draft && draft.on && !localStorage.getItem('waveTrackingState')));
+      // Leave: how many days. Entries stay closed for all of them.
+      // Choosing leave means the day is off, so the times become the whole working day (still editable for a half day).
+      const DAY_OFF = { mStart: '08:00', mEnd: '17:00', mBreak: '', mPractice: '' };
+      let before = null;                        // what was typed before leave was chosen
+      let leaveForced = false;                  // Manual entry was switched on because leave was picked
+      function leaveFields() {
+        const text = (id) => (($(id).options[$(id).selectedIndex] || {}).textContent || '').trim();
+        // Options read "Leave Days [HOURS - 60]": compare the name only.
+        const away = !!$('assignedSubtask').value
+          && text('assignedSubtask').split(' [')[0].trim().toLowerCase() === 'leave days';
+        $('leaveBox').hidden = !away;
+        $('leaveDays').disabled = !away;
+        $('leaveType').disabled = !away;
+        $('mDate').readOnly = away;               // leave always starts today
+        if (!away) {
+          if (before) { Object.keys(DAY_OFF).forEach((id) => { $(id).value = before[id]; }); before = null; changed(); }
+          if (leaveForced && !team) { leaveForced = false; setMode(false); store(); }
+          return;
+        }
+        if (!manual) {
+          if (!team && localStorage.getItem('waveTrackingState')) {
+            if (window.WaveToast) WaveToast.error('The timer is running. Press End day first, then enter the leave.');
+          } else { leaveForced = true; setMode(true); }
+        }
+        $('mDate').value = day(new Date());
+        if (!before) {
+          before = {};
+          Object.keys(DAY_OFF).forEach((id) => { before[id] = $(id).value; $(id).value = DAY_OFF[id]; });
+          $('mNight').checked = false; $('mContinues').checked = false;
+          changed();
+        }
+        // Same count as the server: working days from today, Saturdays and Sundays skipped.
+        let left = Math.min(60, Math.max(1, parseInt($('leaveDays').value, 10) || 1));
+        const d = new Date(); d.setHours(0, 0, 0, 0);
+        let last = null;
+        for (; left > 0; d.setDate(d.getDate() + 1)) { if (d.getDay() % 6 !== 0) { last = new Date(d); left--; } }
+        const back = new Date(last); do { back.setDate(back.getDate() + 1); } while (back.getDay() % 6 === 0);
+        $('leaveRead').textContent = 'Away today to ' + day(last) + ' (weekends not counted). You can work again from ' + day(back) + '.';
+      }
+      ['assignedProject', 'assignedTask', 'assignedSubtask', 'leaveDays', 'leaveType', 'mDate'].forEach((id) => $(id).addEventListener('change', leaveFields));
+      $('leaveDays').addEventListener('input', leaveFields);
+      // Away today: nothing to fill in. A timer that is still running can still be ended.
+      if ($('onLeave') && !localStorage.getItem('waveTrackingState')) { form.inert = true; form.style.opacity = '.45'; }
+
+      // Company Downtime means the person is not working, so there is nothing to time: it is typed by hand.
+      const projectBox = $('assignedProject'), autoTab = $('modeAuto');
+      let forced = false, working = '';          // the last project that was real work
+      projectBox.addEventListener('change', () => {
+        const picked = projectBox.options[projectBox.selectedIndex];
+        const off = !!picked && picked.textContent.trim() === 'Company Downtime';
+        if (off && !team && localStorage.getItem('waveTrackingState')) {   // a team entry is never timed here
+          if (window.WaveToast) WaveToast.error('The timer is running. Press End day before choosing Company Downtime.');
+          if (projectBox.tomselect) { if (working) projectBox.tomselect.setValue(working); else projectBox.tomselect.clear(); }
+          else projectBox.value = working;
+          return;
+        }
+        if (!off && projectBox.value) working = projectBox.value;
+        autoTab.disabled = off;
+        autoTab.title = off ? 'The timer is off for Company Downtime' : '';
+        autoTab.style.opacity = off ? '.45' : '';
+        autoTab.style.cursor = off ? 'not-allowed' : '';
+        if (off && !manual) { forced = true; setMode(true); changed(); }
+        else if (!off && forced && !team) { forced = false; setMode(false); store(); }
+      });
+      document.addEventListener('DOMContentLoaded', () => setTimeout(buttons, 0));
+    })();
+  </script>
+  <script>
+    // Whole day = entries already saved today + the timer that is running or waiting to be saved.
+    (function () {
+      const box = document.getElementById('dayBox');
+      if (!box) return;
+      const mins = (v) => { const p = String(v || '').split(':').map(Number); return p.length === 2 ? p[0] * 60 + p[1] : 0; };
+      const human = (m) => Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm';
+      const clock = (ms) => new Date(ms).toTimeString().slice(0, 5);
+      const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+      function draw() {
+        let worked = Number(box.dataset.worked), brk = Number(box.dataset.break), start = box.dataset.start;
+        const now = Date.now(), run = read('waveTrackingState'), wait = read('waveStoppedEntry');
+        let from = '';
+        if (run && run.startMs && now - run.startMs <= 16 * 36e5) {
+          const off = (run.totalPausedMs || 0) + (run.breaks || []).reduce((s, b) => s + b.ms, 0)
+            + (run.paused ? now - run.pauseStartMs : 0);
+          worked += Math.max(0, Math.floor((now - run.startMs - off) / 60000)); brk += Math.floor(off / 60000);
+          from = clock(run.startMs);
+        } else if (wait && wait.start && wait.end) {
+          const off = mins(wait.brk);
+          worked += Math.max(0, (mins(wait.end) - mins(wait.start) + 1440) % 1440 - off); brk += off;
+          from = wait.start;
+        }
+        if (from && (!start || from < start)) start = from;
+        document.getElementById('dayStarted').textContent = document.getElementById('qStarted').textContent = start || '--:--';
+        document.getElementById('qBreak').textContent = human(brk);
+        document.getElementById('qWorked').textContent = human(worked);
+        document.getElementById('dayBreakOut').textContent = human(brk);
+        document.getElementById('dayWorkedOut').textContent = human(worked);
+        document.getElementById('dayTotalOut').textContent = human(worked + brk);
+      }
+      draw();
+      setInterval(draw, 1000);
+      const more = document.getElementById('tkMore');
+      document.getElementById('tkMoreBtn').addEventListener('click', () => more.showModal());
+      more.querySelector('.tk-more-x').addEventListener('click', () => more.close());
+      more.addEventListener('click', (e) => { if (e.target === more) more.close(); });
+    })();
+  </script>
+  <script>
+    // Automatic mode: typing practice is timed with its own button, and a night shift is announced.
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const KEY = 'waveTyping', btn = $('typingBtn'), night = $('tkNight');
+      if (!btn) return;
+      const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+      const typing = () => read(KEY) || { totalMs: 0, since: null };
+      const put = (v) => localStorage.setItem(KEY, JSON.stringify(v));
+      const total = (t) => t.totalMs + (t.since ? Date.now() - t.since : 0);
+      const stop = () => { const t = typing(); if (t.since) put({ totalMs: total(t), since: null }); };
+      const clock = (ms) => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+      const day = (d) => d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+
+      function draw() {
+        const run = read('waveTrackingState'), wait = read('waveStoppedEntry');
+        if (run && Date.now() - run.startMs > 16 * 36e5) { btn.hidden = true; night.hidden = true; return; }
+        if (run && run.paused) stop();                       // a break is not practice
+        const t = typing(), ms = total(t);
+        btn.hidden = !(run && run.startMs && !run.paused);
+        btn.classList.toggle('is-on', !!t.since);
+        btn.innerHTML = t.since ? '<i class="fas fa-stop"></i> Stop typing practice · ' + clock(ms)
+          : '<i class="fas fa-keyboard"></i> Start typing practice' + (ms >= 60000 ? ' (so far ' + Math.floor(ms / 60000) + ' min)' : '');
+        const from = run && run.startMs ? run.startMs : (wait ? wait.startMs : null);
+        const crossed = from && new Date(from).toDateString() !== new Date().toDateString();
+        night.hidden = !crossed;
+        if (crossed) night.textContent = 'Night shift: this is counted under ' + day(new Date(from)) + ', the day you started.';
+      }
+      btn.addEventListener('click', () => {
+        const t = typing();
+        if (t.since) stop(); else put({ totalMs: t.totalMs, since: Date.now() });
+        draw();
+      });
+      // Runs after the timer's own handler: a fresh start clears the practice, End day freezes it.
+      $('trackBtn').addEventListener('click', () => {
+        const run = read('waveTrackingState');
+        if (run && run.startMs && Date.now() - run.startMs < 2000) localStorage.removeItem(KEY);
+        if (!run) stop();
+        draw();
+      });
+      $('pauseBtn').addEventListener('click', draw);
+      $('productivityFormEl').addEventListener('submit', () => {
+        if ($('entryMode').value === 'MANUAL') return;
+        const m = Math.floor(total(typing()) / 60000);
+        $('typingPractice').value = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+      });
+      draw();
+      setInterval(draw, 1000);
+    })();
+  </script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+  <script>
+    // Server-side problems with this entry are reported in a toast (the alert box above is hidden).
+    window.addEventListener('load', function () {
+      var box = document.querySelector('#productivityFormEl .alert-danger');
+      if (!box || !window.WaveToast) return;
+      var msgs = [].map.call(box.querySelectorAll('li'), function (li) { return li.textContent.trim(); });
+      box.style.display = 'none';
+      WaveToast.error(msgs.length === 1 ? msgs[0] : msgs.map(function (m) { return '\u2022 ' + m; }).join('\n'), 10000);
+    });
+  </script>
+  <script>
+    // A past date in Manual entry makes a late entry: show the label and ask for the reason.
+    (function () {
+      const d = document.getElementById('mDate'), box = document.getElementById('lateBox');
+      if (!d || !box) return;
+      const days = document.getElementById('lateDays'), why = document.getElementById('lateReason');
+      const today = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
+      const isLeave = () => /leave/i.test(((document.getElementById('assignedSubtask') || {}).selectedOptions || [{}])[0]?.text || '');
+      const check = () => {
+        const manual = (document.getElementById('entryMode') || {}).value === 'MANUAL';
+        let n = 0;
+        if (manual && d.value && !isLeave()) {
+          const [y, m, dd] = d.value.split('-').map(Number);
+          n = Math.round((today() - new Date(y, m - 1, dd)) / 864e5);
+        }
+        box.hidden = n <= 0 && !box.querySelector('.invalid-feedback');
+        if (days) days.textContent = n > 0 ? (n === 1 ? '1 day after the work' : n + ' days after the work') : '';
+        if (why) why.required = n > 0;
+      };
+      ['input', 'change'].forEach((e) => d.addEventListener(e, check));
+      document.addEventListener('click', (e) => { if (e.target.closest('#modeAuto,#modeManual')) setTimeout(check, 0); });
+      document.addEventListener('change', (e) => { if (e.target.id === 'assignedSubtask') check(); });
+      setInterval(check, 1500);   // the date can also be set by other scripts (drafts, night shift boxes)
+      check();
+      // From the timesheet: "Add a late entry for this day" opens Manual entry on that day.
+      const want = new URLSearchParams(location.search).get('manual');
+      if (want && /^\d{4}-\d{2}-\d{2}$/.test(want) && !localStorage.getItem('waveTrackingState')) {
+        window.addEventListener('load', () => {
+          const btn = document.getElementById('modeManual');
+          if (btn) btn.click();
+          if (want >= (d.min || want) && want <= (d.max || want)) {
+            d.value = want;
+            d.dispatchEvent(new Event('input', { bubbles: true }));
+            d.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          check();
+          history.replaceState(null, '', location.pathname);
+        });
+      }
+    })();
+  </script>
+  <script th:if="${continueEntry != null and teamMode != true}" th:src="@{/js/wave-continue.js}"></script>
 </body>
 
 </html>

@@ -5,124 +5,127 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WAVE | Generate Report</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="/vendor/flatpickr/flatpickr.min.css">
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
 
-  <style>
-    body {
-      background-color: #abc9da;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      margin: 0;
-      overflow-x: hidden;
-    }
-
-    .header,
-    .footer {
-      background-color: #698ea3;
-      padding: 1rem;
-    }
-
-    .header h3 {
-      color: #ffffff;
-      margin: 0;
-    }
-
-    .header h6 a {
-      color: #304675;
-      text-decoration: none;
-    }
-
-    .header h6 span {
-      color: #ffffff;
-    }
-
-    .footer {
-      text-align: center;
-      color: #f7fafc;
-      font-size: 0.9rem;
-    }
-
-    .form-wrapper {
-      background: #ffffff;
-      border-radius: 1rem;
-      padding: 2rem;
-      margin: 2rem auto;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-      max-width: 700px;
-    }
-
-    .form-wrapper h4 {
-      color: #304675;
-      margin-bottom: 1.5rem;
-    }
-
-    label {
-      color: #304675;
-    }
-
-    .btn-custom {
-      background-color: #698ea3;
-      border: none;
-    }
-
-    img.logo {
-      max-height: 60px;
-    }
-  </style>
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
 </head>
 
 <body>
   <div class="container" style="padding: 0;">
     <!-- Header -->
-    <div class="row header align-items-center">
-      <div class="col-md-4 d-flex align-items-center">
-        <img src="../../images/logo.png" alt="WAVE Logo" class="logo">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+
+    <main class="rpt-page rpt-narrow">
+      <div class="rpt-head">
+        <div>
+          <h2>Employees Full Report</h2>
+          <p>Every individual productivity entry for the period you pick.</p>
+        </div>
+        <a href="/supervisor/panel" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Back to dashboard</a>
       </div>
 
-      <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
-        <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
-        <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
-          <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
-            <i class="fas fa-home"></i>
-          </a>
-          <span th:text="'Welcome ' + ${currentUser}">Welcome Supervisor</span> &nbsp;|&nbsp;
-          <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
-          &nbsp;|&nbsp;
-          <form th:action="@{/logout}" method="post" style="display:inline;">
-            <button type="submit" class="btn p-0 m-0 text-white logout" style="text-decoration: none;">Logout</button>
-          </form>
-        </h6>
+      <div class="rpt-grid rpt-grid-even">
+        <section class="rpt-card">
+          <div class="rpt-card-head">
+            <span class="rpt-step"><i class="far fa-calendar"></i></span>
+            <div><h5>Choose the period</h5><small>Entries inside this range are included</small></div>
+          </div>
+          <div class="rpt-body">
+            <form id="reportForm" novalidate>
+              <input type="hidden" id="_csrf" name="_csrf" th:value="${_csrf.token}" />
+              <input type="hidden" id="_csrf_header" th:value="${_csrf.headerName}" />
+              <input type="hidden" id="subtaskId" name="subtaskId" th:value="${subtaskId}" />
+
+              <div class="rpt-chips" id="rangeChips">
+                <button type="button" class="rpt-chip" data-range="today">Today</button>
+                <button type="button" class="rpt-chip" data-range="7">Last 7 days</button>
+                <button type="button" class="rpt-chip" data-range="month">This month</button>
+                <button type="button" class="rpt-chip" data-range="lastmonth">Last month</button>
+              </div>
+              <div class="row g-3">
+                <div class="col-sm-6">
+                  <label class="form-label" for="startDate">Start date</label>
+                  <input type="date" id="startDate" name="startDate" class="form-control" th:value="${reportForm.startDate}" />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label" for="endDate">End date</label>
+                  <input type="date" id="endDate" name="endDate" class="form-control" th:value="${reportForm.endDate}" />
+                </div>
+              </div>
+              <div class="rpt-fieldlabel">File format</div>
+              <div class="rpt-fmt" role="radiogroup" aria-label="File format">
+                <label class="rpt-fmt-opt"><input type="radio" name="format" value="xlsx" checked>
+                  <span class="rpt-fmt-card"><i class="fas fa-file-excel"></i><b>Excel</b><small>.xlsx, editable</small></span></label>
+                <label class="rpt-fmt-opt"><input type="radio" name="format" value="pdf">
+                  <span class="rpt-fmt-card"><i class="fas fa-file-pdf"></i><b>PDF</b><small>.pdf, ready to print</small></span></label>
+              </div>
+              <div class="rpt-summary" id="rptRange">Pick a start and end date.</div>
+
+              <button type="submit" class="btn btn-primary w-100 rpt-go" id="rptGenerate"><i class="fas fa-file-arrow-down me-2"></i>Generate report</button>
+              <div class="rpt-status" id="rptStatus"><span class="rpt-spin"></span><span id="statusMessage"></span></div>
+            </form>
+          </div>
+        </section>
+
+        <aside class="rpt-card">
+          <div class="rpt-card-head">
+            <span class="rpt-step"><i class="fas fa-circle-info"></i></span>
+            <div><h5>What you will get</h5><small>Excel (.xlsx) or PDF, your choice</small></div>
+          </div>
+          <div class="rpt-body">
+            <ul class="rpt-list"><li>One row per entry: date, start, end, break and duration</li><li>Units, units per hour and notes</li><li>Best for audits and detailed checks</li></ul>
+          </div>
+        </aside>
       </div>
-    </div>
-
-    <!-- Report Generator Form -->
-    <div class="form-wrapper">
-      <h4>Generate Employees Full Report</h4>
-      <form id="reportForm">
-        <input type="hidden" id="_csrf" name="_csrf" th:value="${_csrf.token}" />
-        <input type="hidden" id="_csrf_header" th:value="${_csrf.headerName}" />
-        <input type="hidden" id="subtaskId" name="subtaskId" th:value="${subtaskId}" />
-
-        <div class="mb-3">
-          <label class="form-label">Start Date</label>
-          <input type="date" id="startDate" name="startDate" class="form-control" th:value="${reportForm.startDate}"
-            required />
-        </div>
-
-        <div class="mb-3">
-          <label class="form-label">End Date</label>
-          <input type="date" id="endDate" name="endDate" class="form-control" th:value="${reportForm.endDate}"
-            required />
-        </div>
-
-        <button type="submit" class="btn btn-custom text-white">Generate Report</button>
-      </form>
-
-      <p class="mt-3 text-center" id="statusMessage" style="color: #304675;"></p>
-    </div>
+    </main>
+    <script>
+      (function () {
+        const s = document.getElementById('startDate'), e = document.getElementById('endDate');
+        const out = document.getElementById('rptRange'), status = document.getElementById('rptStatus');
+        const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const show = () => {
+          if (!s.value || !e.value) { out.innerHTML = 'Pick a start and end date.'; return; }
+          if (e.value < s.value) { out.innerHTML = '<span style="color:#b42318">The end date is before the start date.</span>'; return; }
+          const days = Math.round((new Date(e.value) - new Date(s.value)) / 864e5) + 1;
+          out.innerHTML = '<strong>' + days + ' day' + (days === 1 ? '' : 's') + '</strong> selected: ' + s.value + ' to ' + e.value;
+        };
+        document.querySelectorAll('#rangeChips [data-range]').forEach(b => b.addEventListener('click', () => {
+          const t = new Date(), a = new Date(), z = new Date(), r = b.dataset.range;
+          if (r === '7') a.setDate(t.getDate() - 6);
+          else if (r === 'month') a.setDate(1);
+          else if (r === 'lastmonth') { a.setMonth(t.getMonth() - 1, 1); z.setDate(0); }
+          s.value = iso(a); e.value = iso(z);
+          document.querySelectorAll('#rangeChips .rpt-chip').forEach(c => c.classList.toggle('active', c === b));
+          show();
+        }));
+        [s, e].forEach(i => i.addEventListener('change', show));
+        // the existing script writes its progress into #statusMessage: show the status box whenever it has text
+        new MutationObserver(() => {
+          const txt = document.getElementById('statusMessage').textContent.trim();
+          status.classList.toggle('show', !!txt);
+          status.classList.toggle('err', /fail|wrong|cannot|can't|please/i.test(txt));
+          status.classList.toggle('ok', /ready/i.test(txt));
+          if (window.WaveToast) {
+            if (/ready/i.test(txt)) window.WaveToast.success('Your report is ready and is downloading.');
+            else if (/fail|wrong|cannot|can't|please/i.test(txt)) window.WaveToast.error(txt);
+          }
+        }).observe(document.getElementById('statusMessage'), { childList: true, characterData: true, subtree: true });
+        show();
+      })();
+    </script>
 
     <!-- Footer -->
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
     <div class="row footer">
       <div class="col-12">
         Work Analytics Value Evaluation Tool<br />
@@ -139,6 +142,15 @@
       const subtaskId = document.getElementById("subtaskId").value;
       const startDate = document.getElementById("startDate").value;
       const endDate = document.getElementById("endDate").value;
+
+      if (!startDate || !endDate) {
+        document.getElementById("statusMessage").innerText = "Please choose both a start date and an end date.";
+        return;
+      }
+      if (endDate < startDate) {
+        document.getElementById("statusMessage").innerText = "The end date cannot be before the start date.";
+        return;
+      }
 
       const formData = new FormData();
       formData.append("startDate", startDate);
@@ -181,7 +193,7 @@
             if (data.status === "DONE") {
               clearInterval(interval);
               statusEl.innerText = "Report is ready. Downloading...";
-              window.location.href = `/supervisor/download-raw-report/${jobId}`;
+              window.location.href = `/supervisor/download-raw-report/${jobId}?format=` + (document.querySelector('input[name=format]:checked')?.value || 'xlsx');
             } else if (data.status === "FAILED") {
               clearInterval(interval);
               statusEl.innerText = "Report failed: " + (data.errorMessage || "Unknown error");
@@ -192,6 +204,8 @@
       }, 3000); // Poll every 3 seconds
     }
   </script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
 </body>
 
 </html>

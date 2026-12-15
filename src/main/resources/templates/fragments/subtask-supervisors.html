@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Who supervises a subtask, with add/remove for admins, the task's project manager and the office supervisor.
+     Needs ${subtask}, ${supManage}, ${supCurrent}, ${supCandidates} (SubtaskSupervisors.fill). -->
+<section th:fragment="box" class="ssv" aria-labelledby="ssvTitle">
+  <style>
+    .ssv { background:#fff; border:1px solid #e6eaf1; border-radius:12px; padding:1rem 1.15rem; margin-bottom:1rem; box-shadow:0 1px 2px rgba(16,24,40,.04); }
+    .ssv-head { display:flex; align-items:baseline; gap:.6rem; flex-wrap:wrap; margin-bottom:.65rem; }
+    .ssv-head h3 { font-size:.95rem; font-weight:700; color:#1d2939; margin:0; }
+    .ssv-head small { color:#667085; font-size:.8rem; }
+    .ssv-list { display:flex; flex-wrap:wrap; gap:.45rem; list-style:none; margin:0; padding:0; }
+    .ssv-list li { display:inline-flex; align-items:center; gap:.4rem; background:#f4f6fa; border:1px solid #e4e8f0; border-radius:999px; padding:.25rem .35rem .25rem .75rem; font-size:.84rem; color:#1d2939; }
+    .ssv-list li.ro { padding-right:.75rem; }
+    .ssv-list li small { color:#667085; }
+    .ssv-x { border:0; background:transparent; color:#98a2b3; width:22px; height:22px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:.7rem; }
+    .ssv-x:hover { background:#fdecec; color:#b42318; }
+    .ssv-x:focus-visible { outline:none; box-shadow:0 0 0 3px rgba(180,35,24,.25); }
+    .ssv-none { color:#667085; font-size:.86rem; margin:0; }
+    .ssv-add { display:flex; gap:.5rem; align-items:flex-start; margin-top:.85rem; flex-wrap:wrap; }
+    .ssv-add .ssv-pick { flex:1 1 320px; min-width:0; }
+    .ssv-msg { font-size:.85rem; border-radius:8px; padding:.45rem .7rem; margin-bottom:.65rem; }
+    .ssv-msg.ok { background:#e8f6ee; color:#12804a; } .ssv-msg.err { background:#fdecec; color:#b42318; }
+  </style>
+  <div class="ssv-head">
+    <h3 id="ssvTitle"><i class="fas fa-user-tie me-1" style="color:#98a2b3"></i> Supervisors</h3>
+    <small th:text="${supManage} ? 'You can add or remove the supervisors of this subtask.' : 'Admins, the project manager or the office supervisor can change these.'"></small>
+  </div>
+  <div class="ssv-msg ok" role="status" th:if="${supNotice}" th:text="${supNotice}"></div>
+  <div class="ssv-msg err" role="alert" th:if="${supError}" th:text="${supError}"></div>
+  <ul class="ssv-list" th:unless="${supCurrent.isEmpty()}">
+    <li th:each="p : ${supCurrent}" th:classappend="${supManage} ? '' : 'ro'">
+      <span th:text="${p.name}">Name</span><small th:text="${p.staffId} + (${p.office} != null ? ' · ' + ${p.office} : '')"></small>
+      <button th:if="${supManage}" type="button" class="ssv-x" data-wc-post="true" data-wc-title="Remove this supervisor?" data-wc-yes="Remove"
+              th:attr="data-wc-url=@{'/supervisor/subtask/' + ${subtask.id} + '/supervisors/' + ${p.id} + '/remove'},data-wc-text=${p.name} + ' will no longer supervise this subtask. Nothing else changes.',aria-label='Remove ' + ${p.name},title='Remove ' + ${p.name}"><i class="fas fa-xmark"></i></button>
+    </li>
+  </ul>
+  <p class="ssv-none" th:if="${supCurrent.isEmpty()}">Nobody supervises this subtask yet.</p>
+  <form th:if="${supManage and !supCandidates.isEmpty()}" class="ssv-add" method="post" th:action="@{'/supervisor/subtask/' + ${subtask.id} + '/supervisors/add'}">
+    <div class="ssv-pick">
+      <select name="supervisorIds" multiple class="ssv-sel" placeholder="Add supervisors: type a name or Staff ID…" aria-label="Supervisors to add">
+        <option th:each="c : ${supCandidates}" th:value="${c.id}" th:text="${c.name} + ' · ' + ${c.staffId} + (${c.office} != null ? ' · ' + ${c.office} : '')"></option>
+      </select>
+    </div>
+    <button type="submit" class="btn btn-primary"><i class="fas fa-plus me-1"></i> Add</button>
+  </form>
+  <script>
+    (function () {
+      function go() {
+        document.querySelectorAll('select.ssv-sel').forEach(function (el) {
+          if (el.tomselect || !window.TomSelect) return;
+          new TomSelect(el, { plugins: ['remove_button'], maxOptions: 300, dropdownParent: 'body', hideSelected: true });
+        });
+      }
+      if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+    })();
+  </script>
+</section>
+</body>
+</html>

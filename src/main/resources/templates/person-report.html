@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Person</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page">
+          <div class="rpt-head"><div>
+            <h2><span th:text="${e.fullName}">Name</span> <span class="wv-pill ms-1" th:if="${onLeave}">On leave</span><span class="wv-pill ms-1" th:unless="${e.active}">Inactive</span></h2>
+            <p th:text="'Staff ID ' + ${e.username} + ' · ' + ${e.email} + (${firstDay} != null ? ' · first entry ' + ${firstDay} : ' · no entries yet')"></p></div>
+            <div class="d-flex gap-2">
+              <a class="btn btn-sm btn-outline-primary" th:href="@{/messages/compose(to=${e.id})}"><i class="fas fa-envelope me-1"></i> Email</a>
+              <a class="btn btn-sm btn-outline-secondary" th:href="@{'/supervisor/view-productivity-logs/' + ${e.id}}">All entries</a>
+            </div>
+          </div>
+          <section class="rpt-card mb-3"><div class="rpt-body">
+            <form method="get" class="row g-2 align-items-end">
+              <div class="col-md-4"><label class="form-label" for="prRange">Period</label>
+                <select id="prRange" name="range" class="form-select" data-no-search onchange="document.getElementById('prCustom').hidden = this.value !== 'custom'; if (this.value !== 'custom') this.form.submit()">
+                  <option value="week" th:selected="${range == 'week'}">This week</option>
+                  <option value="month" th:selected="${range == 'month'}">This month</option>
+                  <option value="last-month" th:selected="${range == 'last-month'}">Last month</option>
+                  <option value="all" th:selected="${range == 'all'}">Since their first day</option>
+                  <option value="custom" th:selected="${range == 'custom'}">Pick dates</option>
+                </select></div>
+              <div class="col-md-5" id="prCustom" th:hidden="${range != 'custom'}"><label class="form-label">From / to</label>
+                <div class="d-flex gap-1"><input type="date" name="from" class="form-control" th:value="${from}"><input type="date" name="to" class="form-control" th:value="${to}">
+                <button class="btn btn-primary" type="submit">Show</button></div></div>
+            </form>
+            <p class="small text-muted mt-2 mb-0" th:text="${from} + ' to ' + ${to}"></p>
+          </div></section>
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-md"><div class="rpt-card p-3 text-center"><div class="fs-4 fw-bold" th:text="${daysWorked}">0</div><div class="small text-muted">Days worked</div></div></div><div class="col-6 col-md"><div class="rpt-card p-3 text-center"><div class="fs-4 fw-bold" th:text="${time}">0</div><div class="small text-muted">Time worked</div></div></div><div class="col-6 col-md"><div class="rpt-card p-3 text-center"><div class="fs-4 fw-bold" th:text="${avgDay}">0</div><div class="small text-muted">Per day worked</div></div></div><div class="col-6 col-md"><div class="rpt-card p-3 text-center"><div class="fs-4 fw-bold" th:text="${units}">0</div><div class="small text-muted">Units</div></div></div><div class="col-6 col-md"><div class="rpt-card p-3 text-center"><div class="fs-4 fw-bold" th:text="${perHour}">0</div><div class="small text-muted">Units / hr</div></div></div><div class="col-6 col-md"><div class="rpt-card p-3 text-center"><div class="fs-4 fw-bold" th:text="${ofTarget}">0</div><div class="small text-muted">Of target</div></div></div>
+          </div>
+          <section class="rpt-card mb-3" th:unless="${days.isEmpty()}"><div class="rpt-body">
+            <h3 class="h6 mb-2">Time worked per day</h3>
+            <div class="d-flex align-items-end gap-1" style="height:140px;overflow-x:auto" role="img" aria-label="Time worked per day">
+              <div th:each="d : ${daysOldestFirst}" class="text-center" style="min-width:22px;flex:1">
+                <div th:title="${d.date} + ': ' + ${d.time()} + ', ' + ${d.units} + ' units'" th:style="'height:' + ${d.minutes * 110 / chartMax} + 'px;background:#4f7bd9;border-radius:4px 4px 0 0'"></div>
+                <div class="text-muted" style="font-size:10px" th:text="${#temporals.format(d.date, 'd')}"></div>
+              </div>
+            </div>
+          </div></section>
+          <section class="rpt-card mb-3"><div class="rpt-body">
+            <h3 class="h6 mb-2">By subtask</h3>
+            <p class="text-muted mb-0" th:if="${subs.isEmpty()}">No entries in this period.</p>
+            <div class="table-responsive" th:unless="${subs.isEmpty()}"><table class="table align-middle mb-0">
+              <thead><tr><th>Project</th><th>Subtask</th><th>Days</th><th>Entries</th><th>Time</th><th>Units</th><th>Units / hr</th><th>Target / hr</th><th>Of target</th></tr></thead>
+              <tbody><tr th:each="s : ${subs}"><td th:text="${s.project}"></td><td th:text="${s.subtask}"></td><td th:text="${s.days}"></td><td th:text="${s.entries}"></td>
+                <td th:text="${s.time()}"></td><td th:text="${s.units}"></td><td th:text="${s.perHour}"></td><td th:text="${s.unit == 'HOURS'} ? '-' : ${s.target}"></td><td th:text="${s.ofTarget}"></td></tr></tbody>
+            </table></div>
+          </div></section>
+          <section class="rpt-card mb-3"><div class="rpt-body">
+            <h3 class="h6 mb-2">Day by day</h3>
+            <p class="text-muted mb-0" th:if="${days.isEmpty()}">No entries in this period.</p>
+            <div class="table-responsive" th:unless="${days.isEmpty()}"><table class="table align-middle mb-0">
+              <thead><tr><th>Date</th><th>Time</th><th>Units</th><th>Entries</th><th>Worked on</th></tr></thead>
+              <tbody><tr th:each="d : ${days}"><td th:text="${#temporals.format(d.date, 'EEE dd MMM yyyy')}"></td><td th:text="${d.time()}"></td>
+                <td th:text="${d.units}"></td><td th:text="${d.entries}"></td><td th:text="${d.work}"></td></tr></tbody>
+            </table></div>
+          </div></section>
+          <div class="row g-3">
+            <div class="col-lg-6"><section class="rpt-card h-100"><div class="rpt-body">
+              <h3 class="h6 mb-2">QA follow-ups</h3>
+              <p class="text-muted mb-0" th:if="${notes.isEmpty()}">None.</p>
+              <ul class="list-unstyled mb-0" th:unless="${notes.isEmpty()}">
+                <li class="mb-2" th:each="n : ${notes}"><strong th:text="${n.action}"></strong> on <span th:text="${n.subtaskName}"></span>
+                  <span class="text-muted small" th:text="'· ' + ${#temporals.format(n.createdAt, 'dd MMM yyyy')} + ' by ' + ${n.authorName} + ' · ' + (${n.status == 'OPEN'} ? 'open' : 'resolved')"></span>
+                  <div class="small" th:if="${n.comment}" th:text="${n.comment}"></div></li>
+              </ul></div></section></div>
+            <div class="col-lg-6"><section class="rpt-card h-100"><div class="rpt-body">
+              <h3 class="h6 mb-2">Leave</h3>
+              <p class="text-muted mb-0" th:if="${leaves.isEmpty()}">None.</p>
+              <ul class="list-unstyled mb-0" th:unless="${leaves.isEmpty()}">
+                <li class="mb-1" th:each="l : ${leaves}"><strong th:text="${l.leaveType}"></strong> <span th:text="${l.fromDate} + ' to ' + ${l.toDate}"></span></li>
+              </ul></div></section></div>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script>document.querySelectorAll('select.ts').forEach((el) => { if (window.TomSelect) new TomSelect(el, { maxOptions: 50, dropdownParent: 'body' }); });</script>
+</body>
+</html>

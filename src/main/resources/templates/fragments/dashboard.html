@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Dashboard body shared by the Admin and Super Admin panels. -->
+<main th:fragment="admin(superAdmin)" class="wave-main">
+  <div class="wd">
+    <section class="wd-card wd-head">
+      <div>
+        <h4>Dashboard</h4>
+        <p>Welcome back, <span th:text="${currentUserName}">User</span> &middot; <span th:text="${#temporals.format(#temporals.createNow(), 'EEEE, d MMMM yyyy')}">Today</span></p>
+      </div>
+      <div class="wd-actions">
+        <a th:if="${superAdmin}" href="/superadmin/add-admin" class="wd-btn ghost"><i class="fas fa-user-shield"></i> Add admin</a>
+        <a href="/admin/add-client" class="wd-btn ghost"><i class="fas fa-building"></i> Add client</a>
+        <a href="/admin/add-task" class="wd-btn ghost"><i class="fas fa-list-check"></i> Set up task</a>
+        <a href="/admin/add-project" class="wd-btn"><i class="fas fa-plus"></i> Add project</a>
+      </div>
+    </section>
+
+    <div class="wd-kpis">
+      <a class="wd-kpi" href="/admin/view-clients">
+        <div><span class="wd-kpi-lbl">Active clients</span><b th:text="${clientCount}">0</b><small><span th:text="${archivedClients}">0</span> archived</small></div>
+        <span class="wd-ico navy"><i class="fas fa-building"></i></span>
+      </a>
+      <a class="wd-kpi" href="/admin/view-all-projects">
+        <div><span class="wd-kpi-lbl">Active projects</span><b th:text="${projectCount}">0</b><small><span th:text="${archivedProjects}">0</span> archived</small></div>
+        <span class="wd-ico green"><i class="fas fa-diagram-project"></i></span>
+      </a>
+      <a class="wd-kpi" href="/admin/view-all-employees">
+        <div><span class="wd-kpi-lbl">Employees</span><b th:text="${employeeCount}">0</b><small><span th:text="${disabledEmployees}">0</span> inactive</small></div>
+        <span class="wd-ico steel"><i class="fas fa-users"></i></span>
+      </a>
+      <a class="wd-kpi" href="/admin/view-all-subtasks">
+        <div><span class="wd-kpi-lbl">Subtasks</span><b th:text="${subtaskCount}">0</b><small>across all projects</small></div>
+        <span class="wd-ico amber"><i class="fas fa-list-check"></i></span>
+      </a>
+    </div>
+
+    <div class="wd-row wide">
+      <section class="wd-card">
+        <header>
+          <div><h6>Output against target</h6><small>Last 14 days &middot; lowest first</small></div>
+          <div class="wt-score" th:if="${achieved != null}" th:classappend="${achieved >= 100} ? 'ok' : 'low'"><b th:text="${achieved + '%'}">0%</b><small th:text="${belowTarget + ' of ' + measured + ' subtasks below target'}"></small></div>
+        </header>
+        <div class="wd-scroll" th:if="${!#lists.isEmpty(performance)}">
+          <table class="wd-table" data-wv-tools-off>
+            <thead><tr><th>Project &middot; subtask</th><th>Units</th><th>Per hour</th><th>Target</th><th>Achieved</th></tr></thead>
+            <tbody>
+              <tr th:each="p : ${performance}">
+                <td th:text="${p['name']}">Name</td><td th:text="${p['units']}">0</td><td th:text="${p['rate']}">0</td><td th:text="${p['target']}">0</td>
+                <td><span class="wt-pill" th:classappend="${p['percent'] >= 100} ? 'ok' : 'off'" th:text="${p['percent'] + '%'}">0%</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="wd-none" th:if="${#lists.isEmpty(performance)}">No entries with a target in the last 14 days. Output against target appears here once time is logged.</p>
+      </section>
+      <section class="wd-card">
+        <header><div><h6>Projects by office</h6><small>Active projects</small></div></header>
+        <div class="wd-donut-wrap">
+          <div class="wd-donut" th:style="'background: conic-gradient(' + ${officeRing} + ')'"><span><b th:text="${projectTotal}">0</b><small>projects</small></span></div>
+          <ul class="wd-legend">
+            <li th:each="s : ${slices}"><i th:style="'background:' + ${s['colour']}"></i><span th:text="${s['label']}">Office</span><b th:text="${s['value']}">0</b></li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+    <div class="wd-row wd-three">
+      <section class="wd-card">
+        <header><div><h6>People</h6><small>Accounts by role</small></div><a href="/admin/users">Manage roles</a></header>
+        <a class="wd-people" th:attr="data-who=${p['label']}" th:each="p : ${people}" th:href="${p['link']}">
+          <span th:text="${p['label']}">Role</span><b th:text="${p['value']}">0</b>
+          <span class="wd-meter"><i th:style="'width:' + ${p['percent']} + '%'"></i></span>
+        </a>
+      </section>
+      <section class="wd-card">
+        <header><div><h6>Needs attention</h6><small>Open an item to fix it</small></div></header>
+        <div class="wd-list">
+          <a th:each="i : ${issues}" th:href="${i['link']}" th:title="${i['sample']}">
+            <span class="wd-count" th:text="${i['count']}">0</span>
+            <span class="wd-what"><span th:text="${i['title']}">Finding</span><small th:text="${i['area']}">Area</small></span>
+            <i class="fas fa-chevron-right"></i>
+          </a>
+          <p class="wd-none" th:if="${#lists.isEmpty(issues)}">Everything is in order.</p>
+        </div>
+      </section>
+      <section class="wd-card wd-flush">
+      <header><div><h6>Latest entries</h6><small>Most recent productivity records</small></div></header>
+      <div class="wd-scroll">
+        <table class="wd-table" data-wv-tools-off>
+          <thead><tr><th>Employee</th><th>Project</th><th>Date</th><th>Time</th></tr></thead>
+          <tbody>
+            <tr th:each="r : ${recent}"><td th:text="${r['who']}">Name</td><td th:text="${r['project']}">Project</td><td th:text="${r['date']}">1 Jan</td><td th:text="${r['time']}">0h</td></tr>
+            <tr th:if="${#lists.isEmpty(recent)}"><td colspan="4" class="wd-none">No productivity entries yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>

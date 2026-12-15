@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Team figures for a supervisor's or manager's home page. Needs ${team} (TeamDashboard.Dash). -->
+<section th:fragment="dash" class="td">
+  <style>
+    .td { width: 100%; }
+    .td-hello { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:1rem; background:#fff; border:1px solid #e4e7ec; border-radius:16px; padding:1.25rem 1.5rem; margin-bottom:1rem; box-shadow:0 1px 3px rgba(16,24,40,.05); }
+    .td-hello h4 { margin:0 0 .2rem; color:#304675; font-weight:700; }
+    .td-hello p { margin:0; color:#667085; }
+    .td-scope { display:inline-flex; align-items:center; gap:.4rem; background:#eef2fa; color:#304675; border-radius:999px; padding:.25rem .75rem; font-size:.8rem; font-weight:600; }
+    .td-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.9rem; margin-bottom:1rem; }
+    @media (max-width: 1100px) { .td-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    .td-kpi { display:block; background:#fff; border:1px solid #e4e7ec; border-radius:14px; padding:.95rem 1.1rem; color:inherit; text-decoration:none; box-shadow:0 1px 3px rgba(16,24,40,.05); transition:border-color .2s, transform .2s; }
+    a.td-kpi:hover { border-color:#304675; transform:translateY(-2px); }
+    .td-kpi .l { font-size:.8rem; color:#667085; display:flex; align-items:center; gap:.45rem; }
+    .td-kpi .l i { color:#98a2b3; width:16px; text-align:center; }
+    .td-kpi .v { font-size:1.55rem; font-weight:700; color:#304675; line-height:1.2; margin-top:.3rem; }
+    .td-kpi .s { font-size:.76rem; color:#667085; margin-top:.1rem; }
+    .td-kpi.good .v { color:#12804a; } .td-kpi.warn .v { color:#b26b00; } .td-kpi.bad .v { color:#c0392b; }
+    .td-bar { height:6px; background:#eef1f5; border-radius:99px; margin-top:.55rem; overflow:hidden; }
+    .td-bar span { display:block; height:100%; border-radius:99px; background:#304675; }
+    .td-kpi.good .td-bar span { background:#12804a; } .td-kpi.warn .td-bar span { background:#e0a100; } .td-kpi.bad .td-bar span { background:#c0392b; }
+    .td-grid { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:1rem; margin-bottom:1rem; }
+    @media (max-width: 992px) { .td-grid { grid-template-columns:1fr; } }
+    @media (max-width: 576px) { .td-kpis { grid-template-columns:1fr 1fr; gap:.6rem; } .td-kpi { padding:.75rem .85rem; } .td-kpi .v { font-size:1.25rem; } .td-hello { padding:1rem; } }
+    .td-card { background:#fff; border:1px solid #e4e7ec; border-radius:16px; box-shadow:0 1px 3px rgba(16,24,40,.05); min-width:0; }
+    .td-card-h { display:flex; justify-content:space-between; align-items:center; gap:.5rem; padding:1rem 1.2rem .4rem; }
+    .td-card-h h6 { margin:0; color:#304675; font-weight:700; font-size:.95rem; }
+    .td-card-h small, .td-card-h a { font-size:.78rem; color:#667085; }
+    .td-chart { position:relative; height:270px; padding:.25rem 1rem 1rem; }
+    .td-list { list-style:none; margin:0; padding:.2rem 1.2rem 1rem; }
+    .td-list li { display:flex; align-items:center; gap:.75rem; padding:.55rem 0; border-bottom:1px solid #f2f4f7; font-size:.86rem; }
+    .td-list li:last-child { border-bottom:0; }
+    .td-list .td-who { flex:1; min-width:0; display:block; }
+    .td-list .td-who a { display:block; color:#101828; font-weight:600; text-decoration:none; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .td-list .td-who a:hover { color:#304675; text-decoration:underline; }
+    .td-list .td-who small { display:block !important; font-size:.76rem; color:#667085; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .td-pill { flex:none; border-radius:999px; padding:.15rem .6rem; font-size:.74rem; font-weight:700; }
+    .td-pill.good { background:#e8f6ee; color:#12804a; } .td-pill.warn { background:#fff5e0; color:#a15c00; } .td-pill.bad { background:#fdecec; color:#c0392b; }
+    .td-welcome { display:flex; gap:1rem; align-items:flex-start; padding:1.25rem 1.4rem; border-left:4px solid #304675; }
+    .td-welcome h5 { margin:0 0 .25rem; color:#304675; font-weight:700; font-size:1.05rem; } .td-welcome p { margin:0; color:#667085; font-size:.9rem; max-width:760px; }
+    .td-welcome-ic { flex:none; width:44px; height:44px; border-radius:12px; background:#eef2fa; color:#304675; display:flex; align-items:center; justify-content:center; font-size:1.2rem; }
+    .td-ghost { opacity:.55; } .td-ghost .td-kpi .v { color:#98a2b3; }
+    .td-empty { padding:1rem 1.2rem 1.3rem; color:#667085; font-size:.88rem; }
+    .td-av { flex:none; width:30px; height:30px; border-radius:50%; background:#eef2fa; color:#304675; font-weight:700; font-size:.78rem; display:flex; align-items:center; justify-content:center; }
+  </style>
+
+  <div class="td-hello">
+    <div>
+      <h4>Welcome back, <span th:text="${currentUserName}">User</span></h4>
+      <p><span th:text="${team.today}">Today</span> &middot; here is how your team is doing.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+      <span class="td-scope"><i class="fas fa-location-dot"></i><span th:text="${team.scope}">Scope</span></span>
+      <span class="td-scope" th:unless="${team.empty}"><i class="fas fa-diagram-project"></i><span th:text="${team.projects} + ' projects · ' + ${team.subtasks} + ' subtasks'"></span></span>
+    </div>
+  </div>
+
+  <div th:if="${team.empty}" class="td-card td-empty mb-3">
+    <i class="fas fa-circle-info me-1"></i> You do not have stats to show at the moment. Contact your admin or manager if you feel this is an issue.
+  </div>
+
+  <th:block th:unless="${team.empty}">
+    <div class="td-kpis">
+      <th:block th:each="k : ${team.kpis}">
+        <a th:if="${k.link != null}" class="td-kpi" th:href="${k.link}" th:classappend="${k.tone}">
+          <div class="l"><i class="fas" th:classappend="${k.icon}"></i><span th:text="${k.label}"></span></div>
+          <div class="v" th:text="${k.value}"></div><div class="s" th:text="${k.sub}"></div>
+          <div class="td-bar" th:if="${k.bar != null}"><span th:style="'width:' + ${k.bar} + '%'"></span></div>
+        </a>
+        <div th:if="${k.link == null}" class="td-kpi" th:classappend="${k.tone}">
+          <div class="l"><i class="fas" th:classappend="${k.icon}"></i><span th:text="${k.label}"></span></div>
+          <div class="v" th:text="${k.value}"></div><div class="s" th:text="${k.sub}"></div>
+          <div class="td-bar" th:if="${k.bar != null}"><span th:style="'width:' + ${k.bar} + '%'"></span></div>
+        </div>
+      </th:block>
+    </div>
+
+    <div class="td-grid">
+      <div class="td-card">
+        <div class="td-card-h"><h6>Last 14 days</h6><small>hours logged, people working and % of target</small></div>
+        <div class="td-chart"><canvas id="tdTrend" aria-label="Hours and people per day for the last 14 days" role="img"></canvas></div>
+      </div>
+      <div class="td-card">
+        <div class="td-card-h"><h6>Subtasks to look at</h6><a href="/supervisor/performance">All performance <i class="fas fa-arrow-right"></i></a></div>
+        <div class="td-empty" th:if="${#lists.isEmpty(team.attention)}">No measured work logged this month yet.</div>
+        <ul class="td-list" th:unless="${#lists.isEmpty(team.attention)}">
+          <li th:each="a : ${team.attention}">
+            <div class="td-who"><a th:href="@{'/supervisor/view-subtask-dashboard/' + ${a.id}}" th:text="${a.name}"></a>
+              <small th:text="${a.project} + ' · ' + ${a.people} + ' people · ' + ${a.rate} + ' of ' + ${a.target} + ' units/hr'"></small></div>
+            <span class="td-pill" th:classappend="${a.percent >= 100} ? 'good' : (${a.percent >= 80} ? 'warn' : 'bad')" th:text="${a.percent} + '%'"></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="td-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
+      <div class="td-card">
+        <div class="td-card-h"><h6>Top performers this month</h6><small>% of target, at least 1 hour</small></div>
+        <div class="td-empty" th:if="${#lists.isEmpty(team.stars)}">No measured work logged this month yet.</div>
+        <ul class="td-list" th:unless="${#lists.isEmpty(team.stars)}">
+          <li th:each="p : ${team.stars}">
+            <span class="td-av" th:text="${#strings.substring(p.name,0,1)}"></span>
+            <div class="td-who"><a th:href="@{'/people/' + ${p.id}}" th:text="${p.name}"></a><small th:text="${p.subtask} + ' · ' + ${p.rate} + ' units/hr · ' + ${p.time}"></small></div>
+            <span class="td-pill" th:classappend="${p.percent >= 100} ? 'good' : (${p.percent >= 80} ? 'warn' : 'bad')" th:text="${p.percent} + '%'"></span>
+          </li>
+        </ul>
+      </div>
+      <div class="td-card">
+        <div class="td-card-h"><h6>Need support</h6><a href="/qa">QA follow-ups <i class="fas fa-arrow-right"></i></a></div>
+        <div class="td-empty" th:if="${#lists.isEmpty(team.strugglers)}"><i class="fas fa-circle-check text-success me-1"></i> Nobody is below 90% of target this month.</div>
+        <ul class="td-list" th:unless="${#lists.isEmpty(team.strugglers)}">
+          <li th:each="p : ${team.strugglers}">
+            <span class="td-av" th:text="${#strings.substring(p.name,0,1)}"></span>
+            <div class="td-who"><a th:href="@{'/people/' + ${p.id}}" th:text="${p.name}"></a><small th:text="${p.subtask} + ' · ' + ${p.rate} + ' units/hr · ' + ${p.time}"></small></div>
+            <span class="td-pill bad" th:text="${p.percent} + '%'"></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <script src="/vendor/chartjs/chart.umd.min.js"></script>
+    <script th:inline="javascript">
+      (function () {
+        var d = /*[[${team.chartJson}]]*/ '{}';
+        d = typeof d === 'string' ? JSON.parse(d) : d;
+        var el = document.getElementById('tdTrend');
+        if (!el || !window.Chart || !d.labels) return;
+        if (navigator.webdriver || /HeadlessChrome/.test(navigator.userAgent)) Chart.defaults.animation = false;
+        new Chart(el, {
+          data: {
+            labels: d.labels,
+            datasets: [
+              { type: 'bar', label: 'Hours', data: d.hours, backgroundColor: 'rgba(48,70,117,.75)', borderRadius: 5, yAxisID: 'y', order: 2 },
+              { type: 'line', label: 'People working', data: d.people, borderColor: '#698ea3', backgroundColor: '#698ea3', tension: .3, yAxisID: 'y1', order: 1 },
+              { type: 'line', label: '% of target', data: d.percent, borderColor: '#e0a100', backgroundColor: '#e0a100', borderDash: [5, 4], tension: .3, yAxisID: 'y2', spanGaps: true, order: 0 }
+            ]
+          },
+          options: {
+            maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, usePointStyle: true } },
+              tooltip: { callbacks: { label: function (c) { return c.dataset.label + ': ' + (c.raw == null ? '-' : c.raw) + (c.dataset.yAxisID === 'y2' ? '%' : (c.dataset.yAxisID === 'y' ? ' h' : '')); } } } },
+            scales: {
+              x: { grid: { display: false } },
+              y: { beginAtZero: true, title: { display: true, text: 'Hours' }, grid: { color: '#f0f2f5' } },
+              y1: { beginAtZero: true, position: 'right', grid: { display: false }, title: { display: true, text: 'People' }, ticks: { precision: 0 } },
+              y2: { display: false, beginAtZero: true, suggestedMax: 120 }
+            }
+          }
+        });
+      })();
+    </script>
+  </th:block>
+</section>
+</body>
+</html>

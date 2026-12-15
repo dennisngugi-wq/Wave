@@ -1,5 +1,6 @@
 package ddd.wave.controller;
 
+import ddd.wave.config.FormErrors;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Optional;
@@ -31,6 +32,9 @@ import jakarta.validation.Valid;
 public class SuperAdminController {
 
 	@Autowired
+	private ddd.wave.service.PeopleOffices peopleOffices;
+
+	@Autowired
 	UserRepository userRepository;
 
 	@Autowired
@@ -45,8 +49,12 @@ public class SuperAdminController {
 	@Value("${app.users.start.password}")
 	private String startPassword;
 
+	@Autowired
+	private ddd.wave.controller.service.DashboardStats dashboardStats;
+
 	@GetMapping("/superadmin/panel")
-	public String superAdminPanel() {
+	public String superAdminPanel(Model model) {
+		dashboardStats.addTo(model);
 		return "superadmin-panel";
 	}
 
@@ -71,16 +79,14 @@ public class SuperAdminController {
 			Model model) {
 
 		if (result.hasErrors()) {
-			model.addAttribute("message", "Your form has errors");
-			return "error";
+			return FormErrors.back(result);
 		}
 
 		Admin admin = adminForm.toAdmin();
 
 		if (adminRepository.findByUsername(admin.getUsername()).isEmpty()) {
 
-			model.addAttribute("message", "User you provided does not exist");
-			return "error";
+			return FormErrors.back("User you provided does not exist");
 		}
 
 		Optional<Admin> admOp = adminRepository.findByUsername(admin.getUsername());
@@ -105,18 +111,21 @@ public class SuperAdminController {
 			Model model) {
 
 		if (result.hasErrors()) {
-			return "superadmin-add-admin";
+			return FormErrors.back(result);
 		}
 
 		Admin admin = adminForm.toAdmin();
 
+		if (userRepository.findByUsername(admin.getUsername()).isPresent()
+				|| (admin.getEmail() != null && userRepository.findByEmail(admin.getEmail()).isPresent())) {
+			return FormErrors.back("That username or email is already used by another account. Choose different ones.");
+		}
 		if (!adminRepository.findByUsername(admin.getUsername()).isEmpty()) {
 
-			model.addAttribute("message", "User with provided username already exists");
-			return "error";
+			return FormErrors.back("User with provided username already exists");
 		}
 
-		admin.setPassword(bcryptPassEncoder.encode(startPassword));
+		admin.setPassword(bcryptPassEncoder.encode(admin.getUsername()));
 
 		Role role = new Role();
 		role.setName("ROLE_ADMIN");
@@ -133,10 +142,13 @@ public class SuperAdminController {
 	}
 
 	@GetMapping("/superadmin/view-admins")
-	public String viewAdmins(@RequestParam(defaultValue = "0") int page, Model model) {
+	public String viewAdmins(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size, Model model) {
 
-		Page<Admin> admins = adminRepository.findAll(PageRequest.of(page, 10)); // 10 admins per page
+		Page<Admin> admins = adminRepository.findAll(PageRequest.of(page, size));
+		model.addAttribute("offices", peopleOffices.all());
 		model.addAttribute("admins", admins);
+		// Super Admins are admins too, but are a separate account type: list them on the first page.
+		model.addAttribute("superAdmins", page == 0 ? userRepository.findSuperAdmins() : java.util.List.of());
 		return "superadmin-view-admins";
 	}
 
@@ -165,22 +177,7 @@ public class SuperAdminController {
 	@GetMapping("/superadmin/reset-admin/{adminId}")
 	public String resetAdmin(Model model, @PathVariable Long adminId) {
 
-		Optional<Admin> adminOp = adminRepository.findById(adminId);
-		String message = "Could not complete the operation";
-
-		if (adminOp.isPresent()) {
-
-			Admin admin = adminOp.get();
-			admin.setPassword(bcryptPassEncoder.encode(startPassword));
-			userRepository.save(admin);
-
-			message = "Operation completed successfully";
-			model.addAttribute("message", message);
-			return "success";
-		}
-
-		model.addAttribute("message", message);
-		return "error";
-
+		// The new password is generated or typed on the reset page and shown there once.
+		return "redirect:/manage/reset-password?userId=" + adminId;
 	}
 }

@@ -1,12 +1,21 @@
 package ddd.wave.bind;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+
 import java.util.List;
 
 public class EmployeeForm {
 	private Long id; 
+    @NotBlank(message = "Full name is required.")
     private String fullName;
+    @NotBlank(message = "Staff ID is required.")
     private String employeeId;
+    @NotBlank(message = "Email is required.")
+    @Email(message = "Enter a valid email address, e.g. name@digitaldividedata.com.")
     private String email;
+    @NotEmpty(message = "Select at least one subtask.")
     private List<Long> subtaskIds; // For selected subtask IDs
 
     // Getters and Setters

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WAVE | Work Catalogue</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+<body>
+  <div th:replace="~{fragments/topbar :: topbar}"></div>
+  <div class="wave-shell">
+    <div th:replace="~{fragments/sidebar :: menu}"></div>
+    <main class="wave-main">
+      <div class="table-wrapper">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+          <h4 class="mb-0 flex-grow-1"><span class="breadcrumb-pill">Work catalogue</span></h4>
+        </div>
+        <p class="text-muted small">Task and subtask list with classification and work state, loaded from the PMP workbook. Choose the workbook below to fill or refresh this list. Projects and tasks are not changed.</p>
+        <form th:action="@{/admin/work-catalogue}" method="post" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 mb-3">
+          <input type="file" name="file" accept=".xlsx" required class="form-control w-auto" aria-label="PMP workbook" />
+          <button type="submit" class="btn btn-primary">Load catalogue</button>
+        </form>
+        <div class="table-responsive">
+          <table class="table custom-table">
+            <thead><tr><th data-options="Current|Proposed standard|Proposed rework|Proposed manager">List</th><th>Task</th><th>Subtask</th><th>Classification</th><th>Work state</th><th>Proposed task</th><th>Proposed subtask</th><th>Billing</th><th>Decision</th></tr></thead>
+            <tbody>
+              <tr th:each="r : ${rows}" th:title="${r.guidance}">
+                <td th:text="${r.source}"></td><td th:text="${r.taskName}"></td><td th:text="${r.subtaskName}"></td>
+                <td th:text="${r.classification}"></td><td th:text="${r.workState}"></td><td th:text="${r.proposedTaskName}"></td>
+                <td th:text="${r.proposedSubtaskName}"></td><td th:text="${r.billingStatus}"></td><td th:text="${r.decision}"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+</html>

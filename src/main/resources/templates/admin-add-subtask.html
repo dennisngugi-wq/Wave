@@ -4,198 +4,115 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>WAVE | Admin Add Subtask</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <title th:text="${edit != null} ? 'WAVE | Edit Subtask' : 'WAVE | Set Up Subtask'">WAVE | Set Up Subtask</title>
+    <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <script src="/vendor/jquery/jquery-3.6.0.min.js"></script>
 
-    <style>
-        body {
-            background-color: #abc9da;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            overflow-x: hidden;
-        }
-
-        .header,
-        .footer {
-            background-color: #698ea3;
-            padding: 1rem;
-        }
-
-        .header h3 {
-            color: #ffffff;
-            margin: 0;
-        }
-
-        .header h6 a {
-            color: #304675;
-            text-decoration: none;
-        }
-
-        .header h6 span {
-            color: #ffffff;
-        }
-
-        .footer {
-            text-align: center;
-            color: #f7fafc;
-            font-size: 0.9rem;
-        }
-
-        .form-wrapper {
-            background: #ffffff;
-            border-radius: 1rem;
-            padding: 2rem;
-            margin: 2rem auto;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-            max-width: 700px;
-        }
-
-        .form-wrapper h4 {
-            color: #304675;
-            margin-bottom: 1.5rem;
-        }
-
-        label {
-            color: #304675;
-        }
-
-        .btn-custom {
-            margin-top: 20px;
-            background-color: #698ea3;
-            color: white;
-            border: none;
-        }
-
-        img.logo {
-            max-height: 60px;
-        }
-
-        select.form-select {
-            background-color: #698ea3;
-            color: white;
-            border: none;
-            margin-top: 10px;
-        }
-
-        select.form-select:focus {
-            border-color: #698ea3;
-            box-shadow: 0 0 0 0.2rem rgba(105, 142, 163, 0.25);
-        }
-
-        option {
-            background-color: #ffffff;
-            color: #304675;
-        }
-
-        option:checked,
-        option:hover {
-            background-color: #698ea3;
-            color: white;
-        }
-
-        .select2-container .select2-selection--multiple {
-            background-color: #698ea3;
-            border: none;
-            color: white !important;
-            min-height: 38px;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__rendered {
-            color: #ffffff !important;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__placeholder {
-            color: #ffffff !important;
-            opacity: 0.7;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__choice {
-            background-color: #304675;
-            color: #ffffff !important;
-            border: none;
-            padding: 0.25rem 0.5rem;
-            margin-top: 0.25rem;
-        }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+    
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
 </head>
 
 <body>
     <div class="container" style="padding: 0;">
         <!-- Header -->
-        <div class="row header align-items-center">
-            <div class="col-md-4 d-flex align-items-center">
-                <img src="../../images/logo.png" alt="WAVE Logo" class="logo">
-            </div>
-
-            <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
-                <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
-                <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
-                    <!-- Home Icon -->
-                    <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
-                        <i class="fas fa-home"></i>
-                    </a>
-
-                    <!-- Welcome & Links -->
-                    <span th:text="'Welcome ' + ${currentUser}">Welcome Admin</span> &nbsp;|&nbsp;
-                    <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
-                    &nbsp;|&nbsp;
-
-                    <!-- Logout Button -->
-                    <form th:action="@{/logout}" method="post" style="display:inline;">
-                        <button type="submit" class="btn p-0 m-0 text-white logout"
-                            style="text-decoration: none;">Logout</button>
-                    </form>
-                </h6>
-            </div>
-        </div>
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
 
         <!-- Add Subtask Form -->
         <div class="form-wrapper">
-            <h4><span th:text="${edit != null} ? 'Edit Sub Task' : 'Add Sub Task'">Add New Sub Task</span></h4>
+            <h4><span th:text="${edit != null} ? 'Edit subtask setup' : 'Set up a subtask'">Set up a subtask</span></h4>
+            <section class="ts-panel" th:if="${setupTask != null and edit == null}" aria-label="Subtasks of this task">
+              <div class="ts-top">
+                <div>
+                  <span class="ts-lbl">Setting up task</span>
+                  <div class="ts-path"><span th:if="${setupProject != null}" th:text="${setupProject.projectCode + ' ' + setupProject.projectName}"></span>
+                    <i class="fas fa-chevron-right" th:if="${setupProject != null}"></i> <b th:text="${setupTask.taskName}">Task</b>
+                    <span class="ts-chip warn" th:if="${setupTask.approval == 'PENDING'}">Pending admin approval</span></div>
+                </div>
+                <a class="btn btn-sm btn-primary" th:href="${currentRoleKey == 'admin' or currentRoleKey == 'superadmin'} ? '/admin/view-subtasks/' + ${setupTask.id} : '/approvals?show=all'"><i class="fas fa-check me-1"></i> Done</a>
+              </div>
+              <p class="ts-empty" th:if="${setupSubtasks.isEmpty()}">No subtasks yet. Add the first one below; you can add as many as this task needs.</p>
+              <ol class="ts-list" th:unless="${setupSubtasks.isEmpty()}">
+                <li th:each="x : ${setupSubtasks}">
+                  <span th:text="${x.subtaskName}">Subtask</span>
+                  <small th:text="${x.unitType}"></small>
+                  <span class="ts-chip" th:classappend="${x.approval == 'PENDING'} ? 'warn' : (${x.approval == 'DECLINED'} ? 'off' : 'ok')"
+                        th:text="${x.approval == 'PENDING'} ? 'Pending approval' : (${x.approval == 'DECLINED'} ? 'Declined' : 'Active')"></span>
+                </li>
+              </ol>
+            </section>
+            <style>
+              .ts-panel { border:1px solid #dfe4ee; background:#f8f9fc; border-radius:12px; padding:.9rem 1rem; margin:0 0 1.25rem; }
+              .ts-top { display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; }
+              .ts-lbl { font-size:.72rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#667085; }
+              .ts-path { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; color:#475467; font-size:.92rem; margin-top:.15rem; }
+              .ts-path i { font-size:.65rem; color:#98a2b3; } .ts-path b { color:#1d2939; }
+              .ts-empty { margin:.6rem 0 0; color:#667085; font-size:.86rem; }
+              .ts-list { margin:.7rem 0 0; padding-left:1.25rem; display:grid; gap:.3rem; }
+              .ts-list li { font-size:.88rem; color:#1d2939; } .ts-list li::marker { color:#98a2b3; }
+              .ts-list small { color:#98a2b3; margin:0 .35rem; }
+              .ts-chip { display:inline-block; font-size:.7rem; font-weight:600; border-radius:6px; padding:.05rem .45rem; background:#e8f6ee; color:#12804a; }
+              .ts-chip.warn { background:#fff4e0; color:#9a5b00; } .ts-chip.off { background:#fdecec; color:#b42318; }
+            </style>
             <form method="post" th:action="@{/admin/add-subtask}" th:object="${subtaskForm}"
-                onsubmit="return validateForm()">
+                novalidate>
                 <input type="hidden" th:field="*{id}" />
 
-                <div class="mb-3">
-                    <label for="subtaskName" class="form-label">Subtask Name</label>
-                    <select th:field="*{subtaskName}" class="form-select" id="subtaskName" required>
-                        <option value="" disabled selected>-- Select Subtask Name --</option>
-                        <option th:each="sn : ${subtaskNames}" th:value="${sn.name}" th:text="${sn.name}"></option>
-                    </select>
+                
+                <div class="mb-3" data-section="Where it belongs" data-hint="Project first, then its task, then the subtask." data-place>
+                    <label for="projectPick" class="form-label">Project</label>
+                    <select id="projectPick" class="form-select"><option value="">-- Select Project --</option></select>
                 </div>
-
-                <div class="mb-3">
-                    <label for="supervisorSelect" class="form-label">Assign Supervisor(s)</label>
-                    <select th:field="*{supervisorIds}" id="supervisorSelect" class="form-select" multiple>
-                        <option th:each="supervisor : ${supervisors}" th:value="${supervisor.id}"
-                            th:text="${supervisor.fullName} + ' (' + ${supervisor.email} + ')'">
-                        </option>
-                    </select>
-                </div>
-
-                <div class="mb-3">
-                    <label for="taskSelect" class="form-label">Choose Task</label>
-                    <select th:field="*{taskId}" class="form-select" id="taskSelect" required>
+<div class="mb-3" data-section="Where it belongs" data-hint="Project first, then its task, then the subtask." data-place>
+                    <label for="taskSelect" class="form-label">Task</label>
+                    <select th:field="*{taskId}" class="form-select" id="taskSelect">
                         <option value="" disabled selected>-- Select Task --</option>
                         <th:block th:each="task : ${tasks}">
-                            <option th:value="${task.id}" th:text="${#lists.isEmpty(task.projectNames) 
-                        ? task.taskName 
-                        : (#lists.size(task.projectNames) == 1 
-                              ? task.projectNames.get(0) + ' - ' + task.taskName
-                              : task.projectNames.get(0) + ' ... - ' + task.taskName)}"
-                                th:title="${#lists.isEmpty(task.projectNames) ? task.taskName : #strings.listJoin(task.projectNames, ', ')}">
+                            <option th:value="${task.id}" th:text="${task.taskName}"
+                                th:attr="data-projects=${#strings.listJoin(task.projects.![id + '::' + projectCode + ' · ' + projectName + ' (' + client.clientName + ')'], '||')}">
                             </option>
                         </th:block>
                     </select>
                 </div>
 
-                <div class="mb-3">
+                <!-- New subtask: pick a name or type one -->
+                <div class="mb-3 pf-wide" th:if="${edit == null}" data-section="Where it belongs" data-hint="Project first, then its task, then the subtask.">
+                    <label for="subtaskName" class="form-label">Subtask</label>
+                    <select th:field="*{subtaskName}" class="form-select" id="subtaskName" data-create>
+                        <option value="" disabled selected>-- Select Subtask Name --</option>
+                        <option th:if="${subtaskForm.subtaskName != null and !#strings.isEmpty(subtaskForm.subtaskName) and !subtaskNames.![name].contains(subtaskForm.subtaskName)}" th:value="*{subtaskName}" th:text="*{subtaskName}"></option>
+                        <option th:each="sn : ${subtaskNames}" th:value="${sn.name}" th:text="${sn.name}"></option>
+                    </select>
+                    <div id="setUpAlready" hidden>
+                        <option th:each="x : ${existing}" th:attr="data-id=${x.id},data-task=${x.taskId},data-name=${x.name}"></option>
+                    </div>
+                </div>
+
+                <!-- Existing subtask: any subtask can be loaded here, to fix a wrong link -->
+                <div class="mb-3 pf-wide" th:if="${edit != null}" data-section="Where it belongs" data-hint="Project first, then its task, then the subtask." data-place>
+                    <label for="existingPick" class="form-label">Subtask</label>
+                    <select id="existingPick" class="form-select">
+                        <option th:each="x : ${existing}" th:value="${x.id}" th:text="${x.label}"
+                            th:selected="${x.id == subtaskForm.id}"></option>
+                    </select>
+                </div>
+                <div class="mb-3 pf-wide d-none" id="nameField" th:if="${edit != null}" data-section="Where it belongs" data-hint="Project first, then its task, then the subtask.">
+                    <label for="subtaskName" class="form-label">Subtask name (change only to rename it)</label>
+                    <input type="text" th:field="*{subtaskName}" class="form-control" id="subtaskName">
+                </div>
+                <div class="pf-wide text-end" th:if="${edit != null}" data-section="Where it belongs" data-hint="Project first, then its task, then the subtask.">
+                    <small class="text-muted me-2" th:if="${moving}">Moved here but not saved yet. Press Save changes.</small>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="unlockPlace" th:attr="data-moving=${moving}"><i class="fas fa-pen me-1"></i> Edit</button>
+                </div>
+
+                <div class="mb-3" data-section="Measurement" data-hint="The unit counted and whether it is open.">
                     <label for="unitType" class="form-label">Unit Type</label>
-                    <select th:field="*{unitType}" class="form-select" id="unitType" required>
+                    <select th:field="*{unitType}" class="form-select" id="unitType">
                         <option value="" disabled selected>-- Select unit type --</option>
                         <th:block th:each="type : ${unitTypes}">
                             <option th:value="${type}" th:text="${type}"></option>
@@ -204,13 +121,35 @@
                 </div>
 
                 <div class="mb-3">
+                    <label for="subtaskOffice" class="form-label">Office</label>
+                    <select th:field="*{office}" id="subtaskOffice" class="form-select" data-no-search>
+                        <option value="">Same as the task</option>
+                        <option value="NBO">NBO</option>
+                        <option value="PNH">PNH</option>
+                        <option value="VTE">VTE</option>
+                        <option value="OTHER">Other</option>
+                    </select>
+                    <div class="form-text">The office this subtask runs in. Its admins approve it and see its people and reports.</div>
+                </div>
+
+                <div class="mb-3" data-section="Measurement" data-hint="The unit counted and whether it is open.">
                     <label for="subTaskStatus" class="form-label">Status</label>
-                    <select th:field="*{subTaskStatus}" class="form-select" id="subTaskStatus" required>
+                    <select th:field="*{subTaskStatus}" class="form-select" id="subTaskStatus">
                         <option value="" disabled selected>-- Select Status --</option>
                         <th:block th:each="status : ${subTaskStatuses}">
                             <option th:value="${status}" th:text="${status}"></option>
                         </th:block>
                     </select>
+                </div>
+
+                <div class="mb-3">
+                    <label for="supervisorSelect" class="form-label">Assign Supervisor(s)</label>
+                    <select th:field="*{supervisorIds}" id="supervisorSelect" class="form-select" multiple>
+                        <option th:each="supervisor : ${supervisors}" th:if="${!supervisor.archived}" th:value="${supervisor.id}"
+                            th:text="${supervisor.fullName} + ' (' + ${supervisor.email} + ')'">
+                        </option>
+                    </select>
+                    <a class="d-inline-block mt-2" th:if="${edit != null}" th:href="@{'/admin/assign-employees/' + ${subtaskForm.id}}"><i class="fas fa-user-check me-1"></i> Assign employees to this subtask</a>
                 </div>
 
                 <!-- Checkbox to toggle managed mode -->
@@ -245,27 +184,30 @@
 
                 <!-- Manual productivity fields -->
                 <div class="mb-3" id="manualTargetFields">
-                    <label for="targetProductivity" class="form-label">Target Productivity</label>
-                    <input type="number" min="1" th:field="*{targetProductivity}" class="form-control"
-                        id="targetProductivity" placeholder="Enter target productivity">
+                    <label for="targetProductivity" class="form-label">Target Productivity <span class="text-muted fw-normal">(optional)</span></label>
+                    <input type="number" min="0" th:field="*{targetProductivity}" class="form-control" id="targetProductivity" placeholder="Units per hour, if known" data-zero-empty>
+                    <div class="form-text">Leave empty if the target is not known yet. You can add it later by editing the subtask.</div>
                 </div>
 
                 <div class="mb-3" id="manualUpperBoundFields">
-                    <label for="upperBound" class="form-label">Upper Bound</label>
-                    <input type="number" min="1" th:field="*{upperBoundProductivity}" class="form-control"
-                        id="upperBound" placeholder="Enter upper bound">
+                    <label for="upperBound" class="form-label">Upper Bound <span class="text-muted fw-normal">(optional)</span></label>
+                    <input type="number" min="0" th:field="*{upperBoundProductivity}" class="form-control" id="upperBound" placeholder="Highest realistic units per hour, if known" data-zero-empty>
                 </div>
 
 
 
                 <button type="submit" class="btn btn-custom text-white">
-                    <span th:text="${edit != null} ? 'Edit Sub Task' : 'Add Sub Task'">Add Task</span>
+                    <span th:text="${edit != null} ? 'Save changes' : 'Save subtask'">Save subtask</span>
                 </button>
             </form>
 
         </div>
 
         <!-- Footer -->
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
         <div class="row footer">
             <div class="col-12">
                 Work Analytics Value Evaluation Tool<br />
@@ -275,84 +217,64 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <script src="/vendor/jquery/jquery-3.6.0.min.js"></script>
 
-    <script>
-        $(document).ready(function () {
-            $('#supervisorSelect').select2({
-                placeholder: "Select Supervisor(s)",
-                width: '100%'
-            });
 
-            $('#taskSelect').select2({
-                placeholder: "Select Task",
-                width: '100%'
-            });
 
-            $('#subtaskName').select2({
-                placeholder: "Select Subtask Name",
-                width: '100%'
-            });
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+  <script th:inline="none">
+    (function () {
+      var project = document.getElementById('projectPick'), task = document.getElementById('taskSelect');
+      // A project with only one task: fill the task in.
+      project.addEventListener('change', function () {
+        setTimeout(function () {
+          // Every project also carries Project Down Time, so that one does not count.
+          var real = [].filter.call(task.options, function (o) { return o.value && o.textContent.trim() !== 'Project Down Time'; });
+          if (real.length !== 1) return;
+          if (task.tomselect) task.tomselect.setValue(real[0].value); else task.value = real[0].value;
+        }, 150);
+      });
 
-        });
-    </script>
-    <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            const checkbox = document.getElementById('isTargetsManaged');
-            const radios = document.querySelectorAll('input[name="targetLevel"]');
-            const targetInput = document.getElementById('targetProductivity');
-            const upperInput = document.getElementById('upperBound');
-            const targetField = document.getElementById('manualTargetFields');
-            const upperField = document.getElementById('manualUpperBoundFields');
-            const levelGroup = document.getElementById('targetLevelGroup');
+      // New subtask: if the task already has one by that name, open it instead of making a duplicate.
+      var already = document.getElementById('setUpAlready');
+      if (already) {
+        var name = document.getElementById('subtaskName');
+        var open = function () {
+          var hit = [].filter.call(document.querySelectorAll('#setUpAlready [data-id]'), function (o) {
+            return o.dataset.task === task.value && o.dataset.name.toLowerCase() === name.value.trim().toLowerCase();
+          })[0];
+          if (hit) location.href = '/admin/edit-subtask/' + hit.dataset.id;
+        };
+        document.addEventListener('change', function (e) { if (e.target.id === 'subtaskName' || e.target.id === 'taskSelect') open(); });
+        return;
+      }
 
-            function toggleTargetFields() {
-                const isManaged = checkbox.checked;
-
-                // Toggle visibility
-                targetField.style.display = isManaged ? 'none' : 'block';
-                upperField.style.display = isManaged ? 'none' : 'block';
-                levelGroup.style.display = isManaged ? 'block' : 'none';
-
-                // Toggle required + disabled states
-                targetInput.required = !isManaged;
-                targetInput.disabled = isManaged;
-
-                upperInput.required = !isManaged;
-                upperInput.disabled = isManaged;
-
-                radios.forEach(radio => {
-                    radio.required = isManaged;
-                    radio.disabled = !isManaged;
-                });
-            }
-
-            // Attach listener
-            checkbox.addEventListener('change', toggleTargetFields);
-
-            // Run it once on load
-            toggleTargetFields();
-        });
-    </script>
-
-    <script>
-        function validateForm() {
-            const isManaged = document.getElementById('isTargetsManaged').checked;
-
-            if (isManaged) {
-                const selected = document.querySelector('input[name="targetLevel"]:checked');
-                if (!selected) {
-                    alert("Please select a target level.");
-                    return false;
-                }
-            }
-
-            return true; // let form submit
-        }
-    </script>
-
+      // Existing subtask: locked until Edit. "inert" locks the boxes but still sends their values when saving.
+      var unlock = document.getElementById('unlockPlace'), pick = document.getElementById('existingPick');
+      var boxes = document.querySelectorAll('[data-place]');
+      function lock(on) { boxes.forEach(function (b) { b.inert = on; b.style.opacity = on ? '.7' : ''; }); }
+      function edit() {
+        lock(false);
+        document.getElementById('nameField').classList.remove('d-none');
+        unlock.classList.add('d-none');
+      }
+      if (unlock.dataset.moving === 'true') edit(); else lock(true);
+      unlock.addEventListener('click', edit);
+      // Loading another subtask keeps the project and task chosen above, so saving puts it there.
+      pick.addEventListener('change', function () {
+        if (pick.value) location.href = '/admin/edit-subtask/' + pick.value + (task.value ? '?task=' + task.value : '');
+      });
+    })();
+  </script>
+<script id="zeroEmptyFix">
+  // Optional numbers: show 0 as empty, and send an empty box as 0 ("not set").
+  document.querySelectorAll('[data-zero-empty]').forEach(function (i) {
+    if (i.value === '0') i.value = '';
+    if (i.form) i.form.addEventListener('submit', function () { if (i.value.trim() === '') i.value = '0'; });
+  });
+</script>
 </body>
 
 </html>

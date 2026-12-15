@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Archived accounts</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+    <style>
+        .btn-subtask { background-color: #304675; color: white; font-size: 0.8rem; padding: 0.3rem 0.7rem; border-radius: 0.5rem; }
+        .btn-subtask:hover { background-color: #698ea3; color: white; }
+        .disabled-link { pointer-events: none; cursor: not-allowed; opacity: 0.5; text-decoration: none; }
+    </style>
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+
+<body>
+  <div class="container" style="padding: 0;">
+    <!-- Header -->
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+
+    <div class="table-wrapper">
+      <nav th:replace="~{fragments/people-tabs :: tabs('archived')}"></nav>
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+        <h4 class="mb-0 flex-grow-1">Archived accounts (<span th:text="${#lists.size(rows)}">0</span>)</h4>
+      </div>
+      <div class="table-responsive">
+        <table class="table custom-table">
+          <thead><tr><th>Staff ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr th:each="r : ${rows}">
+              <td th:text="${r.staffId}">ID</td>
+              <td class="wt-strong" th:text="${r.name}">Name</td>
+              <td th:text="${r.email}">Email</td>
+              <td><span class="wt-role" th:classappend="'k-' + ${r.kind.name()}" th:text="${r.kind.label}">Role</span></td>
+              <td><span class="wt-arch">Archived</span></td>
+              <td class="wt-acts"><div class="row-links">
+                <button type="button" class="btn btn-sm btn-primary" th:if="${r.editable}" data-wc-post="true" th:attr="data-wc-url=@{'/admin/users/' + ${r.id} + '/restore'}" data-wc-title="Restore this account?" data-wc-text="It returns to the lists and they can sign in again." data-wc-yes="Restore">Restore</button>
+                <button type="button" class="wt-sq wt-del" title="Delete permanently" aria-label="Delete permanently" th:if="${r.editable}" data-wc-post="true" th:attr="data-wc-url=@{'/admin/users/' + ${r.id} + '/delete'}" data-wc-title="Delete this account permanently?" data-wc-text="This cannot be undone. Accounts with work records cannot be deleted." data-wc-yes="Delete permanently"><i class="fas fa-trash-alt"></i></button>
+              </div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
+      <div class="row footer">
+        <div class="col-12">
+          Work Analytics Value Evaluation Tool<br />
+          Copyright &copy; 2025 by Digital Divide Data.<br />
+          All Rights Reserved.
+        </div>
+      </div>
+    </div>
+
+    <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+
+</html>

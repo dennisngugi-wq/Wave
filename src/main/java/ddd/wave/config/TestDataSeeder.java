@@ -38,7 +38,9 @@ import ddd.wave.util.ServiceLine;
 import ddd.wave.util.SubTaskStatus;
 import ddd.wave.util.UnitType;
 
+// Made-up data for testing: runs only when wave.seed.test-data=true.
 @Component
+@org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "wave.seed.test-data", havingValue = "true")
 public class TestDataSeeder implements CommandLineRunner {
 
 	private final ClientRepository clientRepository;

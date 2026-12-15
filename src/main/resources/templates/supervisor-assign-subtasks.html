@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Choose Subtasks</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page">
+          <div class="rpt-head">
+            <div>
+              <h2 th:text="'Subtasks for ' + ${target.fullName}">Subtasks</h2>
+              <p th:text="'Tick what ' + ${target.fullName} + ' supervises in ' + ${office} + '. Subtasks outside your office are not changed.'"></p>
+            </div>
+            <a class="btn btn-sm btn-outline-secondary" href="/supervisor/project-supervisors">Back</a>
+          </div>
+          <div class="alert alert-info" role="status" th:if="${teamNotice}" th:text="${teamNotice}"></div>
+          <form th:action="@{'/supervisor/project-supervisors/' + ${target.id}}" method="post">
+            <section class="rpt-card mb-3" th:each="p : ${tree}">
+              <div class="rpt-body">
+                <h3 class="h6 mb-2" th:text="${p.key}">Project</h3>
+                <div class="mb-2" th:each="t : ${p.value}">
+                  <div class="text-muted small mb-1" th:text="${t.key}">Task</div>
+                  <label class="me-3 d-inline-flex align-items-center gap-1" th:each="s : ${t.value}">
+                    <input type="checkbox" class="form-check-input" name="subtaskIds" th:value="${s.id}" th:checked="${s.on}"> <span th:text="${s.name}"></span>
+                  </label>
+                </div>
+              </div>
+            </section>
+            <p class="text-muted" th:if="${tree.isEmpty()}">Your office has no active projects with subtasks.</p>
+            <button type="submit" class="btn text-white" style="background-color: #304675;">Save</button>
+          </form>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script>document.querySelectorAll('select.ts').forEach((el) => { if (window.TomSelect) new TomSelect(el, { maxOptions: 50, dropdownParent: 'body' }); });</script>
+</body>
+</html>

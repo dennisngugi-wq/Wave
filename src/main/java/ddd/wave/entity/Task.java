@@ -8,6 +8,7 @@ import java.util.Set;
 import ddd.wave.bind.TaskForm;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import org.hibernate.annotations.SQLRestriction;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -29,11 +30,62 @@ public class Task {
 	private Set<Project> projects = new HashSet<>();
 
 	@ManyToMany(mappedBy = "tasks")
+	// Live data also lists other account types on these links; load only the matching type.
+	@SQLRestriction("user_type = 'ProjectManager'")
 	private Set<ProjectManager> managers = new HashSet<>();
 
 	@ManyToMany
 	@JoinTable(name = "task_subtask", joinColumns = @JoinColumn(name = "task_id"), inverseJoinColumns = @JoinColumn(name = "subtask_id"))
 	private Set<Subtask> subtasks = new HashSet<>();
+
+
+	/** Null or APPROVED = live. PENDING = waiting for the location admin. DECLINED = turned down. */
+	@jakarta.persistence.Column(name = "approval", length = 16)
+	private String approval;
+
+	/** An admin can switch a project, task or subtask off: it stays in the system but nobody can log work on it. */
+	@jakarta.persistence.Column(name = "enabled", nullable = false, columnDefinition = "boolean default true")
+	private boolean enabled = true;
+
+	public boolean isEnabled() {
+		return enabled;
+	}
+
+	public void setEnabled(boolean enabled) {
+		this.enabled = enabled;
+	}
+
+	public String getApproval() {
+		return approval;
+	}
+
+	public void setApproval(String approval) {
+		this.approval = approval;
+	}
+
+	public boolean isPendingOrDeclined() {
+		return "PENDING".equals(approval) || "DECLINED".equals(approval);
+	}
+
+	/** The office this task belongs to. Empty = the office of its project. */
+	@jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+	@jakarta.persistence.Column(name = "office")
+	private ddd.wave.util.Office office;
+
+	public ddd.wave.util.Office getOffice() {
+		return office;
+	}
+
+	public void setOffice(ddd.wave.util.Office office) {
+		this.office = office;
+	}
+
+	/** The task's own office, or else the office of its (first) project. */
+	public ddd.wave.util.Office officeOr(Project project) {
+		if (office != null) return office;
+		if (project != null) return project.getOffice();
+		return projects.stream().map(Project::getOffice).filter(java.util.Objects::nonNull).findFirst().orElse(null);
+	}
 
 	// Constructors
 	public Task() {
@@ -87,6 +139,7 @@ public class Task {
 	public TaskForm toTaskForm() {
 
 		TaskForm taskForm = new TaskForm();
+		taskForm.setOffice(office == null ? "" : office.name());
 		taskForm.setId(id);
 
 		List<Long> projectIds = new ArrayList<>();
@@ -169,4 +222,13 @@ public class Task {
 		}
 	}
 
+
+	public List<String> getSubtaskNameList() {
+		return getSubtasks().stream().map(Subtask::getSubtaskName).distinct().sorted().toList();
+	}
+
+	public List<String> getEmployeeNames() {
+		return getSubtasks().stream().flatMap(s -> s.getEmployees().stream()).filter(e -> !e.isArchived())
+				.map(e -> e.getFullName()).distinct().sorted().toList();
+	}
 }

@@ -1,0 +1,152 @@
+{
+  "/admin/add-client": [
+    {
+      "name": "clientCode",
+      "label": "Client ID"
+    }
+  ],
+  "/admin/add-project": [
+    {
+      "name": "projectCode",
+      "label": "Project ID"
+    },
+    {
+      "name": "projectName",
+      "label": "Project Name"
+    },
+    {
+      "name": "serviceLine",
+      "label": "Service Line"
+    },
+    {
+      "name": "office",
+      "label": "Office"
+    },
+    {
+      "name": "clientId",
+      "label": "Client"
+    },
+    {
+      "name": "subTaskStatus",
+      "label": "Status"
+    }
+  ],
+  "/admin/add-subtask-name": [
+    {
+      "name": "name",
+      "label": "Subtask Name"
+    }
+  ],
+  "/admin/add-subtask": [
+    {
+      "name": "subtaskName",
+      "label": "Subtask Name"
+    },
+    {
+      "name": "taskId",
+      "label": "Task"
+    },
+    {
+      "name": "unitType",
+      "label": "Unit Type"
+    },
+    {
+      "name": "subTaskStatus",
+      "label": "Status"
+    }
+  ],
+  "/admin/add-task-name": [
+    {
+      "name": "name",
+      "label": "Task Name"
+    }
+  ],
+  "/admin/add-task": [
+    {
+      "name": "taskName",
+      "label": "Task Name"
+    },
+    {
+      "name": "projectId",
+      "label": "Project"
+    },
+    {
+      "name": "managerIds",
+      "label": "Assign Project Manager(s)"
+    }
+  ],
+  "/admin/batch-upload-projects": [
+    {
+      "name": "batchFile",
+      "label": "Upload Excel File"
+    }
+  ],
+  "/admin/clone-project": [
+    {
+      "name": "projectCode",
+      "label": "Project ID"
+    },
+    {
+      "name": "projectName",
+      "label": "Project Name"
+    },
+    {
+      "name": "selectedProjectId",
+      "label": "Project to clone"
+    }
+  ],
+  "/manage/reset-password": [
+    {
+      "name": "identifier",
+      "label": "Staff ID or email"
+    }
+  ],
+  "/changePassword": [
+    {
+      "name": "currentPassword",
+      "label": "Current Password"
+    },
+    {
+      "name": "newPassword",
+      "label": "New Password"
+    },
+    {
+      "name": "confirmPassword",
+      "label": "Confirm New Password"
+    }
+  ],
+  "/solutions-manager/set-target": [
+    {
+      "name": "selectedProjectId",
+      "label": "Project"
+    }
+  ],
+  "/supervisor/add-employee": [
+    {
+      "name": "fullName",
+      "label": "Full name"
+    },
+    {
+      "name": "employeeId",
+      "label": "Staff ID"
+    },
+    {
+      "name": "email",
+      "label": "Email"
+    }
+  ],
+  "/supervisor/edit-productivity-log/{id}": [
+    {
+      "name": "date",
+      "label": "Date"
+    },
+    {
+      "name": "startTime",
+      "label": "Start time"
+    },
+    {
+      "name": "endTime",
+      "label": "End time"
+    }
+  ]
+}

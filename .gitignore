@@ -34,3 +34,10 @@ build/
 
 # Local application configuration
 src/main/resources/application.properties
+logs/
+Description files/
+
+# Build output and business data, not source
+deploy/*.jar
+*.xlsx
+Files to be used/

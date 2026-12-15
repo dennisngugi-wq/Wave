@@ -7,6 +7,15 @@ public class TaskForm {
 	private String taskName;
 	private Long projectId;
 	private List<Long> managerIds;
+	private String office;
+
+	public String getOffice() {
+		return office;
+	}
+
+	public void setOffice(String office) {
+		this.office = office;
+	}
 
 	// Getters and setters
 

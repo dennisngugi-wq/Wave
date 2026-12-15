@@ -5,225 +5,45 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WAVE | Client Projects</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
-    <style>
-        body {
-            background-color: #abc9da;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            overflow-x: hidden;
-        }
-
-        .header,
-        .footer {
-            background-color: #698ea3;
-            padding: 1rem;
-        }
-
-        .header h3 {
-            color: #ffffff;
-            margin: 0;
-        }
-
-        .header h6 a {
-            color: #304675;
-            text-decoration: none;
-        }
-
-        .header h6 span {
-            color: #ffffff;
-        }
-
-        .footer {
-            text-align: center;
-            color: #f7fafc;
-            font-size: 0.9rem;
-        }
-
-        .table-wrapper {
-            background: #ffffff;
-            border-radius: 1rem;
-            padding: 2rem;
-            margin: 2rem auto;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-        }
-
-        .custom-table {
-            border: 1px solid #ccc;
-            border-radius: 10px;
-            overflow: hidden;
-        }
-
-        .custom-table th {
-            background-color: #698ea3;
-            color: #ffffff;
-            text-transform: uppercase;
-            font-size: 0.9rem;
-            text-align: center;
-        }
-
-        .custom-table td {
-            text-align: center;
-            vertical-align: middle;
-            font-size: 0.9rem;
-            background-color: #ffffff;
-        }
-
-        .custom-table tbody tr:nth-child(odd) td {
-            background-color: #f0f7fa;
-        }
-
-        .custom-table th,
-        .custom-table td {
-            border: 1px solid #dee2e6;
-            padding: 0.75rem;
-        }
-
-        .custom-table tbody tr:hover td {
-            background-color: #e4eff5;
-        }
-
-        .pagination {
-            justify-content: center;
-        }
-
-        .page-link {
-            color: #304675;
-        }
-
-        .page-item.active .page-link {
-            background-color: #304675;
-            border-color: #304675;
-            color: #fff;
-        }
-
-        .btn-view {
-            background-color: #304675;
-            color: #fff;
-            font-size: 0.9rem;
-            padding: 0.5rem 1rem;
-            border: none;
-            cursor: pointer;
-            border-radius: 5px;
-        }
-
-        .btn-view:hover {
-            background-color: #698ea3;
-        }
-
-        .edit-icon {
-            color: #304675;
-            cursor: pointer;
-            font-size: 1.2rem;
-        }
-
-        .edit-icon:hover {
-            color: #698ea3;
-        }
-
-        img.logo {
-            max-height: 60px;
-        }
-
-        /* Breadcrumb pill styling */
-        .breadcrumb-pill {
-            display: inline-block;
-            background-color: #304675;
-            color: #fff;
-            padding: 0.5rem 1rem;
-            border-radius: 0.25rem;
-            font-size: 1.1rem;
-            position: relative;
-            /* optional: add a subtle shadow to lift it off the page */
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-
-        /* Arrow pointer on the right */
-        .breadcrumb-pill::after {
-            content: "";
-            position: absolute;
-            top: 50%;
-            right: -0.75rem;
-            transform: translateY(-50%);
-            border-top: 0.75rem solid transparent;
-            border-bottom: 0.75rem solid transparent;
-            border-left: 0.75rem solid #304675;
-        }
-    </style>
+    <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
 </head>
 
 <body>
     <div class="container" style="padding: 0;">
         <!-- Header -->
-        <div class="row header align-items-center">
-            <div class="col-md-4 d-flex align-items-center">
-                <img src="../../images/logo.png" alt="WAVE Logo" class="logo">
-            </div>
-
-            <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
-                <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
-                <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
-                    <!-- Home Icon -->
-                    <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
-                        <i class="fas fa-home"></i>
-                    </a>
-
-                    <!-- Welcome & Links -->
-                    <span th:text="'Welcome ' + ${currentUser}">Welcome Admin</span> &nbsp;|&nbsp;
-                    <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
-                    &nbsp;|&nbsp;
-
-                    <!-- Logout Button -->
-                    <form th:action="@{/logout}" method="post" style="display:inline;">
-                        <button type="submit" class="btn p-0 m-0 text-white logout"
-                            style="text-decoration: none;">Logout</button>
-                    </form>
-                </h6>
-            </div>
-        </div>
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
 
         <!-- Main Body -->
         <div class="table-wrapper">
 
-            <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
-                <!-- Heading -->
-                <h4 class="mb-0 flex-grow-1">
-                    <span class="breadcrumb-pill">List of all projects</span>
-                </h4>
-
-                <!-- Toolbar Buttons -->
-                <div class="d-flex align-items-center flex-nowrap gap-2">
-                    <a href="/admin/panel" class="btn btn-custom text-white" style="background-color: #304675;">
-                        <i class="fas fa-home me-1"></i> Home
-                    </a>
-
-                    <!-- Add Project -->
-                    <a href="/admin/add-project" class="btn btn-custom text-white" style="background-color: #304675;">
-                        <i class="fas fa-plus me-1"></i> Project
-                    </a>
-
-                    <!-- Search by Name -->
-                    <form class="input-group" style="max-width: 200px;" method="get"
-                        th:action="@{/admin/search-all-projects}">
-                        <input type="text" class="form-control" name="term" placeholder="Name/ID/Office"
-                            th:value="${term}" />
-                        <button class="btn btn-outline-secondary" type="submit">
-                            <i class="fas fa-search"></i>
-                        </button>
-                    </form>
-
-                    <!-- Refresh -->
-                    <a href="/admin/view-all-projects" class="btn btn-outline-secondary">
-                        <i class="fas fa-sync-alt"></i>
-                    </a>
-                    <a href="/admin/view-archived-projects" class="btn btn-outline-secondary" title="View Archived Projects">
-    <i class="fas fa-box-archive"></i>
-</a>
+            <div class="list-head">
+                <div>
+                    <h4>Projects</h4>
+                    <p th:text="${archivedView} ? 'Archived projects are hidden from the active list. Restore one to bring it back.' : 'Work you run for your clients.'">Projects</p>
+                </div>
+                <div class="list-actions">
+                    <a href="/admin/add-project" class="btn text-white" style="background-color: #304675;"><i class="fas fa-plus me-1"></i> Add project</a>
                 </div>
             </div>
+            <nav class="list-tabs" aria-label="Project status">
+                <a href="/admin/view-all-projects" th:classappend="${!archivedView} ? 'on'">Active<span th:text="${activeCount}">0</span></a>
+                <a href="/admin/view-archived-projects" th:classappend="${archivedView} ? 'on'">Archived<span th:text="${archivedCount}">0</span></a>
+            </nav>
 
-            <div class="table-responsive">
+            <div class="list-empty" th:if="${projects.empty}">
+                <i class="fas fa-box-open"></i>
+                <span th:text="${archivedView} ? 'No archived projects.' : 'No projects yet. Use Add project to create one.'">Nothing here</span>
+            </div>
+
+            <nav th:replace="~{fragments/approval-slicer :: slicer}"></nav>
+            <div class="table-responsive" th:unless="${projects.empty}">
                 <table class="table custom-table">
                     <thead>
                         <tr>
@@ -233,48 +53,26 @@
                             <th>Office</th>
                             <th>Status</th>
                             <th>Service Line</th>
-                            <th>Tasks</th>
-                            <!--<th>Delete Project</th>-->
-                            <th>Archive</th>
-                            <th>Edit Project</th>
+                                                                                                                <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr th:each="project : ${projects}">
                             <td th:text="${project.projectCode}">Project ID</td>
-                            <td th:text="${project.projectName}">Project Name</td>
+                            <td class="fw-semibold" th:text="${project.projectName}">Project Name</td>
                             <td th:text="${project.client.clientName}">Client</td>
                             <td th:text="${project.office}">Project Office</td>
-                            <td th:text="${project.subTaskStatus}">Status</td>
+                            <td><span th:text="${project.subTaskStatus}">Status</span><span th:unless="${project.enabled}" class="badge bg-secondary ms-1">Disabled</span></td>
                             <td th:text="${project.serviceLine}">Service Line</td>
                             <td>
-                                <button class="btn-view"
-                                    th:onclick="'window.location.href=\'/admin/view-tasks/' + ${project.id} + '\';'">
-                                    View Tasks
-                                </button>
-                            </td>
-
-                            <!--<td>
-                                <button class="btn btn-danger btn-delete" title="Delete Project"
-                                    th:attr="data-project-id=${project.id}">
-                                    <i class="fas fa-trash-alt"></i>
-                                </button>
-                            </td>-->
-                            <td>
-    <a th:if="${archivedView == null or !archivedView}" 
-       th:href="@{/admin/archive-project/{id}(id=${project.id})}" 
-       class="btn btn-outline-secondary btn-sm" title="Archive Project">
-        <i class="fas fa-box-archive"></i>
-    </a>
-    <a th:if="${archivedView != null and archivedView}" 
-       th:href="@{/admin/unarchive-project/{id}(id=${project.id})}" 
-       class="btn btn-outline-success btn-sm" title="Restore Project">
-        <i class="fas fa-box-open"></i>
-    </a>
-</td>
-                            <td>
-                                <i class="fas fa-edit edit-icon"
-                                    th:onclick="'window.location.href=\'/admin/edit-project/' + ${project.id} + '\''"></i>
+                                <div class="row-actions">
+                                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin/view-tasks/{id}(id=${project.id})}"><i class="fas fa-eye"></i> View tasks</a>
+                                    <a th:if="${!archivedView}" class="btn btn-sm btn-outline-primary" th:href="@{/admin/add-task(projectId=${project.id})}" th:title="'Add a task to ' + ${project.projectName}"><i class="fas fa-plus"></i> Add task</a>
+                                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin/edit-project/{id}(id=${project.id})}"><i class="fas fa-pen"></i> Edit</a>
+                                    <form class="d-inline" method="post" th:action="@{/admin/project/{id}/enabled(id=${project.id})}"><button type="submit" class="btn btn-sm" th:classappend="${project.enabled} ? 'btn-outline-danger' : 'btn-outline-success'" th:title="${project.enabled} ? 'Disable: nobody can log work on it' : 'Enable: people can log work on it again'"><i class="fas fa-power-off"></i> <span th:text="${project.enabled} ? 'Disable' : 'Enable'">Disable</span></button></form>
+                                    <a th:if="${!archivedView}" th:href="@{/admin/archive-project/{id}(id=${project.id})}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-box-archive"></i> Archive</a>
+                                    <a th:if="${archivedView}" th:href="@{/admin/unarchive-project/{id}(id=${project.id})}" class="btn btn-sm btn-outline-success"><i class="fas fa-box-open"></i> Restore</a>
+                                </div>
                             </td>
                         </tr>
                     </tbody>
@@ -294,7 +92,7 @@
                     <!-- Previous -->
                     <li class="page-item" th:classappend="${current == 0} ? 'disabled'">
                         <a class="page-link"
-                            th:href="@{/admin/view-all-projects(page=${current > 0 ? current - 1 : 0})}">
+                            th:href="@{${archivedView ? '/admin/view-archived-projects' : '/admin/view-all-projects'}(page=${current > 0 ? current - 1 : 0})}">
                             Previous
                         </a>
                     </li>
@@ -303,7 +101,7 @@
                     <th:block th:if="${showAll}">
                         <li class="page-item" th:each="i : ${#numbers.sequence(0, total - 1)}"
                             th:classappend="${i == current} ? 'active'">
-                            <a class="page-link" th:href="@{/admin/view-all-projects(page=${i})}">[[${i + 1}]]</a>
+                            <a class="page-link" th:href="@{${archivedView ? '/admin/view-archived-projects' : '/admin/view-all-projects'}(page=${i})}">[[${i + 1}]]</a>
                         </li>
                     </th:block>
 
@@ -312,7 +110,7 @@
 
                         <!-- First -->
                         <li class="page-item" th:classappend="${current == 0} ? 'active'">
-                            <a class="page-link" th:href="@{/admin/view-all-projects(page=0)}">1</a>
+                            <a class="page-link" th:href="@{${archivedView ? '/admin/view-archived-projects' : '/admin/view-all-projects'}(page=0)}">1</a>
                         </li>
 
                         <!-- Left ellipsis -->
@@ -323,7 +121,7 @@
                         <!-- Window: current - pad .. current + pad -->
                         <li class="page-item" th:each="i : ${#numbers.sequence(start, end)}"
                             th:classappend="${i == current} ? 'active'">
-                            <a class="page-link" th:href="@{/admin/view-all-projects(page=${i})}">[[${i + 1}]]</a>
+                            <a class="page-link" th:href="@{${archivedView ? '/admin/view-archived-projects' : '/admin/view-all-projects'}(page=${i})}">[[${i + 1}]]</a>
                         </li>
 
                         <!-- Right ellipsis -->
@@ -334,7 +132,7 @@
                         <!-- Last -->
                         <li class="page-item" th:classappend="${current == total - 1} ? 'active'">
                             <a class="page-link"
-                                th:href="@{/admin/view-all-projects(page=${total - 1})}">[[${total}]]</a>
+                                th:href="@{${archivedView ? '/admin/view-archived-projects' : '/admin/view-all-projects'}(page=${total - 1})}">[[${total}]]</a>
                         </li>
 
                     </th:block>
@@ -342,7 +140,7 @@
                     <!-- Next -->
                     <li class="page-item" th:classappend="${current + 1 >= total} ? 'disabled'">
                         <a class="page-link"
-                            th:href="@{/admin/view-all-projects(page=${current + 1 < total ? current + 1 : total - 1})}">
+                            th:href="@{${archivedView ? '/admin/view-archived-projects' : '/admin/view-all-projects'}(page=${current + 1 < total ? current + 1 : total - 1})}">
                             Next
                         </a>
                     </li>
@@ -353,6 +151,10 @@
         </div>
 
         <!-- Footer -->
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
         <div class="row footer">
             <div class="col-12">
                 Work Analytics Value Evaluation Tool<br />
@@ -364,7 +166,7 @@
     <!-- Custom Delete Confirmation Modal -->
     <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content" style="border-radius: 1rem; background-color: #f0f7fa;">
+            <div class="modal-content" style="border-radius: 1rem; background-color: #ffffff; border: 1px solid #e3e3e3;">
                 <div class="modal-header" style="background-color: #698ea3; border-bottom: none;">
                     <h5 class="modal-title text-white" id="deleteModalLabel">Confirm Deletion</h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
@@ -383,8 +185,8 @@
     </div>
 
     <!-- Load Popper + Bootstrap JS first -->
-    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.min.js"></script>
+    <script src="/vendor/popper/popper.min.js"></script>
+    <script src="/vendor/bootstrap/bootstrap.min.js"></script>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
@@ -410,6 +212,8 @@
         });
     </script>
 
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
 </body>
 
 </html>

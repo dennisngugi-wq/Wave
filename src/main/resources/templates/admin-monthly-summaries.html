@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Monthly Summaries</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="stylesheet" th:href="@{/css/wave-dash.css}">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page" style="max-width:1400px">
+          <div class="rpt-head"><div><h2>Monthly summaries</h2>
+            <p>Each employee who worked receives one email with their month: days worked, time, units and each subtask against its target. They can also see it at any time under Monthly Timesheet.</p></div>
+            <div class="d-flex flex-wrap gap-2 align-items-end">
+              <form method="get" class="ms-month m-0">
+                <label for="mSel">Month</label>
+                <select id="mSel" name="month" class="form-select" data-no-search onchange="this.form.submit()">
+                  <option th:each="m : ${months}" th:value="${m}" th:text="${#temporals.format(m.atDay(1), 'MMMM yyyy')}" th:selected="${m == month}"></option>
+                </select></form>
+              <a class="btn btn-outline-secondary" th:href="@{/settings/email/templates/monthly-summary}"><i class="fas fa-pen me-1"></i> Edit wording</a>
+              <form th:action="@{/admin/monthly-summaries/send-all}" method="post" class="m-0">
+                <input type="hidden" name="month" th:value="${month}">
+                <button class="btn btn-primary" type="button" th:disabled="${!mailOn or withEmail == 0}" data-wc-post="true"
+                        th:attr="data-wc-url=@{/admin/monthly-summaries/send-all(month=${month})},data-wc-title='Send ' + ${withEmail} + ' summaries now?',data-wc-text='Everyone with work in ' + ${#temporals.format(month.atDay(1), 'MMMM yyyy')} + ' receives their summary by email. You can follow each one on the next page.'"
+                        data-wc-yes="Send now"
+                        th:title="${!mailOn} ? 'Email is switched off' : (${withEmail == 0} ? 'Nobody has work in this month' : '')"><i class="fas fa-paper-plane me-1"></i> Send to everyone</button></form>
+            </div></div>
+
+          <div class="wd-kpis five">
+            <a class="wd-kpi" href="#people"><div><span class="wd-kpi-lbl">Employees</span><b th:text="${employeesTotal}">0</b><small>active accounts</small></div>
+              <span class="wd-ico navy"><i class="fas fa-users"></i></span></a>
+            <a class="wd-kpi" href="#people"><div><span class="wd-kpi-lbl">Worked this month</span><b th:text="${withEntries}">0</b><small th:text="${#temporals.format(month.atDay(1), 'MMMM yyyy')}"></small></div>
+              <span class="wd-ico green"><i class="fas fa-briefcase"></i></span></a>
+            <a class="wd-kpi" href="#people"><div><span class="wd-kpi-lbl">Will receive it</span><b th:text="${withEmail}">0</b><small>worked and have an email address</small></div>
+              <span class="wd-ico steel"><i class="fas fa-paper-plane"></i></span></a>
+            <a class="wd-kpi" href="#people"><div><span class="wd-kpi-lbl">No email address</span><b th:text="${noEmail}">0</b><small>cannot receive emails</small></div>
+              <span class="wd-ico amber"><i class="fas fa-at"></i></span></a>
+            <a class="wd-kpi" th:href="@{/settings/email}"><div><span class="wd-kpi-lbl">Email</span><b th:text="${mailOn} ? 'On' : 'Off'">Off</b>
+              <small th:text="'Automatic on the 1st: ' + (${monthlyOn} ? 'on' : 'off')"></small></div>
+              <span class="wd-ico" th:classappend="${mailOn} ? 'green' : 'red'"><i class="fas fa-envelope"></i></span></a>
+          </div>
+
+          <div class="table-wrapper" id="people" data-wv-natural>
+            <table class="table custom-table">
+              <thead><tr><th>Name</th><th>Staff ID</th><th>Office</th><th>Worked this month</th><th>Days</th><th>Time</th><th>Email</th><th>Actions</th></tr></thead>
+              <tbody>
+                <tr th:each="x : ${peopleRows}" th:classappend="${pick != null and pick.employeeId == x.id} ? 'ms-on'">
+                  <td class="wt-strong" th:text="${x.name}"></td>
+                  <td th:text="${x.staffId}"></td>
+                  <td th:text="${x.office} ?: '-'"></td>
+                  <td th:text="${x.worked} ? 'Yes' : 'No'"></td>
+                  <td th:text="${x.days}"></td>
+                  <td th:text="${x.time}"></td>
+                  <td th:text="${x.email != null} ? 'Has email' : 'No email'"></td>
+                  <td class="wt-acts"><a class="btn btn-sm btn-outline-secondary" th:href="@{/admin/monthly-summaries(month=${month}, employeeId=${x.id})} + '#preview'"><i class="fas fa-eye me-1"></i>View email</a></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <section class="wd-card ms-mail mt-3" id="preview">
+            <header>
+              <div><h6>Email preview</h6>
+                <small th:if="${pick != null}" th:text="'Exactly what ' + ${pick.name} + ' receives for ' + ${#temporals.format(month.atDay(1), 'MMMM yyyy')} + '.'"></small>
+                <small th:if="${pick == null}">Choose a person in the table above.</small></div>
+              <form th:if="${pick != null}" th:action="@{/admin/monthly-summaries/test}" method="post" class="m-0">
+                <input type="hidden" name="month" th:value="${month}"><input type="hidden" name="employeeId" th:value="${pick.employeeId}">
+                <button class="btn btn-sm btn-outline-primary" type="submit"><i class="fas fa-paper-plane me-1"></i> Send this to me</button></form>
+            </header>
+            <div class="alert alert-warning py-2 small mb-3" th:if="${pick != null and pick.entries == 0}">
+              <i class="fas fa-circle-info me-1"></i> No work is recorded for this person in this month, so the summary is a short message instead of figures. People with no work are not included when you send to everyone.</div>
+            <div class="mv" th:if="${pick != null}">
+              <div class="mv-subject" th:text="${previewSubject}">Subject</div>
+              <div class="mv-head">
+                <span class="mv-av"><img th:src="@{/images/favicon.svg}" alt=""></span>
+                <div class="mv-who">
+                  <div><b th:text="${fromName}">WAVE</b> <em th:if="${fromAddress != null}" th:text="'<' + ${fromAddress} + '>'"></em></div>
+                  <div class="mv-to"><span>to</span> <span th:text="${pick.name}"></span>
+                    <em th:text="${pick.email != null} ? '<' + ${pick.email} + '>' : '(no email address: cannot receive it)'"></em></div>
+                </div>
+                <div class="mv-date" th:text="${#temporals.format(sendDate, 'EEE d MMM yyyy')}" title="Sent automatically on the 1st of the next month, when switched on"></div>
+              </div>
+              <iframe th:if="${preview != null}" th:attr="srcdoc=${preview}" title="Email preview" class="ms-frame" id="msFrame"></iframe>
+            </div>
+          </section>
+        </div>
+        <style>
+          .ms-month { display:flex; flex-direction:column; } .ms-month label { color:#667085; font-size:.75rem; margin-bottom:.2rem; } .ms-month select { min-width:190px; }
+          .wave-main tr.ms-on > td { background:#eef2fa !important; }
+          .mv { border:1px solid #e6eaf0; border-radius:12px; overflow:hidden; background:#fff; }
+          .mv-subject { font-size:1.25rem; font-weight:600; color:#101828; padding:1.1rem 1.25rem .4rem; }
+          .mv-head { display:flex; align-items:center; gap:.85rem; padding:.5rem 1.25rem 1rem; border-bottom:1px solid #e6eaf0; }
+          .mv-av { width:42px; height:42px; border-radius:50%; background:#eef2fa; display:grid; place-items:center; flex:none; overflow:hidden; }
+          .mv-av img { width:100%; height:100%; }
+          .mv-who { flex:1; min-width:0; font-size:.9rem; color:#101828; } .mv-who b { font-weight:700; }
+          .mv-who em, .mv-to em { font-style:normal; color:#667085; }
+          .mv-to { font-size:.82rem; color:#475467; margin-top:.1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .mv-to > span:first-child { color:#667085; }
+          .mv-date { font-size:.8rem; color:#667085; white-space:nowrap; }
+          .ms-frame { display:block; width:100%; height:900px; border:0; background:#f3f4f8; }
+        </style>
+        <script>
+          // The preview is as tall as the email, so it reads like the real thing without a second scroll bar.
+          (function () { var f = document.getElementById('msFrame'); if (!f) return;
+            f.addEventListener('load', function () { try { f.style.height = (f.contentDocument.documentElement.scrollHeight + 4) + 'px'; } catch (e) {} }); })();
+        </script>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script>document.querySelectorAll('select.ts').forEach((el) => { if (window.TomSelect) new TomSelect(el, { maxOptions: 50, dropdownParent: 'body' }); });</script>
+</body>
+</html>

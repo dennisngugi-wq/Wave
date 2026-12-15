@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Monthly Timesheet</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-dash.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="stylesheet" th:href="@{/css/wave-timesheet.css}">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <th:block th:with="from=${month.atDay(1)}, to=${month.atEndOfMonth()}, label=${#temporals.format(month.atDay(1), 'MMMM yyyy')}">
+        <section class="emp-hero">
+          <div>
+            <h4>Monthly timesheet</h4>
+            <p>Your days, time and units, day by day, and how each subtask compares with its target.</p>
+          </div>
+          <a href="/employee/fill-productivity" class="btn btn-primary emp-cta"><i class="fas fa-plus"></i> Create productivity entry</a>
+        </section>
+
+        <div class="ts-bar">
+          <div class="ts-nav" aria-label="Choose a month">
+            <a class="btn btn-outline-secondary ts-step" th:href="@{/employee/my-month(month=${prevMonth})}" title="Previous month" aria-label="Previous month"><i class="fas fa-chevron-left"></i></a>
+            <div class="ts-pick">
+              <button type="button" class="btn btn-outline-secondary ts-pick-btn" id="tsPickBtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="tsPick">
+                <i class="far fa-calendar"></i> <span th:text="${label}">December 2026</span> <i class="fas fa-chevron-down ts-caret"></i>
+              </button>
+              <div class="ts-pop" id="tsPick" role="dialog" aria-label="Pick a month or a date" hidden
+                   th:attr="data-year=${month.year},data-month=${month.monthValue},data-max-year=${thisMonth.year},data-max-month=${thisMonth.monthValue}">
+                <div class="ts-pop-year">
+                  <button type="button" class="ts-yr" data-step="-1" aria-label="Previous year"><i class="fas fa-chevron-left"></i></button>
+                  <b id="tsYear" th:text="${month.year}">2026</b>
+                  <button type="button" class="ts-yr" data-step="1" aria-label="Next year"><i class="fas fa-chevron-right"></i></button>
+                </div>
+                <div class="ts-pop-months" id="tsMonths"></div>
+                <div class="ts-pop-date">
+                  <label for="tsDate">Or go to a day</label>
+                  <input type="date" id="tsDate" class="form-control" th:attr="max=${today}" th:value="${selectedDay}">
+                </div>
+              </div>
+            </div>
+            <a class="btn btn-outline-secondary ts-step" th:if="${nextMonth != null}" th:href="@{/employee/my-month(month=${nextMonth})}" title="Next month" aria-label="Next month"><i class="fas fa-chevron-right"></i></a>
+            <span class="btn btn-outline-secondary ts-step disabled" th:if="${nextMonth == null}" aria-hidden="true"><i class="fas fa-chevron-right"></i></span>
+            <a class="btn btn-link ts-today" th:if="${month != thisMonth or selectedDay != today}" th:href="@{/employee/my-month(day=${today})}">Today</a>
+          </div>
+          <ul class="ts-legend">
+            <li><i class="ts-dot goal"></i> 8h or more</li>
+            <li><i class="ts-dot some"></i> Under 8h</li>
+            <li><i class="ts-dot leave"></i> Leave</li>
+            <li><span class="wv-pill late">Late</span> entered after the day</li>
+          </ul>
+        </div>
+
+        <div class="wd-kpis five">
+          <a class="wd-kpi" th:href="@{/employee/view-productivity-logs(from=${from}, to=${to})}"><div><span class="wd-kpi-lbl">Days worked</span><b th:text="${s != null} ? ${s.days} : 0">0</b><small th:text="${label}"></small></div><span class="wd-ico navy"><i class="fas fa-calendar-check"></i></span></a>
+          <a class="wd-kpi" th:href="@{/employee/view-productivity-logs(from=${from}, to=${to})}"><div><span class="wd-kpi-lbl">Time recorded</span><b th:text="${s != null} ? ${s.time()} : '0h 00m'">0</b><small>work, leave and downtime</small></div><span class="wd-ico green"><i class="fas fa-clock"></i></span></a>
+          <a class="wd-kpi" th:href="@{/employee/view-productivity-logs(from=${from}, to=${to})}"><div><span class="wd-kpi-lbl">Units</span><b th:text="${s != null} ? ${s.units} : 0">0</b><small>completed</small></div><span class="wd-ico amber"><i class="fas fa-cubes"></i></span></a>
+          <a class="wd-kpi" th:href="@{/employee/view-productivity-logs(from=${from}, to=${to})}"><div><span class="wd-kpi-lbl">Entries</span><b th:text="${s != null} ? ${s.entries} : 0">0</b><small>in My Logs</small></div><span class="wd-ico steel"><i class="fas fa-list-check"></i></span></a>
+          <a class="wd-kpi" th:href="@{/employee/view-productivity-logs(from=${from}, to=${to}, perf='leave')}"><div><span class="wd-kpi-lbl">Leave days</span><b th:text="${s != null} ? ${s.leaveDays} : 0">0</b><small>working days</small></div><span class="wd-ico slate"><i class="fas fa-plane-departure"></i></span></a>
+        </div>
+
+
+        <div class="ts-grid">
+          <section class="wd-card ts-cal" aria-label="Calendar">
+            <div class="ts-head"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+            <div class="ts-week" th:each="w : ${weeks}">
+              <a th:each="d : ${w}" class="ts-day"
+                 th:href="${d.future} ? null : @{/employee/my-month(day=${d.date})}"
+                 th:classappend="${!d.inMonth ? 'out ' : ''} + ${d.weekend ? 'wkend ' : ''} + ${d.future ? 'future ' : ''} + ${d.today ? 'today ' : ''} + ${d.selected ? 'sel ' : ''} + ${d.leave ? 'leave ' : (d.goal() ? 'goal ' : (d.minutes > 0 ? 'some ' : ''))}"
+                 th:attr="aria-label=${#temporals.format(d.date, 'EEEE d MMMM')} + (${d.entries > 0} ? ': ' + ${d.time()} + ', ' + ${d.units} + ' units' : ': nothing recorded') + (${d.late} ? ', has a late entry' : ''),aria-current=${d.selected} ? 'date' : null">
+                <span class="ts-num" th:text="${d.date.dayOfMonth}">1</span>
+                <span class="ts-late" th:if="${d.late}" title="Has a late entry"><i class="fas fa-clock-rotate-left"></i></span>
+                <span class="ts-time" th:if="${d.entries > 0}" th:text="${d.leave and d.units == 0} ? 'Leave' : ${d.time()}">8h 00m</span>
+                <span class="ts-units" th:if="${d.units > 0}" th:text="${d.units} + ' units'">20 units</span>
+              </a>
+            </div>
+          </section>
+
+          <section class="wd-card ts-dayp" aria-live="polite">
+            <th:block th:if="${selectedDay != null}">
+              <div class="ts-dayp-head">
+                <div><h6 th:text="${#temporals.format(selectedDay, 'EEEE d MMMM yyyy')}">Friday 11 December 2026</h6>
+                  <small th:text="${dayEntries.isEmpty()} ? 'Nothing recorded' : ${dayEntries.size()} + (${dayEntries.size() == 1} ? ' entry' : ' entries')"></small></div>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/employee/view-productivity-logs(from=${selectedDay}, to=${selectedDay})}">Open in My Logs</a>
+              </div>
+              <ul class="ts-entries" th:unless="${dayEntries.isEmpty()}">
+                <li th:each="e : ${dayEntries}">
+                  <div class="ts-e-top">
+                    <b th:text="${e.subtask != null} ? ${e.subtask.subtaskName.trim()} : '-'">Subtask</b>
+                    <span class="ts-e-dur" th:text="${e.formattedDuration}">01:44</span>
+                  </div>
+                  <div class="ts-e-sub">
+                    <span th:text="${#temporals.format(e.startTime, 'HH:mm')} + '–' + ${#temporals.format(e.endTime, 'HH:mm')}"></span>
+                    <span th:text="'· ' + ${e.unitsCompleted} + ' units'"></span>
+                    <span class="wv-pill" th:if="${e.entryMode == 'MANUAL'}">Manual</span>
+                    <span class="wv-pill late" th:if="${e.late}" th:attr="title=${e.lateReason}" th:text="'Late · entered ' + ${#temporals.format(e.recordedAt, 'd MMM')}">Late</span>
+                  </div>
+                  <div class="ts-e-why" th:if="${e.late and e.lateReason != null}" th:text="'Reason: ' + ${e.lateReason}"></div>
+                </li>
+              </ul>
+              <div class="ts-none" th:if="${dayEntries.isEmpty()}">
+                <p>No entry for this day.</p>
+                <a th:unless="${selectedDay.isBefore(today.minusDays(31))}" class="btn btn-sm btn-primary" th:href="@{/employee/fill-productivity(manual=${selectedDay})}"><i class="fas fa-plus me-1"></i> Add a late entry for this day</a>
+              </div>
+            </th:block>
+            <div class="ts-none" th:if="${selectedDay == null}"><p>Pick a day in the calendar to see its entries.</p></div>
+          </section>
+        </div>
+
+        <th:block th:with="t=${tableSummary}">
+        <div class="ts-sec-row" th:if="${(t != null and !t.lines.isEmpty()) or dayFilter != null}">
+          <h6 class="ts-sec" th:text="${dayFilter != null} ? 'By subtask on ' + ${#temporals.format(dayFilter, 'EEEE d MMMM')} : 'By subtask in ' + ${label}">By subtask</h6>
+          <a th:if="${dayFilter != null}" class="btn btn-sm btn-outline-secondary" th:href="@{/employee/my-month(month=${month})}"><i class="fas fa-xmark me-1"></i> Show the whole month</a>
+        </div>
+        <div class="ts-none ts-none-tbl" th:if="${dayFilter != null and (t == null or t.lines.isEmpty())}"><p>Nothing recorded on this day.</p></div>
+        <div class="table-wrapper" th:if="${t != null and !t.lines.isEmpty()}">
+          <div class="table-responsive">
+            <table class="table custom-table">
+              <thead><tr><th>Project</th><th>Subtask</th><th class="text-end">Entries</th><th class="text-end">Time</th><th class="text-end">Units</th><th class="text-end">Units / hr</th><th class="text-end">Target / hr</th><th class="text-end">Of target</th><th>Result</th></tr></thead>
+              <tbody>
+                <tr th:each="l : ${t.lines}" th:with="r=${l.result()}">
+                  <td th:text="${l.project}"></td>
+                  <td class="wt-strong" th:text="${l.subtask}"></td>
+                  <td class="text-end" th:text="${l.entries}"></td>
+                  <td class="text-end text-nowrap" th:text="${l.time()}"></td>
+                  <td class="text-end" th:text="${l.measured() or l.units > 0} ? ${l.units} : '-'"></td>
+                  <td class="text-end" th:text="${l.perHour}"></td>
+                  <td class="text-end" th:text="${l.measured()} ? ${l.target} : '-'"></td>
+                  <td class="text-end fw-semibold" th:text="${l.ofTarget}"></td>
+                  <td><span th:if="${r[0] != '-'}" class="wv-pill" th:classappend="${r[1]}" th:attr="title=${r[2]}" th:text="${r[0]}"></span><span th:if="${r[0] == '-'}" class="text-muted">-</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        </th:block>
+
+        </th:block>
+
+        <style>
+          .wave-main .custom-table th.text-end, .wave-main .custom-table td.text-end { text-align:right !important; }
+          .wave-main .wd-kpis { margin-bottom:1rem; }
+          .ts-sec-row { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; }
+          .ts-sec-row .ts-sec { margin-bottom:0; }
+          .ts-none-tbl { background:#fff; border:1px solid #e6eaf1; border-radius:12px; padding:1rem; margin-top:.6rem; }
+          .ts-none-tbl p { margin:0; color:#667085; }
+          .mm-empty { text-align:center; padding:2.5rem 1rem; } .mm-empty > i { font-size:2rem; color:#98a2b3; margin-bottom:.6rem; }
+          .mm-empty h6 { border:0 !important; padding:0 !important; font-size:1.05rem; } .mm-empty p { color:#667085; }
+        </style>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script>document.querySelectorAll('select.ts').forEach((el) => { if (window.TomSelect) new TomSelect(el, { maxOptions: 50, dropdownParent: 'body' }); });</script>
+  <script th:src="@{/js/wave-timesheet.js}"></script>
+</body>
+</html>

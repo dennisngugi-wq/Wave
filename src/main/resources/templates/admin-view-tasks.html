@@ -5,190 +5,25 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WAVE | Task Listing</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
-  <style>
-    /* Same styles as you provided */
-    body {
-      background-color: #abc9da;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      margin: 0;
-      overflow-x: hidden;
-    }
-
-    .header,
-    .footer {
-      background-color: #698ea3;
-      padding: 1rem;
-    }
-
-    .header h3 {
-      color: #ffffff;
-      margin: 0;
-    }
-
-    .header h6 a {
-      color: #304675;
-      text-decoration: none;
-    }
-
-    .header h6 span {
-      color: #ffffff;
-    }
-
-    .footer {
-      text-align: center;
-      color: #f7fafc;
-      font-size: 0.9rem;
-    }
-
-    .table-wrapper {
-      background: #ffffff;
-      border-radius: 1rem;
-      padding: 2rem;
-      margin: 2rem auto;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-    }
-
-    .custom-table {
-      border: 1px solid #ccc;
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    .custom-table th {
-      background-color: #698ea3;
-      color: #ffffff;
-      text-transform: uppercase;
-      font-size: 0.9rem;
-      text-align: center;
-    }
-
-    .custom-table td {
-      text-align: center;
-      vertical-align: middle;
-      font-size: 0.9rem;
-      background-color: #ffffff;
-    }
-
-    .custom-table tbody tr:nth-child(odd) td {
-      background-color: #f0f7fa;
-    }
-
-    .custom-table th,
-    .custom-table td {
-      border: 1px solid #dee2e6;
-      padding: 0.75rem;
-    }
-
-    .custom-table tbody tr:hover td {
-      background-color: #e4eff5;
-    }
-
-    .pagination {
-      justify-content: center;
-    }
-
-    .page-link {
-      color: #304675;
-    }
-
-    .page-item.active .page-link {
-      background-color: #304675;
-      border-color: #304675;
-      color: #fff;
-    }
-
-    .btn-subtask {
-      background-color: #304675;
-      color: white;
-      font-size: 0.8rem;
-      padding: 0.3rem 0.7rem;
-      border-radius: 0.5rem;
-    }
-
-    .btn-subtask:hover {
-      background-color: #698ea3;
-      color: white;
-    }
-
-
-    .edit-icon {
-      color: #304675;
-      cursor: pointer;
-      font-size: 1.2rem;
-    }
-
-    .edit-icon:hover {
-      color: #698ea3;
-    }
-
-    img.logo {
-      max-height: 60px;
-    }
-
-    /* Breadcrumb pill styling */
-    .breadcrumb-pill {
-      display: inline-block;
-      background-color: #304675;
-      color: #fff;
-      padding: 0.5rem 1rem;
-      border-radius: 0.25rem;
-      font-size: 1.1rem;
-      position: relative;
-      /* optional: add a subtle shadow to lift it off the page */
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-    }
-
-    /* Arrow pointer on the right */
-    .breadcrumb-pill::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      right: -0.75rem;
-      transform: translateY(-50%);
-      border-top: 0.75rem solid transparent;
-      border-bottom: 0.75rem solid transparent;
-      border-left: 0.75rem solid #304675;
-    }
-
-    .disabled-link {
-      pointer-events: none;
-      cursor: not-allowed;
-      opacity: 0.5;
-      text-decoration: none;
-    }
-  </style>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+    <style>
+        .btn-subtask { background-color: #304675; color: white; font-size: 0.8rem; padding: 0.3rem 0.7rem; border-radius: 0.5rem; }
+        .btn-subtask:hover { background-color: #698ea3; color: white; }
+        .disabled-link { pointer-events: none; cursor: not-allowed; opacity: 0.5; text-decoration: none; }
+    </style>
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
 </head>
 
 <body>
   <div class="container" style="padding: 0;">
     <!-- Header -->
-    <div class="row header align-items-center">
-      <div class="col-md-4 d-flex align-items-center">
-        <img src="../../images/logo.png" alt="WAVE Logo" class="logo">
-      </div>
-
-      <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
-        <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
-        <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
-          <!-- Home Icon -->
-          <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
-            <i class="fas fa-home"></i>
-          </a>
-
-          <!-- Welcome & Links -->
-          <span th:text="'Welcome ' + ${currentUser}">Welcome Admin</span> &nbsp;|&nbsp;
-          <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
-          &nbsp;|&nbsp;
-
-          <!-- Logout Button -->
-          <form th:action="@{/logout}" method="post" style="display:inline;">
-            <button type="submit" class="btn p-0 m-0 text-white logout" style="text-decoration: none;">Logout</button>
-          </form>
-        </h6>
-      </div>
-    </div>
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
 
     <!-- Main Body -->
     <div class="table-wrapper">
@@ -205,83 +40,36 @@
           </a>
 
           <!-- Add Client -->
-          <a href="/admin/add-task" class="btn btn-custom text-white" style="background-color: #304675;">
-            <i class="fas fa-plus me-1"></i> Task
+          <a href="/admin/view-all-projects" class="btn wt-ghost"><i class="fas fa-arrow-left me-1"></i> Projects</a>
+          <a th:href="@{/admin/add-task(projectId=${project.id})}" class="btn btn-custom text-white" style="background-color: #304675;">
+            <i class="fas fa-plus me-1"></i> Create task
           </a>
 
         </div>
       </div>
+      <nav th:replace="~{fragments/approval-slicer :: slicer}"></nav>
       <div class="table-responsive">
         <table class="table custom-table">
           <thead>
-            <tr>
-              <th>Task Name</th>
-              <th>Project Names</th>
-              <th>Offices</th>
-              <th>Project Managers</th>
-              <th>Subtasks</th>
-              <th>Delete</th>
-              <th>Edit Task</th>
-            </tr>
-          </thead>
+<tr><th>Task name</th><th>Subtasks <small>(click to edit, people icon to assign)</small></th><th>Project managers</th><th>Actions</th></tr>
+</thead>
           <tbody>
-            <tr th:each="task : ${tasks}">
-              <td th:text="${task.taskName}">Task Name</td>
-
-              <td>
-                <span th:if="${task.getProjectNames()?.size() > 0}"
-                  th:text="${task.getProjectNames().get(0) + (task.getProjectNames().size() > 1 ? ' ...' : '')}"
-                  th:title="${task.getProjectNames()?.size() > 1 
-              ? #strings.listJoin(task.getProjectNames().subList(1, task.getProjectNames().size()), ', ')
-              : null}">
-                </span>
-                <span th:if="${task.getProjectNames() == null || task.getProjectNames().size() == 0}">
-                  N/A
-                </span>
-              </td>
-
-
-              <td>
-                <span th:if="${task.getOfficeNames()?.size() > 0}"
-                  th:text="${task.getOfficeNames().get(0) + (task.getOfficeNames().size() > 1 ? ' ...' : '')}" th:title="${task.getOfficeNames()?.size() > 1 
-              ? #strings.listJoin(task.getOfficeNames().subList(1, task.getOfficeNames().size()), ', ')
-              : null}">
-                </span>
-                <span th:if="${task.getOfficeNames() == null || task.getOfficeNames().size() == 0}">
-                  N/A
-                </span>
-              </td>
-
-              <td>
-                <a th:href="${task.taskName == 'Project Down Time'} ? '#' : '/admin/view-project-managers/' + ${task.id}"
-                  class="btn btn-subtask"
-                  th:classappend="${task.taskName == 'Project Down Time'} ? ' disabled-link' : ''"
-                  th:onclick="${task.taskName == 'Project Down Time'} ? 'return false;' : null">
-                  View Project Managers
-                </a>
-              </td>
-
-              <td>
-                <a th:href="@{'/admin/view-subtasks/' + ${task.id}}" class="btn btn-subtask">
-                  View Subtasks
-                </a>
-              </td>
-
-              <td>
-                <button class="btn btn-danger btn-delete" title="Delete Task" th:attr="data-task-id=${task.id}"
-                  th:disabled="${task.taskName == 'Project Down Time'}">
-                  <i class="fas fa-trash-alt"></i>
-                </button>
-              </td>
-              <td th:if="${task.taskName != 'Project Down Time'}">
-                <i class="fas fa-edit edit-icon"
-                  th:onclick="'window.location.href=\'/admin/edit-task/' + ${task.id} + '\''"></i>
-              </td>
-              <td th:if="${task.taskName == 'Project Down Time'}">
-                <i class="fas fa-edit edit-icon text-muted" style="cursor: not-allowed;"></i>
-              </td>
-            </tr>
-          </tbody>
+<tr th:each="task : ${tasks}">
+  <td class="wt-strong" th:text="${task.taskName}">Task</td>
+  <td><div class="wt-chips">
+    <span class="wt-chip" th:each="sub : ${task.subtasks}">
+      <a th:href="@{'/admin/edit-subtask/' + ${sub.id}}" th:title="'Edit ' + ${sub.subtaskName}"><span th:text="${sub.subtaskName}">Subtask</span><small th:if="${sub.targetProductivity > 0}" th:text="' · ' + ${sub.targetProductivity} + '/h'"></small></a>
+      <a class="wt-chip-ppl" th:href="@{'/admin/assign-employees/' + ${sub.id}}" th:title="'Assign employees to ' + ${sub.subtaskName}" th:aria-label="'Assign employees to ' + ${sub.subtaskName}"><i class="fas fa-user-plus"></i> <span th:text="${#lists.size(sub.employees)}">0</span></a>
+    </span>
+    <a class="wt-chip wt-chip-add" th:href="@{/admin/add-subtask(taskId=${task.id})}">+ Subtask</a>
+  </div></td>
+  <td><div class="wt-names"><span th:each="m : ${task.managers}" th:if="${!m.archived and m.username != 'DddDefaultProjectManager'}" th:text="${m.fullName}" th:title="${m.email}">Manager</span></div></td>
+  <td class="wt-acts"><div class="row-links" th:if="${task.taskName != 'Project Down Time'}">
+    <a class="wt-sq wt-edit" th:href="@{'/admin/edit-task/' + ${task.id}}" title="Edit task" aria-label="Edit task"><i class="fas fa-pen"></i></a>
+    <button type="button" class="wt-sq wt-del btn-delete" title="Delete task" aria-label="Delete task" th:attr="data-task-id=${task.id}"><i class="fas fa-trash"></i></button>
+  </div></td>
+</tr>
+</tbody>
         </table>
       </div>
 
@@ -313,6 +101,10 @@
 
 
       <!-- Footer -->
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
       <div class="row footer">
         <div class="col-12">
           Work Analytics Value Evaluation Tool<br />
@@ -325,7 +117,7 @@
     <!-- Custom Delete Confirmation Modal -->
     <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content" style="border-radius: 1rem; background-color: #f0f7fa;">
+        <div class="modal-content" style="border-radius: 1rem; background-color: #ffffff; border: 1px solid #e3e3e3;">
           <div class="modal-header" style="background-color: #698ea3; border-bottom: none;">
             <h5 class="modal-title text-white" id="deleteModalLabel">Confirm Deletion</h5>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -343,8 +135,8 @@
     </div>
 
     <!-- Load Popper + Bootstrap JS first -->
-    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.min.js"></script>
+    <script src="/vendor/popper/popper.min.js"></script>
+    <script src="/vendor/bootstrap/bootstrap.min.js"></script>
 
     <script>
       document.addEventListener('DOMContentLoaded', () => {
@@ -369,6 +161,8 @@
         });
       });
     </script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
 </body>
 
 </html>

@@ -1,5 +1,6 @@
 package ddd.wave.controller;
 
+import ddd.wave.config.FormErrors;
 import java.security.Principal;
 import java.util.Optional;
 
@@ -26,13 +27,18 @@ public class HomeController {
 	UserRepository userRepository;
 
 	@GetMapping("/")
-	public String home() {
+	public String home(Authentication authentication) {
 
+		// Already signed in (this browser session or "remember me"): skip the login page.
+		if (authentication != null && authentication.isAuthenticated()
+				&& !(authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken)) {
+			return "redirect:/dashboard";
+		}
 		return "index";
 	}
 
 	@GetMapping("/dashboard")
-	public String dashboard(Authentication authentication, Model model) {
+	public String dashboard(Authentication authentication, Model model, jakarta.servlet.http.HttpSession session) {
 
 		if (authentication == null)
 			return "redirect:/";
@@ -55,25 +61,21 @@ public class HomeController {
 		boolean isSolutions = authentication.getAuthorities().stream()
 				.anyMatch(auth -> auth.getAuthority().equals("ROLE_SOLUTIONS"));
 
-		if (isEmployee)
-			return "redirect:/employee/fill-productivity";
-
-		else if (isSupervisor)
-
-			return "redirect:/supervisor/panel";
-
+		// Same order as the menu (GlobalModelAttributes.currentRoleKey): someone with several roles lands on the
+		// home page of the highest one, so the page and the menu always agree.
+		if (isSuperAdmin)
+			return "redirect:/superadmin/panel";
 		else if (isAdmin)
 			return "redirect:/admin/panel";
-
+		else if (isSupervisor)
+			// The supervisor's home: their team's figures (who is working today, output against target, trends).
+			return "redirect:/supervisor/panel";
 		else if (isManager)
 			return "redirect:/project-manager/panel";
-
-		else if (isSuperAdmin)
-			return "redirect:/superadmin/panel";
-
 		else if (isSolutions)
 			return "redirect:/solutions-manager/panel";
-
+		else if (isEmployee)
+			return "redirect:/employee/panel";
 		else
 			return "/";
 
@@ -85,6 +87,22 @@ public class HomeController {
 		return "change-password";
 	}
 
+	/** Shown after the first sign-in (or a reset): choose a new password, or keep this one. */
+	@GetMapping("/first-login")
+	public String firstLogin(Principal principal) {
+		boolean ask = userRepository.findByUsername(principal.getName()).map(User::isMustChangePassword).orElse(false);
+		return ask ? "first-login" : "redirect:/dashboard";
+	}
+
+	@PostMapping("/first-login/keep")
+	public String keepPassword(Principal principal) {
+		userRepository.findByUsername(principal.getName()).ifPresent(u -> {
+			u.setMustChangePassword(false);
+			userRepository.save(u);
+		});
+		return "redirect:/dashboard";
+	}
+
 	@PostMapping("/changePassword")
 	public String changePassword(@RequestParam String currentPassword, @RequestParam String newPassword,
 			@RequestParam String confirmPassword, Principal principal, RedirectAttributes redirectAttributes,
@@ -93,24 +111,26 @@ public class HomeController {
 		Optional<User> userOp = userRepository.findByUsername(principal.getName());
 
 		if (userOp.isEmpty()) {
-			model.addAttribute("message", "An error occured the request cannot be completed.");
-			return "error";
+			return FormErrors.back("An error occured the request cannot be completed.");
 		}
 
 		User user = userOp.get();
 
 		if (!bcryptPassEncoder.matches(currentPassword, user.getPassword())) {
 
-			model.addAttribute("message", "Current password you entered is incorrect,try again.");
-			return "error";
+			return FormErrors.back("Current password you entered is incorrect,try again.");
+		}
+
+		if (newPassword.length() < 4) {
+			return FormErrors.back("newPassword", "The new password must be at least 4 characters.");
 		}
 
 		if (!newPassword.equals(confirmPassword)) {
-			model.addAttribute("message", "New password and confirmation do not match.");
-			return "error";
+			return FormErrors.back("New password and confirmation do not match.");
 		}
 
 		user.setPassword(bcryptPassEncoder.encode(newPassword));
+		user.setMustChangePassword(false);
 		userRepository.save(user); // persist changes
 
 		model.addAttribute("message", "Password changed successfully.");

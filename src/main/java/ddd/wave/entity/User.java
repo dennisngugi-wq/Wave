@@ -40,6 +40,48 @@ public abstract class User {
 
 	private boolean isActive = true; 
 
+	/** No longer with us: kept for history, cannot sign in. */
+	@Column(nullable = false, columnDefinition = "bit not null default 0")
+	private boolean archived;
+
+	/** Set for new accounts and after a reset: the person is asked to choose a password when they sign in. */
+	@Column(nullable = false, columnDefinition = "bit not null default 0")
+	private boolean mustChangePassword;
+
+	/** The office (location) the person works in: NBO, PNH, VTE... For admins and supervisors, empty = every office. */
+	@jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+	@jakarta.persistence.Column(name = "office")
+	private ddd.wave.util.Office office;
+
+	public ddd.wave.util.Office getOffice() {
+		return office;
+	}
+
+	public void setOffice(ddd.wave.util.Office office) {
+		this.office = office;
+	}
+
+	@jakarta.persistence.PrePersist
+	void askNewPeopleToChoosePassword() {
+		if (!(this instanceof SuperAdmin)) mustChangePassword = true;
+	}
+
+	public boolean isArchived() {
+		return archived;
+	}
+
+	public void setArchived(boolean archived) {
+		this.archived = archived;
+	}
+
+	public boolean isMustChangePassword() {
+		return mustChangePassword;
+	}
+
+	public void setMustChangePassword(boolean mustChangePassword) {
+		this.mustChangePassword = mustChangePassword;
+	}
+
 	@ManyToMany(fetch = FetchType.EAGER)
 	@JoinTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "role_id"))
 	private Set<Role> roles = new HashSet<>();

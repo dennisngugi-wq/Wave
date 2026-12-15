@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Approvals</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="stylesheet" th:href="@{/css/wave-dash.css}">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page" style="max-width:1400px">
+          <div class="rpt-head" th:with="adm=${currentRoleKey == 'admin' or currentRoleKey == 'superadmin'}"><div><h2 th:text="${adm} ? 'Approvals' : 'My requests'">Approvals</h2>
+            <p th:text="${adm} ? 'New projects, tasks and subtasks wait here until the location admin of their office approves them. Employees cannot use them before that.' : 'Projects, tasks and subtasks you created. Each one stays hidden from employees until an admin approves it.'"></p></div>
+            <div class="d-flex gap-2 flex-wrap" th:unless="${adm}">
+              <a class="btn btn-primary btn-sm" href="/admin/add-project"><i class="fas fa-plus me-1"></i> New project</a>
+              <a class="btn btn-outline-primary btn-sm" href="/admin/add-task"><i class="fas fa-plus me-1"></i> New task</a>
+              <a class="btn btn-outline-primary btn-sm" href="/admin/add-subtask"><i class="fas fa-plus me-1"></i> New subtask</a>
+            </div></div>
+          <div class="alert alert-info" role="status" th:if="${approvalNotice}" th:text="${approvalNotice}"></div>
+          <div class="alert alert-danger" role="alert" th:if="${approvalError}" th:text="${approvalError}"></div>
+
+          <div class="wd-kpis five" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
+            <a class="wd-kpi" th:if="${currentRoleKey == 'admin' or currentRoleKey == 'superadmin'}" th:classappend="${show == 'MINE'} ? 'on'" th:href="@{/approvals(show='mine')}">
+              <div><span class="wd-kpi-lbl">Waiting for you</span><b th:text="${pending.size()}">0</b><small>you can approve these</small></div>
+              <span class="wd-ico amber"><i class="fas fa-inbox"></i></span></a>
+            <a class="wd-kpi" th:classappend="${show == 'PENDING'} ? 'on'" th:href="@{/approvals(show='pending')}">
+              <div><span class="wd-kpi-lbl">Pending approval</span><b th:text="${all.?[status == 'PENDING'].size()}">0</b><small>not decided yet</small></div>
+              <span class="wd-ico steel"><i class="fas fa-hourglass-half"></i></span></a>
+            <a class="wd-kpi" th:classappend="${show == 'APPROVED'} ? 'on'" th:href="@{/approvals(show='approved')}">
+              <div><span class="wd-kpi-lbl">Approved</span><b th:text="${all.?[status == 'APPROVED'].size()}">0</b><small>now in use</small></div>
+              <span class="wd-ico green"><i class="fas fa-circle-check"></i></span></a>
+            <a class="wd-kpi" th:classappend="${show == 'DECLINED'} ? 'on'" th:href="@{/approvals(show='declined')}">
+              <div><span class="wd-kpi-lbl">Declined</span><b th:text="${all.?[status == 'DECLINED'].size()}">0</b><small>with the reason given</small></div>
+              <span class="wd-ico red"><i class="fas fa-circle-xmark"></i></span></a>
+            <a class="wd-kpi" th:classappend="${show == 'WITHDRAWN'} ? 'on'" th:href="@{/approvals(show='withdrawn')}">
+              <div><span class="wd-kpi-lbl">Withdrawn</span><b th:text="${all.?[status == 'WITHDRAWN'].size()}">0</b><small>deleted after 30 days</small></div>
+              <span class="wd-ico steel"><i class="fas fa-box-archive"></i></span></a>
+            <a class="wd-kpi" th:classappend="${show == 'ALL'} ? 'on'" th:href="@{/approvals(show='all')}">
+              <div><span class="wd-kpi-lbl">Everything</span><b th:text="${all.size()}">0</b><small>every request you can see</small></div>
+              <span class="wd-ico navy"><i class="fas fa-list"></i></span></a>
+          </div>
+
+          <div class="table-wrapper">
+            <table class="table custom-table ap-table">
+              <thead><tr><th>Request</th><th>Type</th><th>Office</th><th>Requested by</th><th>Status</th><th data-keep>Actions</th></tr></thead>
+              <tbody>
+                <tr th:each="r : ${rows}" th:with="mine=${decidable.contains(r.id)}, own=${r.requestedBy == meName}"
+                    th:id="'req' + ${r.id}" th:classappend="${focus != null and focus == r.id} ? 'ap-focus' : ''">
+                  <td>
+                    <div class="ap-req">
+                      <span class="ap-ico" th:classappend="${#strings.toLowerCase(r.kind)}"><i class="fas"
+                        th:classappend="${r.kind == 'PROJECT'} ? 'fa-diagram-project' : (${r.kind == 'TASK'} ? 'fa-list-check' : (${r.kind == 'CLIENT'} ? 'fa-building' : 'fa-square-plus'))"></i></span>
+                      <div><b th:text="${r.itemName}">Name</b><small th:text="${#strings.isEmpty(r.context)} ? '' : ${r.context}"></small></div>
+                    </div>
+                  </td>
+                  <td th:text="${r.kindLabel}"></td>
+                  <td th:text="${r.office} ?: '-'"></td>
+                  <td><div class="ap-who"><b th:text="${r.requestedByName}"></b><small th:text="${#temporals.format(r.requestedAt, 'd MMM yyyy, HH:mm')}"></small></div></td>
+                  <td>
+                    <span class="ap-status" th:classappend="${#strings.toLowerCase(r.status)}"
+                          th:text="${r.status == 'PENDING'} ? 'Pending approval' : (${r.status == 'APPROVED'} ? 'Approved' : (${r.status == 'WITHDRAWN'} ? 'Withdrawn' : 'Declined'))"></span>
+                    <small class="ap-meta" th:if="${r.decidedByName != null and r.status != 'PENDING'}"
+                           th:text="'by ' + ${r.decidedByName} + (${r.decidedAt != null} ? ' · ' + ${#temporals.format(r.decidedAt, 'd MMM yyyy')} : '')"></small>
+                    <small class="ap-meta" th:if="${r.status == 'PENDING'}" th:text="${mine} ? 'Waiting for you' : 'With the office admin'"></small>
+                    <small class="ap-meta" th:if="${r.status == 'WITHDRAWN' and r.deletesAt != null}" th:text="'Deleted on ' + ${#temporals.format(r.deletesAt, 'd MMM yyyy')}"></small>
+                    <div class="ap-reason" th:if="${r.reason != null}"><span>Reason</span><p th:text="${r.reason}"></p></div>
+                  </td>
+                  <td>
+                    <div class="ap-acts">
+                      <th:block th:if="${mine}">
+                        <form th:action="@{'/approvals/' + ${r.id} + '/approve'}" method="post" class="m-0">
+                          <button type="submit" class="btn btn-sm btn-success"><i class="fas fa-check me-1"></i><span>Approve</span></button></form>
+                        <button type="button" class="btn btn-sm btn-outline-danger ap-decline" data-bs-toggle="modal" data-bs-target="#apDecline"
+                                th:attr="data-url=@{'/approvals/' + ${r.id} + '/decline'},data-name=${r.kindLabel} + ' ' + ${r.itemName}"><i class="fas fa-xmark me-1"></i><span>Decline</span></button>
+                      </th:block>
+                      <a th:if="${own and r.status == 'PENDING' and r.kind != 'CLIENT'}" class="btn btn-sm btn-outline-primary"
+                         th:href="${r.kind == 'PROJECT'} ? '/admin/edit-project/' + ${r.itemId} : (${r.kind == 'TASK'} ? '/admin/edit-task/' + ${r.itemId} : '/admin/edit-subtask/' + ${r.itemId})"><i class="fas fa-pen me-1"></i><span>Edit</span></a>
+                      <a th:if="${own and r.kind == 'TASK' and (r.status == 'PENDING' or r.status == 'APPROVED')}" class="btn btn-sm btn-outline-primary"
+                         th:href="@{/admin/add-subtask(taskId=${r.itemId})}"><i class="fas fa-plus me-1"></i><span>Add subtasks</span></a>
+                      <button type="button" class="btn btn-sm btn-outline-secondary" th:if="${own and r.status == 'PENDING'}"
+                              data-wc-post th:attr="data-wc-url=@{'/approvals/mine/' + ${r.id} + '/withdraw'},data-wc-title='Withdraw ' + ${r.kindLabel.toLowerCase()} + ' ' + ${r.itemName} + '?',
+                              data-wc-text='It moves to Withdrawn and stays hidden from employees. It is deleted after 30 days unless an admin restores it.',data-wc-yes='Withdraw'"><i class="fas fa-box-archive me-1"></i><span>Withdraw</span></button>
+                      <th:block th:if="${restorable.contains(r.id)}">
+                        <button type="button" class="btn btn-sm btn-outline-primary"
+                                data-wc-post th:attr="data-wc-url=@{'/approvals/' + ${r.id} + '/restore'},data-wc-title='Restore ' + ${r.kindLabel.toLowerCase()} + ' ' + ${r.itemName} + '?',
+                                data-wc-text='It goes back to waiting for approval, so it can be approved.',data-wc-yes='Restore'"><i class="fas fa-rotate-left me-1"></i><span>Restore</span></button>
+                        <button type="button" class="btn btn-sm btn-outline-danger"
+                                data-wc-post th:attr="data-wc-url=@{'/approvals/' + ${r.id} + '/delete'},data-wc-title='Delete ' + ${r.kindLabel.toLowerCase()} + ' ' + ${r.itemName} + ' permanently?',
+                                data-wc-text='The request and the ' + ${r.kindLabel.toLowerCase()} + ' are removed for good. This cannot be undone.',data-wc-yes='Delete permanently'"><i class="fas fa-trash me-1"></i><span>Delete</span></button>
+                      </th:block>
+                      <span class="ap-none" th:if="${!mine and !own and !restorable.contains(r.id)}">—</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Decline with a reason -->
+        <div class="modal fade" id="apDecline" tabindex="-1" aria-labelledby="apDeclineTitle" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <form method="post" id="apDeclineForm" action="#">
+              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+              <div class="modal-header"><h5 class="modal-title" id="apDeclineTitle">Decline <span id="apDeclineName"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+              <div class="modal-body">
+                <label for="apReason" class="form-label fw-semibold">Reason</label>
+                <textarea id="apReason" name="reason" class="form-control" rows="4" maxlength="900" required
+                          placeholder="e.g. This project already exists as 103605. Please add your task there."></textarea>
+                <div class="form-text">The person who asked sees this reason in their WAVE Messages and by email.</div>
+              </div>
+              <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-danger"><i class="fas fa-xmark me-1"></i>Decline</button></div>
+            </form>
+          </div></div>
+        </div>
+        <style>
+          .ap-table td { vertical-align: top; }
+          .ap-req { display:flex; gap:.7rem; align-items:flex-start; min-width:260px; }
+          .ap-req b { display:block; color:#101828; font-weight:600; }
+          .ap-req small, .ap-who small { display:block; color:#667085; font-size:.8rem; line-height:1.4; margin-top:.1rem; }
+          .ap-ico { flex:none; width:32px; height:32px; border-radius:8px; display:grid; place-items:center; font-size:.85rem; background:#eef2fa; color:#304675; }
+          .ap-ico.task { background:#e6f6fa; color:#0e7490; } .ap-ico.subtask { background:#f0eefc; color:#5b45b0; } .ap-ico.client { background:#fff4e5; color:#b45309; }
+          .ap-who b { font-weight:600; color:#1d2939; }
+          .ap-status { display:inline-block; border-radius:4px; padding:.2rem .5rem; font-size:.75rem; font-weight:700; color:#fff; background:#667085; white-space:nowrap; }
+          .ap-status.pending { background:#f39c12; } .ap-status.approved { background:#12804a; } .ap-status.declined { background:#dd4b39; } .ap-status.withdrawn { background:#667085; }
+          .ap-meta { display:block; color:#667085; font-size:.78rem; margin-top:.3rem; }
+          .ap-reason { margin-top:.5rem; border-left:3px solid #dd4b39; background:#fdf3f2; border-radius:0 6px 6px 0; padding:.4rem .6rem; max-width:340px; }
+          .ap-reason span { display:block; font-size:.68rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:#b42318; }
+          .ap-reason p { margin:.1rem 0 0; font-size:.85rem; color:#1d2939; white-space:pre-line; }
+          .ap-acts { display:flex; flex-wrap:wrap; gap:.35rem; min-width:170px; }
+          .ap-none { color:#98a2b3; }
+        </style>
+        <script>
+          document.addEventListener('click', function (e) {
+            var b = e.target.closest('.ap-decline'); if (!b) return;
+            document.getElementById('apDeclineForm').action = b.dataset.url;
+            document.getElementById('apDeclineName').textContent = b.dataset.name;
+            document.getElementById('apReason').value = '';
+          });
+        </script>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script>document.querySelectorAll('select.ts').forEach((el) => { if (window.TomSelect) new TomSelect(el, { maxOptions: 50, dropdownParent: 'body' }); });</script>
+  <style>
+    tr.ap-focus > td { background: #fff8e1 !important; }
+    tr.ap-focus > td:first-child { box-shadow: inset 4px 0 0 #f79009; }
+    tr.ap-focus.flash > td { animation: apFlash 1.6s ease-in-out 2; }
+    @keyframes apFlash { 50% { background: #ffe8a3 !important; } }
+  </style>
+  <script>
+    // Opened from a message or an email: bring the request into view and point at it.
+    window.addEventListener('load', function () {
+      var row = document.querySelector('tr.ap-focus'); if (!row) return;
+      setTimeout(function () {
+        row.style.display = '';
+        row.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        row.classList.add('flash');
+        var b = row.querySelector('button, a.btn'); if (b) b.focus({ preventScroll: true });
+      }, 300);
+    });
+  </script>
+</body>
+</html>

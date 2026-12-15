@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | My Subtasks</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page">
+          <div class="rpt-head">
+            <div>
+              <h2>My subtasks</h2>
+              <p th:if="${officeSupervisor}" th:text="'Every active project in ' + ${office} + ', plus anything you supervise yourself. Open People to add or remove members.'"></p>
+              <p th:unless="${officeSupervisor}">The subtasks you supervise. Pick one to see its people and performance.</p>
+            </div>
+            <div class="btn-group" role="group" aria-label="Period">
+              <a class="btn btn-sm" th:each="o : ${ {'today','week','month','all'} }" th:href="@{/supervisor/my-subtasks(range=${o})}"
+                 th:classappend="${range == o} ? 'btn-primary' : 'btn-outline-secondary'"
+                 th:text="${o == 'today'} ? 'Today' : (${o == 'week'} ? 'This week' : (${o == 'month'} ? 'This month' : 'All time'))">Today</a>
+            </div>
+          </div>
+          <div class="alert alert-info" role="status" th:if="${memberNotice}" th:text="${memberNotice}"></div>
+          <div class="alert alert-danger" role="alert" th:if="${memberError}" th:text="${memberError}"></div>
+          <section class="rpt-card">
+            <div class="rpt-body">
+              <p class="mb-0 text-muted" th:if="${rows.isEmpty()}">No subtasks yet. An admin or your office supervisor assigns them.</p>
+              <div class="table-responsive" th:unless="${rows.isEmpty()}">
+                <table class="table align-middle mb-0">
+                  <thead><tr><th>Project</th><th>Subtask</th><th>Unit</th><th>Target / hr</th><th>People</th>
+                    <th th:if="${officeSupervisor}">Supervisors</th><th>Entries</th><th>Time worked</th><th>Units</th><th>Units / hr</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    <tr th:each="r : ${rows}">
+                      <td th:text="${r.project}"></td>
+                      <td><strong th:text="${r.subtask}"></strong><div class="small text-muted" th:text="${r.task}"></div></td>
+                      <td th:text="${r.unit}"></td>
+                      <td th:text="${r.target}"></td>
+                      <td th:text="${r.people}"></td>
+                      <td th:if="${officeSupervisor}" th:text="${r.supervisors.isEmpty()} ? '-' : ${r.supervisors}"></td>
+                      <td th:text="${r.entries}"></td>
+                      <td th:text="${r.worked}"></td>
+                      <td th:text="${r.units}"></td>
+                      <td th:text="${r.perHour}"></td>
+                      <td>
+                        <button type="button" class="wt-status" th:classappend="${r.open} ? 'ok' : 'off'" data-wc-post="true"
+                                th:attr="data-wc-url=@{'/supervisor/subtask/' + ${r.subtaskId} + '/status'},
+                                         data-wc-title=${r.open} ? 'Close ' + ${r.subtask} + '?' : 'Open ' + ${r.subtask} + ' again?',
+                                         data-wc-text=${r.open} ? 'People will no longer see it when they enter work. Their past entries are kept.' : 'People on it can enter work on it again.',
+                                         data-wc-yes=${r.open} ? 'Close subtask' : 'Open subtask',
+                                         data-wc-what=${r.project} + ' · ' + ${r.task}"
+                                th:title="${r.open} ? 'Open: people can enter work. Click to close.' : 'Closed: no new entries. Click to open.'">
+                          <span th:text="${r.open} ? 'Open' : 'Closed'">Open</span></button>
+                      </td>
+                      <td class="wt-acts">
+                        <div class="row-actions">
+                          <a class="wt-ico wt-view" th:href="@{'/supervisor/view-employees/' + ${r.subtaskId}}" title="People: add, remove, see their work" aria-label="People"><i class="fas fa-users"></i></a>
+                          <a class="wt-ico wt-edit" th:href="@{'/supervisor/view-subtask-dashboard/' + ${r.subtaskId}}" title="Analysis" aria-label="Analysis"><i class="fas fa-chart-line"></i></a>
+                          <a class="wt-ico wt-more" th:href="@{'/supervisor/pull-subtaskreport/' + ${r.subtaskId}}" title="Summary report" aria-label="Summary report"><i class="fas fa-file-lines"></i></a>
+                          <a class="wt-ico wt-more" th:href="@{'/supervisor/pull-full-subtaskreport/' + ${r.subtaskId}}" title="Full report" aria-label="Full report"><i class="fas fa-table-list"></i></a>
+                        </div>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script>document.querySelectorAll('select.ts').forEach((el) => { if (window.TomSelect) new TomSelect(el, { maxOptions: 50, dropdownParent: 'body' }); });</script>
+</body>
+</html>

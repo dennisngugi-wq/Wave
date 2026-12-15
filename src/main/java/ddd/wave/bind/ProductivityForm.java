@@ -11,11 +11,64 @@ public class ProductivityForm {
 
 	@DateTimeFormat(pattern = "yyyy-MM-dd")
 	private LocalDate date = LocalDate.now(); // Default to current date
+	@DateTimeFormat(pattern = "HH:mm") // what <input type="time"> needs
 	private LocalTime startTime;
+	@DateTimeFormat(pattern = "HH:mm") // what <input type="time"> needs
 	private LocalTime endTime;
 	private String breakTime;
+	private String breaks; // "12:00-12:30,15:00-15:10"
+	private String entryMode = "AUTO";
+	private Integer leaveDays; // only for leave: number of working days away
+	private String leaveType; // only for leave: one of CompanyActivity.LEAVE_TYPES
+
+	public String getLeaveType() {
+		return leaveType;
+	}
+
+	public void setLeaveType(String leaveType) {
+		this.leaveType = leaveType;
+	}
+
+	public Integer getLeaveDays() {
+		return leaveDays;
+	}
+
+	public void setLeaveDays(Integer leaveDays) {
+		this.leaveDays = leaveDays;
+	}
+
+	public String getBreaks() {
+		return breaks;
+	}
+
+	public void setBreaks(String breaks) {
+		this.breaks = breaks;
+	}
+
+	public String getEntryMode() {
+		return entryMode;
+	}
+
+	public void setEntryMode(String entryMode) {
+		this.entryMode = entryMode;
+	}
+	private boolean nightShift; // "Shift ends the next day": the date given is the end date
+	private boolean continuesPrev; // after-midnight part, counted under the day the shift started
+	private String typingPractice; // HH:mm
+
+	public boolean isNightShift() { return nightShift; }
+	public void setNightShift(boolean nightShift) { this.nightShift = nightShift; }
+	public boolean isContinuesPrev() { return continuesPrev; }
+	public void setContinuesPrev(boolean continuesPrev) { this.continuesPrev = continuesPrev; }
+	public String getTypingPractice() { return typingPractice; }
+	public void setTypingPractice(String typingPractice) { this.typingPractice = typingPractice; }
+
 	private int unitsCompleted;
 	private String reasonLow;
+	private String lateReason; // required when a past day is entered
+
+	public String getLateReason() { return lateReason; }
+	public void setLateReason(String lateReason) { this.lateReason = lateReason; }
 	private Long selectedSubtaskId;
 	private Long employeeId;
 	private Long selectedProjectId;

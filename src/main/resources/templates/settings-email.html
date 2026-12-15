@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Email settings</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <style>
+    .st-tabs { display:flex; gap:.4rem; margin-bottom:1rem; flex-wrap:wrap; }
+    .st-tabs a { padding:.45rem .95rem; border-radius:999px; border:1px solid #e4e7ec; background:#fff; color:#344054; text-decoration:none; font-size:.88rem; }
+    .st-tabs a.on { background:#304675; border-color:#304675; color:#fff; }
+    .st-tabs a.soon { color:#98a2b3; pointer-events:none; }
+    .st-state { display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem; border-radius:14px; border:1px solid #e4e7ec; background:#fff; margin-bottom:1rem; }
+    .st-state .ic { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex:none; }
+    .st-state.on .ic { background:#e8f6ee; color:#12804a; } .st-state.off .ic { background:#fff5e0; color:#a15c00; }
+    .st-state b { display:block; color:#101828; } .st-state small { color:#667085; }
+    .st-sec { padding:1.25rem 1.5rem; border-bottom:1px solid #f0f2f5; }
+    .st-sec:last-child { border-bottom:0; }
+    .st-sec h6 { color:#304675; font-weight:700; margin-bottom:.2rem; display:flex; align-items:center; gap:.5rem; }
+    .st-sec > p { color:#667085; font-size:.85rem; margin-bottom:1rem; }
+    .st-must { background:#eef2fa; color:#304675; font-size:.7rem; font-weight:700; border-radius:999px; padding:.1rem .5rem; text-transform:uppercase; letter-spacing:.04em; }
+    .st-switch { padding-left:1rem !important; display:flex; align-items:flex-start; gap:.75rem; padding:.8rem 1rem; border:1px solid #e4e7ec; border-radius:12px; }
+    .st-switch .form-check-input { width:2.6em; height:1.35em; margin:0; flex:none; cursor:pointer; }
+    .st-switch .form-check-input:checked { background-color:#304675; border-color:#304675; }
+    .st-switch b { display:block; font-size:.92rem; } .st-switch small { color:#667085; }
+    .st-test { display:flex; gap:.6rem; flex-wrap:wrap; align-items:flex-end; }
+    .st-test .form-control { max-width:340px; }
+    .st-help { font-size:.8rem; color:#667085; margin-top:.3rem; }
+    .st-big { display:inline-flex; align-items:center; gap:.6rem; border:0; border-radius:999px; padding:.55rem 1.1rem .55rem .55rem; background:#304675; color:#fff; font-weight:600; font-size:.9rem; white-space:nowrap; }
+    .st-big .st-knob { width:40px; height:22px; border-radius:999px; background:rgba(255,255,255,.3); position:relative; flex:none; }
+    .st-big .st-knob::after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .2s; }
+    .st-big.is-on { background:#fff; color:#b42318; border:1px solid #f3c7c3; } .st-big.is-on .st-knob { background:#12804a; } .st-big.is-on .st-knob::after { left:21px; }
+    .st-big:disabled { opacity:.55; cursor:not-allowed; }
+    @media (max-width: 640px) { .st-state { flex-wrap:wrap; } }
+    .st-foot { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; padding:1rem 1.5rem; background:#f9fafb; border-radius:0 0 16px 16px; }
+  </style>
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page" style="max-width:980px">
+          <div class="rpt-head"><div>
+            <h2>Settings</h2>
+            <p>How WAVE connects to other services. Changes apply straight away; no restart or code change is needed.</p></div>
+          </div>
+          <nav class="st-tabs" aria-label="Email settings sections">
+            <a class="on" href="/settings/email"><i class="fas fa-server me-1"></i> Account &amp; sending</a>
+            <a href="/settings/email/templates"><i class="fas fa-pen-to-square me-1"></i> Email templates</a>
+            <a href="/settings/email/activity"><i class="fas fa-chart-bar me-1"></i> Sent emails</a>
+          </nav>
+
+          <div class="st-state" th:classappend="${mailOn} ? 'on' : 'off'">
+            <div class="ic"><i class="fas" th:classappend="${mailOn} ? 'fa-circle-check' : 'fa-circle-pause'"></i></div>
+            <div class="flex-grow-1">
+              <b th:text="${mailOn} ? 'Email is on' : 'Email is off'">Email is off</b>
+              <small th:if="${mailOn}" th:text="'WAVE sends as ' + ${c.fromName} + ' <' + ${c.from()} + '>' + (${#strings.isEmpty(c.redirectTo)} ? '' : ' · trial mode: every email goes to ' + ${c.redirectTo})"></small>
+              <small th:unless="${mailOn}" th:text="${ready} ? 'The account is set up. Switch email on when you are ready; nothing is sent until then.' : 'Step 1: fill in the email account and app password below and save. Step 2: send yourself a test. Step 3: switch email on here.'"></small>
+              <small class="d-block" th:if="${lastChange != null}" th:text="'Last changed ' + ${lastChange}"></small>
+            </div>
+            <form method="post" th:action="@{/settings/email/switch}" class="m-0">
+              <input type="hidden" name="on" th:value="${!mailOn}">
+              <button type="submit" class="st-big" th:classappend="${mailOn} ? 'is-on' : ''" th:disabled="${!mailOn and !ready}"
+                      th:title="${!mailOn and !ready} ? 'Save the email account and app password first' : ''">
+                <span class="st-knob"></span><span th:text="${mailOn} ? 'Switch email off' : 'Switch email on'">Switch email on</span></button>
+            </form>
+          </div>
+
+          <form method="post" th:action="@{/settings/email}" class="rpt-card" id="stForm" autocomplete="off">
+            <div class="st-sec">
+              <h6><i class="fas fa-key"></i> Email account <span class="st-must">fill these in</span></h6>
+              <p>The mailbox WAVE sends from. For Gmail or Google Workspace, create an <b>App Password</b> (Google Account › Security › 2-Step Verification › App passwords) and paste it here; the normal password will not work.</p>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="username">Email account</label>
+                  <input class="form-control" id="username" name="username" type="email" th:value="${c.username}" placeholder="wave@digitaldividedata.com" autocomplete="off">
+                </div>
+                <div class="col-md-6">
+                  <label class="form-label fw-semibold" for="password">App password</label>
+                  <div class="input-group">
+                    <input class="form-control" id="password" name="password" type="password" autocomplete="new-password"
+                           th:placeholder="${passwordSaved} ? 'Saved · leave empty to keep it' : '16 letters, e.g. abcd efgh ijkl mnop'">
+                    <button class="btn btn-outline-secondary" type="button" id="pwShow" aria-label="Show password"><i class="fas fa-eye"></i></button>
+                  </div>
+                  <div class="st-help" th:if="${passwordSaved}"><i class="fas fa-lock me-1"></i>A password is saved (encrypted). It is never shown again.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="st-sec">
+              <h6><i class="fas fa-server"></i> Mail server</h6>
+              <p>Already filled in for Gmail. Change them only if you use another email provider.</p>
+              <div class="row g-3">
+                <div class="col-md-5">
+                  <label class="form-label fw-semibold" for="host">SMTP server</label>
+                  <input class="form-control" id="host" name="host" th:value="${c.host}" placeholder="smtp.gmail.com">
+                </div>
+                <div class="col-md-4">
+                  <label class="form-label fw-semibold" for="port">Port</label>
+                  <select class="form-select" id="port" name="port" data-no-search>
+                    <option th:each="p : ${ports}" th:value="${p.port}" th:text="${p.label}" th:attr="data-sec=${p.security}" th:selected="${p.port == c.port}"></option>
+                    <option th:if="${ports.?[port == #root.c.port].isEmpty()}" th:value="${c.port}" th:text="${c.port} + ' · saved earlier'" selected></option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label class="form-label fw-semibold" for="security">Security</label>
+                  <select class="form-select" id="security" name="security" data-no-search>
+                    <option value="STARTTLS" th:selected="${c.security == 'STARTTLS'}">STARTTLS</option>
+                    <option value="SSL" th:selected="${c.security == 'SSL'}">SSL/TLS</option>
+                    <option value="NONE" th:selected="${c.security == 'NONE'}">None</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="st-sec">
+              <h6><i class="fas fa-paper-plane"></i> How emails look</h6>
+              <p>The name people see, and the address emails come from.</p>
+              <div class="row g-3">
+                <div class="col-md-4">
+                  <label class="form-label fw-semibold" for="fromName">Sender name</label>
+                  <input class="form-control" id="fromName" name="fromName" th:value="${c.fromName}" placeholder="WAVE">
+                </div>
+                <div class="col-md-8">
+                  <label class="form-label fw-semibold" for="fromAddress">Send as <span class="text-muted fw-normal">(optional)</span></label>
+                  <input class="form-control" id="fromAddress" name="fromAddress" type="email" th:value="${c.fromAddress}" placeholder="Same as the email account">
+                  <div class="st-help">Gmail only allows an address you have added to the account as "Send mail as".</div>
+                </div>
+                <div class="col-12">
+                  <label class="form-label fw-semibold" for="baseUrl">WAVE address</label>
+                  <input class="form-control" id="baseUrl" name="baseUrl" th:value="${c.baseUrl}" placeholder="https://wave.digitaldividedata.com">
+                  <div class="st-help">Links in emails (approve, open my month …) start with this address.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="st-sec">
+              <h6><i class="fas fa-toggle-on"></i> Sending</h6>
+              <p>Email itself is switched on and off at the top of this page.</p>
+              <div class="d-grid gap-2">
+                <input type="hidden" name="enabled" th:value="${mailOn}">
+                <label class="st-switch form-switch"><input class="form-check-input" type="checkbox" role="switch" name="monthlyOn" value="true" th:checked="${monthlyOn}">
+                  <span><b>Monthly summaries on the 1st</b><small>Every active employee gets last month's figures at 07:00 on the 1st.</small></span></label>
+                <div>
+                  <label class="form-label fw-semibold mt-1" for="redirectTo">Send everything to <span class="text-muted fw-normal">(trial mode, optional)</span></label>
+                  <input class="form-control" id="redirectTo" name="redirectTo" type="email" th:value="${c.redirectTo}" placeholder="Leave empty to send to the real people">
+                  <div class="st-help">While trying WAVE out, every email goes to this one address instead, with the real recipient in the subject.</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="st-sec">
+              <h6><i class="fas fa-vial"></i> Send a test</h6>
+              <p>Sends one email with the settings on this page, even before they are saved or switched on.</p>
+              <div class="st-test">
+                <div class="flex-grow-1" style="max-width:340px">
+                  <label class="form-label fw-semibold" for="testTo">Send the test to</label>
+                  <input class="form-control" id="testTo" name="testTo" type="email" th:value="${testTo}" placeholder="you@example.com">
+                </div>
+                <button class="btn btn-outline-primary" type="submit" name="action" value="test" id="stTest"><i class="fas fa-paper-plane me-1"></i> Send test email</button>
+              </div>
+              <div class="alert alert-success py-2 small mt-3 mb-0" th:if="${testResult == 'ok'}"><i class="fas fa-circle-check me-1"></i> The test email was sent. If it is not in the inbox within a minute, look in spam.</div>
+              <div class="alert alert-danger py-2 small mt-3 mb-0" th:if="${testResult != null and testResult != 'ok'}"><i class="fas fa-triangle-exclamation me-1"></i> <span th:text="${testResult}"></span></div>
+            </div>
+
+            <div class="st-foot">
+              <button class="btn btn-link text-danger p-0 small" type="button" th:if="${passwordSaved}" data-wc-post="true"
+                      th:attr="data-wc-url=@{/settings/email/forget-password}" data-wc-yes="Remove"
+                      data-wc-title="Remove the saved app password?" data-wc-text="Email will be switched off until a new app password is saved."><i class="fas fa-trash-can me-1"></i>Remove saved password</button>
+              <span th:unless="${passwordSaved}"></span>
+              <button class="btn btn-primary px-4" type="submit" name="action" value="save" id="stSave"><i class="fas fa-floppy-disk me-1"></i> Save settings</button>
+            </div>
+          </form>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+  <script>
+    (function () {
+      var port = document.getElementById('port'), sec = document.getElementById('security');
+      port.addEventListener('change', function () { var s = port.selectedOptions[0].dataset.sec; if (s) sec.value = s; });
+      var pw = document.getElementById('password'), eye = document.getElementById('pwShow');
+      eye.onclick = function () { var show = pw.type === 'password'; pw.type = show ? 'text' : 'password'; eye.querySelector('i').className = 'fas ' + (show ? 'fa-eye-slash' : 'fa-eye'); };
+      var form = document.getElementById('stForm');
+      form.addEventListener('submit', function (e) {
+        var b = e.submitter;
+        if (b && b.value === 'test' && !document.getElementById('testTo').value.trim()) {
+          e.preventDefault(); window.WaveToast && WaveToast.info('Enter the address to send the test to.'); document.getElementById('testTo').focus(); return;
+        }
+        if (b) { var keep = b.innerHTML; b.style.minWidth = b.offsetWidth + 'px';
+          b.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>' + (b.value === 'test' ? 'Sending…' : 'Saving…');
+          setTimeout(function () { form.querySelectorAll('button[type=submit]').forEach(function (x) { x.disabled = true; }); }, 0);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

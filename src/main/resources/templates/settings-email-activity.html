@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Sent emails</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <style>
+    .st-tabs { display:flex; gap:.4rem; margin-bottom:1rem; flex-wrap:wrap; }
+    .st-tabs a { padding:.45rem .95rem; border-radius:999px; border:1px solid #e4e7ec; background:#fff; color:#344054; text-decoration:none; font-size:.88rem; }
+    .st-tabs a.on { background:#304675; border-color:#304675; color:#fff; }
+    .st-tabs a.soon { color:#98a2b3; pointer-events:none; }
+    .st-state { display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem; border-radius:14px; border:1px solid #e4e7ec; background:#fff; margin-bottom:1rem; }
+    .st-state .ic { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex:none; }
+    .st-state.on .ic { background:#e8f6ee; color:#12804a; } .st-state.off .ic { background:#fff5e0; color:#a15c00; }
+    .st-state b { display:block; color:#101828; } .st-state small { color:#667085; }
+    .st-sec { padding:1.25rem 1.5rem; border-bottom:1px solid #f0f2f5; }
+    .st-sec:last-child { border-bottom:0; }
+    .st-sec h6 { color:#304675; font-weight:700; margin-bottom:.2rem; display:flex; align-items:center; gap:.5rem; }
+    .st-sec > p { color:#667085; font-size:.85rem; margin-bottom:1rem; }
+    .st-must { background:#eef2fa; color:#304675; font-size:.7rem; font-weight:700; border-radius:999px; padding:.1rem .5rem; text-transform:uppercase; letter-spacing:.04em; }
+    .st-switch { padding-left:1rem !important; display:flex; align-items:flex-start; gap:.75rem; padding:.8rem 1rem; border:1px solid #e4e7ec; border-radius:12px; }
+    .st-switch .form-check-input { width:2.6em; height:1.35em; margin:0; flex:none; cursor:pointer; }
+    .st-switch .form-check-input:checked { background-color:#304675; border-color:#304675; }
+    .st-switch b { display:block; font-size:.92rem; } .st-switch small { color:#667085; }
+    .st-test { display:flex; gap:.6rem; flex-wrap:wrap; align-items:flex-end; }
+    .st-test .form-control { max-width:340px; }
+    .st-help { font-size:.8rem; color:#667085; margin-top:.3rem; }
+    .st-big { display:inline-flex; align-items:center; gap:.6rem; border:0; border-radius:999px; padding:.55rem 1.1rem .55rem .55rem; background:#304675; color:#fff; font-weight:600; font-size:.9rem; white-space:nowrap; }
+    .st-big .st-knob { width:40px; height:22px; border-radius:999px; background:rgba(255,255,255,.3); position:relative; flex:none; }
+    .st-big .st-knob::after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .2s; }
+    .st-big.is-on { background:#fff; color:#b42318; border:1px solid #f3c7c3; } .st-big.is-on .st-knob { background:#12804a; } .st-big.is-on .st-knob::after { left:21px; }
+    .st-big:disabled { opacity:.55; cursor:not-allowed; }
+    @media (max-width: 640px) { .st-state { flex-wrap:wrap; } }
+    .st-foot { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; padding:1rem 1.5rem; background:#f9fafb; border-radius:0 0 16px 16px; }
+  </style>
+
+  <link rel="stylesheet" th:href="@{/css/wave-dash.css}">
+  <style>.ea-days a { border:1px solid #e4e7ec; border-radius:999px; padding:.3rem .8rem; font-size:.8rem; color:#344054; text-decoration:none; margin-right:.25rem; background:#fff; }
+    .ea-days a.on { background:#304675; border-color:#304675; color:#fff; }</style>
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page" style="max-width:1400px">
+          <div class="rpt-head"><div><h2 th:text="${canAccount} ? 'Email settings' : 'Sent emails'">Email settings</h2>
+            <p th:text="${mineOnly} ? 'The emails you have sent from WAVE, and what happened to each one. Click a number to see only those emails.' : 'Every email WAVE has tried to send, and what happened to it. Click a number to see only those emails.'"></p></div></div>
+          <nav class="st-tabs" aria-label="Email settings sections">
+            <a th:if="${canAccount}" href="/settings/email"><i class="fas fa-server me-1"></i> Account &amp; sending</a>
+            <a th:if="${canTemplates}" href="/settings/email/templates"><i class="fas fa-pen-to-square me-1"></i> Email templates</a>
+            <a class="on" href="/settings/email/activity"><i class="fas fa-chart-bar me-1"></i> Sent emails</a>
+          </nav>
+          <div class="alert alert-warning py-2 small" th:unless="${mailOn}"><i class="fas fa-circle-pause me-1"></i> Email is off, so new emails are recorded here as "Not sent". <a th:if="${canAccount}" href="/settings/email">Switch it on</a><span th:unless="${canAccount}">Ask an admin to switch it on</span>.</div>
+          <div class="wd-kpis five">
+            <a class="wd-kpi" th:classappend="${status == ''} ? 'on'" th:href="@{/settings/email/activity(days=${days})}">
+              <div><span class="wd-kpi-lbl">All emails</span><b th:text="${total}">0</b><small th:text="'last ' + ${days} + ' days'"></small></div>
+              <span class="wd-ico navy"><i class="fas fa-envelope"></i></span></a>
+            <a class="wd-kpi" th:classappend="${status == 'SENT'} ? 'on'" th:href="@{/settings/email/activity(days=${days},status='sent')}">
+              <div><span class="wd-kpi-lbl">Sent</span><b th:text="${sent}">0</b><small>accepted by the mail server</small></div>
+              <span class="wd-ico green"><i class="fas fa-circle-check"></i></span></a>
+            <a class="wd-kpi" th:classappend="${status == 'FAILED'} ? 'on'" th:href="@{/settings/email/activity(days=${days},status='failed')}">
+              <div><span class="wd-kpi-lbl">Failed</span><b th:text="${failed}">0</b><small>see the reason in the table</small></div>
+              <span class="wd-ico red"><i class="fas fa-circle-xmark"></i></span></a>
+            <a class="wd-kpi" th:classappend="${status == 'OFF'} ? 'on'" th:href="@{/settings/email/activity(days=${days},status='off')}">
+              <div><span class="wd-kpi-lbl">Not sent</span><b th:text="${off}">0</b><small>email was switched off</small></div>
+              <span class="wd-ico amber"><i class="fas fa-circle-pause"></i></span></a>
+            <a class="wd-kpi" th:classappend="${status == 'QUEUED'} ? 'on'" th:href="@{/settings/email/activity(days=${days},status='queued')}">
+              <div><span class="wd-kpi-lbl">Waiting</span><b th:text="${queued}">0</b><small>still being sent</small></div>
+              <span class="wd-ico steel"><i class="fas fa-hourglass-half"></i></span></a>
+          </div>
+          <div class="ea-days mb-2"><span class="small text-muted me-2">Period:</span>
+            <a th:each="d : ${ {7, 30, 90} }" th:href="@{/settings/email/activity(days=${d},status=${#strings.toLowerCase(status)})}" th:classappend="${days == d} ? 'on'" th:text="'Last ' + ${d} + ' days'"></a></div>
+          <div class="table-wrapper">
+            <table class="table custom-table">
+              <thead><tr><th>When</th><th>To</th><th>Email address</th><th>Subject</th><th>Type</th><th>Status</th><th>Reason</th><th>Sent by</th></tr></thead>
+              <tbody><tr th:each="r : ${rows}">
+                <td th:text="${r.when}"></td>
+                <td class="wt-strong" th:text="${r.to}"></td><td th:text="${r.email}"></td>
+                <td th:text="${r.subject}"></td><td th:text="${r.kind}"></td>
+                <td><span class="wt-pill" th:classappend="${r.status == 'SENT'} ? 'ok' : (${r.status == 'FAILED'} ? 'off' : 'warn')" th:text="${r.status == 'SENT'} ? 'Sent' : (${r.status == 'FAILED'} ? 'Failed' : (${r.status == 'OFF'} ? 'Not sent' : 'Waiting'))"></span></td>
+                <td th:text="${#strings.isEmpty(r.error)} ? '-' : ${r.error}"></td>
+                <td th:text="${r.by}"></td>
+              </tr></tbody>
+            </table>
+            <p class="small text-muted mt-2 mb-0"><i class="fas fa-circle-info me-1"></i> <b>Sent</b> means the mail server (Gmail) accepted the email for delivery. If an address does not exist or a mailbox is full, Gmail sends a "Delivery failed" notice to the WAVE mailbox, so check that inbox for bounces.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+</html>

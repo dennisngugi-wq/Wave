@@ -5,149 +5,44 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WAVE | Add Employee</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-    <style>
-        body {
-            background-color: #abc9da;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            overflow-x: hidden;
-        }
-
-        .header,
-        .footer {
-            background-color: #698ea3;
-            padding: 1rem;
-        }
-
-        .header h3 {
-            color: #ffffff;
-            margin: 0;
-        }
-
-        .header h6 a {
-            color: #304675;
-            text-decoration: none;
-        }
-
-        .header h6 span {
-            color: #ffffff;
-        }
-
-        .footer {
-            text-align: center;
-            color: #f7fafc;
-            font-size: 0.9rem;
-        }
-
-        .form-wrapper {
-            background: #ffffff;
-            border-radius: 1rem;
-            padding: 2rem;
-            margin: 2rem auto;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-            max-width: 700px;
-        }
-
-        .form-wrapper h4 {
-            color: #304675;
-            margin-bottom: 1.5rem;
-        }
-
-        label {
-            color: #304675;
-        }
-
-        .btn-custom {
-            background-color: #698ea3;
-            border: none;
-        }
-
-        img.logo {
-            max-height: 60px;
-        }
-
-        .select2-container .select2-selection--multiple {
-            background-color: #698ea3;
-            border: none;
-            color: white !important;
-            min-height: 38px;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__rendered {
-            color: #ffffff !important;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__placeholder {
-            color: #ffffff !important;
-            opacity: 0.7;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__choice {
-            background-color: #304675;
-            color: #ffffff !important;
-            border: none;
-            padding: 0.25rem 0.5rem;
-            margin-top: 0.25rem;
-        }
-    </style>
+    <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <script src="/vendor/jquery/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+    
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
 </head>
 
 <body>
     <div class="container" style="padding: 0;">
         <!-- Header -->
-        <div class="row header align-items-center">
-            <div class="col-md-4 d-flex align-items-center">
-                <img src="../../images/logo.png" alt="WAVE Logo" class="logo">
-            </div>
-
-            <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
-                <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
-                <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
-                    <!-- Home Icon -->
-                    <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
-                        <i class="fas fa-home"></i>
-                    </a>
-
-                    <!-- Welcome & Links -->
-                    <span th:text="'Welcome ' + ${currentUser}">Welcome Supervisor</span> &nbsp;|&nbsp;
-                    <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
-                    &nbsp;|&nbsp;
-
-                    <!-- Logout Button -->
-                    <form th:action="@{/logout}" method="post" style="display:inline;">
-                        <button type="submit" class="btn p-0 m-0 text-white logout"
-                            style="text-decoration: none;">Logout</button>
-                    </form>
-                </h6>
-            </div>
-        </div>
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
 
 
         <!-- Add Employee Form -->
         <div class="form-wrapper">
             <h4><span th:text="${edit != null} ? 'Edit Employee' : 'Add Employee'">Add New Sub Task</span></h4>
-            <form th:action="@{/supervisor/add-employee}" th:object="${employeeForm}" method="post">
+            <form th:action="@{/supervisor/add-employee}" th:object="${employeeForm}" method="post" novalidate>
                 <input type="hidden" th:field="*{id}" />
                 <div class="mb-3">
                     <label class="form-label">Full Name</label>
                     <input type="text" th:field="*{fullName}" class="form-control" placeholder="Enter full name"
-                        required />
+/>
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label">Employee ID</label>
-                    <input type="text" th:field="*{employeeId}" class="form-control" placeholder="Enter employee ID"
-                        required />
+                    <label class="form-label">Staff ID</label>
+                    <input type="text" th:field="*{employeeId}" class="form-control" placeholder="Enter Staff ID"
+/>
                 </div>
 
                 <div class="mb-3">
                     <label class="form-label">Email</label>
-                    <input type="email" th:field="*{email}" class="form-control" placeholder="Enter email" required />
+                    <input type="email" th:field="*{email}" class="form-control" placeholder="Enter email"/>
                 </div>
 
                 <div class="mb-3">
@@ -185,6 +80,10 @@
         </div>
 
         <!-- Footer -->
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
         <div class="row footer">
             <div class="col-12">
                 Work Analytics Value Evaluation Tool<br />
@@ -193,15 +92,9 @@
             </div>
         </div>
     </div>
-    <script>
-        $(document).ready(function () {
-            $('#subtaskSelect').select2({
-                placeholder: "Select Subtask(s)",
-                width: '100%'
-            });
-        });
-    </script>
-
+    
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
 </body>
 
 </html>

@@ -31,6 +31,21 @@ public class Client {
 	@Column(nullable = false)
 	private boolean archived = false;
 
+	@Column(name = "approval", length = 16)
+	private String approval;
+
+	public String getApproval() {
+		return approval;
+	}
+
+	public void setApproval(String approval) {
+		this.approval = approval;
+	}
+
+	public boolean isAwaitingApproval() {
+		return "PENDING".equals(approval);
+	}
+
 	// Constructors
 	public Client() {
 	}

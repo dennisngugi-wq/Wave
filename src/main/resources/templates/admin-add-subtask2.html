@@ -5,169 +5,39 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WAVE | Admin Add Subtask</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <script src="/vendor/jquery/jquery-3.6.0.min.js"></script>
 
-    <style>
-        body {
-            background-color: #abc9da;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            overflow-x: hidden;
-        }
-
-        .header,
-        .footer {
-            background-color: #698ea3;
-            padding: 1rem;
-        }
-
-        .header h3 {
-            color: #ffffff;
-            margin: 0;
-        }
-
-        .header h6 a {
-            color: #304675;
-            text-decoration: none;
-        }
-
-        .header h6 span {
-            color: #ffffff;
-        }
-
-        .footer {
-            text-align: center;
-            color: #f7fafc;
-            font-size: 0.9rem;
-        }
-
-        .form-wrapper {
-            background: #ffffff;
-            border-radius: 1rem;
-            padding: 2rem;
-            margin: 2rem auto;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-            max-width: 700px;
-        }
-
-        .form-wrapper h4 {
-            color: #304675;
-            margin-bottom: 1.5rem;
-        }
-
-        label {
-            color: #304675;
-        }
-
-        .btn-custom {
-            margin-top: 20px;
-            background-color: #698ea3;
-            color: white;
-            border: none;
-        }
-
-        img.logo {
-            max-height: 60px;
-        }
-
-        select.form-select {
-            background-color: #698ea3;
-            color: white;
-            border: none;
-            margin-top: 10px;
-        }
-
-        select.form-select:focus {
-            border-color: #698ea3;
-            box-shadow: 0 0 0 0.2rem rgba(105, 142, 163, 0.25);
-        }
-
-        option {
-            background-color: #ffffff;
-            color: #304675;
-        }
-
-        option:checked,
-        option:hover {
-            background-color: #698ea3;
-            color: white;
-        }
-
-        .select2-container .select2-selection--multiple {
-            background-color: #698ea3;
-            border: none;
-            color: white !important;
-            min-height: 38px;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__rendered {
-            color: #ffffff !important;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__placeholder {
-            color: #ffffff !important;
-            opacity: 0.7;
-        }
-
-        .select2-container--default .select2-selection--multiple .select2-selection__choice {
-            background-color: #304675;
-            color: #ffffff !important;
-            border: none;
-            padding: 0.25rem 0.5rem;
-            margin-top: 0.25rem;
-        }
-    </style>
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+    
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
 </head>
 
 <body>
     <div class="container" style="padding: 0;">
         <!-- Header -->
-        <div class="row header align-items-center">
-            <div class="col-md-4 d-flex align-items-center">
-                <img src="../../images/logo.png" alt="WAVE Logo" class="logo">
-            </div>
-
-            <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
-                <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
-                <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
-                    <!-- Home Icon -->
-                    <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
-                        <i class="fas fa-home"></i>
-                    </a>
-
-                    <!-- Welcome & Links -->
-                    <span th:text="'Welcome ' + ${currentUser}">Welcome Admin</span> &nbsp;|&nbsp;
-                    <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
-                    &nbsp;|&nbsp;
-
-                    <!-- Logout Button -->
-                    <form th:action="@{/logout}" method="post" style="display:inline;">
-                        <button type="submit" class="btn p-0 m-0 text-white logout"
-                            style="text-decoration: none;">Logout</button>
-                    </form>
-                </h6>
-            </div>
-        </div>
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
 
         <!-- Add Subtask Form -->
         <div class="form-wrapper">
             <h4><span th:text="${edit != null} ? 'Edit Sub Task' : 'Add Sub Task'">Add New Sub Task</span></h4>
-            <form method="post" th:action="@{/admin/add-subtask}" th:object="${subtaskForm}">
+            <form method="post" th:action="@{/admin/add-subtask}" th:object="${subtaskForm}" novalidate>
                 <input type="hidden" th:field="*{id}" />
                 <div class="mb-3">
                     <label for="subtaskName" class="form-label">Subtask Name</label>
                     <input type="text" th:field="*{subtaskName}" class="form-control" id="subtaskName"
-                        placeholder="Enter subtask name" required>
+                        placeholder="Enter subtask name">
                 </div>
 
                 <div class="mb-3">
                     <label for="supervisorSelect" class="form-label">Assign Supervisor(s)</label>
                     <select th:field="*{supervisorIds}" id="supervisorSelect" class="form-select" multiple>
-                        <option th:each="supervisor : ${supervisors}" th:value="${supervisor.id}"
+                        <option th:each="supervisor : ${supervisors}" th:if="${!supervisor.archived}" th:value="${supervisor.id}"
                             th:text="${supervisor.fullName} + ' (' + ${supervisor.email} + ')'">
                         </option>
                     </select>
@@ -175,7 +45,7 @@
 
                 <div class="mb-3">
                     <label for="taskSelect" class="form-label">Choose Task</label>
-                    <select th:field="*{taskId}" class="form-select" id="taskSelect" required>
+                    <select th:field="*{taskId}" class="form-select" id="taskSelect">
                         <option value="" disabled selected>-- Select Task --</option>
                         <th:block th:each="task : ${tasks}">
                             <option th:value="${task.id}" th:text="${#lists.isEmpty(task.projectNames) 
@@ -191,7 +61,7 @@
 
                 <div class="mb-3">
                     <label for="unitType" class="form-label">Unit Type</label>
-                    <select th:field="*{unitType}" class="form-select" id="unitType" required>
+                    <select th:field="*{unitType}" class="form-select" id="unitType">
                         <option value="" disabled selected>-- Select unit type --</option>
                         <th:block th:each="type : ${unitTypes}">
                             <option th:value="${type}" th:text="${type}"></option>
@@ -201,7 +71,7 @@
 
                 <div class="mb-3">
                     <label for="subTaskStatus" class="form-label">Status</label>
-                    <select th:field="*{subTaskStatus}" class="form-select" id="subTaskStatus" required>
+                    <select th:field="*{subTaskStatus}" class="form-select" id="subTaskStatus">
                         <option value="" disabled selected>-- Select Status --</option>
                         <th:block th:each="status : ${subTaskStatuses}">
                             <option th:value="${status}" th:text="${status}"></option>
@@ -210,14 +80,13 @@
                 </div>
 
                 <div class="mb-3">
-                    <label for="targetProductivity" class="form-label">Target Productivity</label>
-                    <input type="number" min="1" th:field="*{targetProductivity}" class="form-control"
-                        id="targetProductivity" placeholder="Enter target productivity" required>
+                    <label for="targetProductivity" class="form-label">Target Productivity <span class="text-muted fw-normal">(optional)</span></label>
+                    <input type="number" min="0" th:field="*{targetProductivity}" class="form-control" id="targetProductivity" placeholder="Units per hour, if known" data-zero-empty>
+                    <div class="form-text">Leave empty if the target is not known yet. You can add it later by editing the subtask.</div>
                 </div>
                 <div class="mb-3">
-                    <label for="upperBound" class="form-label">Upper Bound</label>
-                    <input type="number" min="1" th:field="*{upperBoundProductivity}" class="form-control"
-                        id="upperBound" placeholder="Enter value that will capture unrealistic productivity" required>
+                    <label for="upperBound" class="form-label">Upper Bound <span class="text-muted fw-normal">(optional)</span></label>
+                    <input type="number" min="0" th:field="*{upperBoundProductivity}" class="form-control" id="upperBound" placeholder="Highest realistic units per hour, if known" data-zero-empty>
                 </div>
 
 
@@ -229,6 +98,10 @@
         </div>
 
         <!-- Footer -->
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
         <div class="row footer">
             <div class="col-12">
                 Work Analytics Value Evaluation Tool<br />
@@ -238,24 +111,19 @@
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+    <script src="/vendor/jquery/jquery-3.6.0.min.js"></script>
 
-    <script>
-        $(document).ready(function () {
-            $('#supervisorSelect').select2({
-                placeholder: "Select Supervisor(s)",
-                width: '100%'
-            });
-
-            $('#taskSelect').select2({
-                placeholder: "Select Task",
-                width: '100%'
-            });
-        });
-    </script>
-
+    
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+<script id="zeroEmptyFix">
+  // Optional numbers: show 0 as empty, and send an empty box as 0 ("not set").
+  document.querySelectorAll('[data-zero-empty]').forEach(function (i) {
+    if (i.value === '0') i.value = '';
+    if (i.form) i.form.addEventListener('submit', function () { if (i.value.trim() === '') i.value = '0'; });
+  });
+</script>
 </body>
 
 </html>

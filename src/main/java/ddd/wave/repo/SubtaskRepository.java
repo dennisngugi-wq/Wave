@@ -26,13 +26,20 @@ public interface SubtaskRepository extends JpaRepository<Subtask, Long> {
 
 	List<Subtask> findByEmployees_IdAndSubTaskStatus(Long employeeId, SubTaskStatus subTaskStatus);
 
-	Subtask findBySubtaskName(String subtaskName);
+	Subtask findFirstBySubtaskNameOrderByIdAsc(String subtaskName);
 
-	@Query("""
-			    SELECT s
-			    FROM Subtask s
-			    JOIN s.supervisors sup
-			    WHERE sup.username = :username
+	/** Names can repeat across tasks, so the oldest one wins. */
+	default Subtask findBySubtaskName(String subtaskName) {
+		return findFirstBySubtaskNameOrderByIdAsc(subtaskName);
+	}
+
+	// Native on purpose: the join table, not the Supervisor entity, says who supervises. Some people imported from
+	// the old system supervise subtasks from a project manager account; a JPQL join on s.supervisors would skip them.
+	@Query(nativeQuery = true, value = """
+			    SELECT DISTINCT s.* FROM subtask s
+			    JOIN supervisor_subtask ss ON ss.subtask_id = s.id
+			    JOIN user u ON u.id = ss.supervisor_id
+			    WHERE u.username = :username
 			""")
 	List<Subtask> findAllBySupervisorUsername(@Param("username") String username);
 

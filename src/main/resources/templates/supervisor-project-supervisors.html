@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Project Supervisors</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page">
+          <div class="rpt-head">
+            <div>
+              <h2>Project supervisors</h2>
+              <p th:text="'Supervisors working in ' + ${office} + '. Add one, then choose the subtasks they supervise.'"></p>
+            </div>
+          </div>
+          <div class="alert alert-info" role="status" th:if="${teamNotice}" th:text="${teamNotice}"></div>
+          <div class="alert alert-danger" role="alert" th:if="${teamError}" th:text="${teamError}"></div>
+          <section class="rpt-card mb-3">
+            <div class="rpt-body">
+              <h3 class="h6 mb-1">Add a project supervisor</h3>
+              <p class="text-muted small mb-3">They join your office and sign in with their Staff ID as username and first password.</p>
+              <form th:action="@{/supervisor/project-supervisors/add}" method="post" class="row g-2 align-items-end">
+                <div class="col-md-4"><label class="form-label" for="psName">Full name</label><input id="psName" name="fullName" class="form-control" required></div>
+                <div class="col-md-2"><label class="form-label" for="psId">Staff ID</label><input id="psId" name="staffId" class="form-control" required></div>
+                <div th:class="${overall} ? 'col-md-3' : 'col-md-4'"><label class="form-label" for="psMail">Email</label><input id="psMail" name="email" type="email" class="form-control" required></div>
+                <div class="col-md-1" th:if="${overall}"><label class="form-label" for="psOffice">Office</label>
+                  <select id="psOffice" name="office" class="form-select" required><option value="">-</option>
+                    <option th:each="o : ${offices}" th:value="${o}" th:text="${o}"></option></select></div>
+                <div class="col-md-2 d-grid"><button type="submit" class="btn text-white" style="background-color: #304675;">Add supervisor</button></div>
+              </form>
+            </div>
+          </section>
+          <section class="rpt-card">
+            <div class="rpt-body">
+              <p class="mb-0 text-muted" th:if="${people.isEmpty()}">No project supervisors in your office yet.</p>
+              <div class="table-responsive" th:unless="${people.isEmpty()}">
+                <table class="table align-middle mb-0">
+                  <thead><tr><th>Staff ID</th><th>Name</th><th>Email</th><th>Office</th><th>Subtasks in your office</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    <tr th:each="p : ${people}">
+                      <td th:text="${p.staffId}"></td>
+                      <td th:text="${p.name}"></td>
+                      <td th:text="${p.email}"></td>
+                      <td th:text="${p.office.isEmpty()} ? '-' : ${p.office}"></td>
+                      <td th:text="${p.subtasks}"></td>
+                      <td><span class="wv-pill" th:text="${p.active} ? 'Active' : 'Inactive'"></span></td>
+                      <td><a class="btn btn-sm btn-outline-primary" th:href="@{'/supervisor/project-supervisors/' + ${p.id}}">Choose subtasks</a></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script>document.querySelectorAll('select.ts').forEach((el) => { if (window.TomSelect) new TomSelect(el, { maxOptions: 50, dropdownParent: 'body' }); });</script>
+</body>
+</html>

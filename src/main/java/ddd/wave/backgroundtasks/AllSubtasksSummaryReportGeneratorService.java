@@ -75,8 +75,12 @@ public class AllSubtasksSummaryReportGeneratorService {
 		return resp;
 	}
 
-	/** Stream the final XLSX */
 	public void streamResult(String jobId, HttpServletResponse response) {
+		streamResult(jobId, "xlsx", response);
+	}
+
+	/** Sends the finished report as Excel ("xlsx") or PDF ("pdf"). */
+	public void streamResult(String jobId, String format, HttpServletResponse response) {
 		JobInfo info = jobs.get(jobId);
 		if (info == null || !"DONE".equals(info.status) || info.resultFile == null || !info.resultFile.exists()) {
 			try {
@@ -85,15 +89,12 @@ public class AllSubtasksSummaryReportGeneratorService {
 			}
 			return;
 		}
-		response.setContentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-		response.setHeader("Content-Disposition",
-				"attachment; filename=bulk-subtasks-summary-report-" + jobId + ".xlsx");
 		try {
-			Files.copy(info.resultFile.toPath(), response.getOutputStream());
-			response.flushBuffer();
+			ddd.wave.util.ReportDownloads.stream(info.resultFile, "bulk-subtasks-summary-report-" + jobId,
+					"Bulk Subtasks Summary Report", format, response);
 		} catch (IOException e) {
 			try {
-				response.sendError(500, "Failed to stream file");
+				response.sendError(500, "Failed to build the report file: " + e.getMessage());
 			} catch (IOException ignored) {
 			}
 		}
@@ -120,7 +121,7 @@ public class AllSubtasksSummaryReportGeneratorService {
 			header.createCell(0).setCellValue("Project Name");
 			header.createCell(1).setCellValue("Task Name");
 			header.createCell(2).setCellValue("Subtask Name");
-			header.createCell(3).setCellValue("Employee ID");
+			header.createCell(3).setCellValue("Staff ID");
 			header.createCell(4).setCellValue("Employee Name");
 			header.createCell(5).setCellValue("Supervisors");
 			header.createCell(6).setCellValue("Report Start Date");

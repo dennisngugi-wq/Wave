@@ -15,4 +15,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 	
 	boolean existsByEmail(String email);
 
+	@org.springframework.data.jpa.repository.Query("select s from SuperAdmin s where s.archived = false")
+	java.util.List<ddd.wave.entity.SuperAdmin> findSuperAdmins();
+
 }

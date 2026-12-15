@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- One menu for every page; what it lists depends on the signed-in role (currentRoleKey). -->
+  <aside th:fragment="menu" th:if="${currentRoleKey != ''}" class="wave-sidebar" id="waveSidebar" aria-label="Main menu">
+    <link rel="stylesheet" th:href="@{/css/sidebar.css}">
+    <link rel="stylesheet" th:href="@{/css/wave-pages.css}">
+    <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+    <script src="/vendor/tom-select/tom-select.complete.min.js" defer></script>
+    <script th:src="@{/js/wave-load.js}"></script>
+    <script th:src="@{/js/wave-date.js}" defer></script>
+    <script th:src="@{/js/wave-ui.js}" defer></script>
+    <script th:src="@{/js/wave-confirm.js}" defer></script>
+    <script th:src="@{/js/wave-export.js}" defer></script>
+    <script th:src="@{/js/wave-live.js}" defer></script>
+    <link rel="stylesheet" th:href="@{/css/wave-theme.css}">
+    <link rel="stylesheet" th:href="@{/css/wave-frame.css}">
+    <span id="waveRole" hidden th:attr="data-role=${currentRoleKey},data-user=${currentUser},data-denied=${deniedPaths},data-csrf=${_csrf?.token},data-csrf-header=${_csrf?.headerName}"></span>
+    <script>
+      // Unfinished timers are kept per person: someone else signing in here must not see or end yours.
+      (function () {
+        var me = document.getElementById('waveRole').getAttribute('data-user'), owner = localStorage.getItem('waveOwner');
+        var keys = ['waveTrackingState', 'waveTrackingStart', 'waveStoppedEntry', 'waveStopBreaks', 'waveEntrySelections', 'waveManualDraft', 'waveReported', 'waveTyping'];
+        if (owner && owner !== me) {
+          var theirs = {};
+          keys.forEach(function (k) { var v = localStorage.getItem(k); if (v !== null) theirs[k] = v; localStorage.removeItem(k); });
+          localStorage.setItem('waveStash:' + owner, JSON.stringify(theirs));
+          var mine = JSON.parse(localStorage.getItem('waveStash:' + me) || '{}');
+          Object.keys(mine).forEach(function (k) { localStorage.setItem(k, mine[k]); });
+          localStorage.removeItem('waveStash:' + me);
+        }
+        localStorage.setItem('waveOwner', me);
+      })();
+    </script>
+    <a class="sb-brand" href="/dashboard"><img th:src="@{/images/logo.png}" alt="DDD"><div><b>WAVE</b><small>Work Analytics</small></div></a>
+    <div class="sb-user">
+      <span class="sb-avatar" th:text="${#strings.toUpperCase(#strings.substring(currentUserName,0,1))}">W</span>
+      <span class="sb-who"><b th:text="${currentUserName}">Name</b><small th:text="${currentUserRole}">Role</small></span>
+    </div>
+    <label class="sb-find"><i class="fas fa-magnifying-glass"></i><input type="search" id="sbFind" placeholder="Find a page" aria-label="Find a page in the menu" autocomplete="off"></label>
+    <nav>
+      <div class="sb-head">Overview</div>
+      <a class="sb-toggle sb-single" href="/dashboard" data-also="/admin/panel /superadmin/panel /supervisor/panel /project-manager/panel /solutions-manager/panel /employee/panel /employee/dashboard"><i class="fas fa-house sb-ico"></i><span>Dashboard</span></a>
+      <a class="sb-toggle sb-single" href="/inbox"><i class="fas fa-envelope-open-text sb-ico"></i><span>Messages</span><span class="sb-badge blue" th:if="${inboxUnread != null and inboxUnread > 0}" th:text="${inboxUnread}">0</span></a>
+      <a class="sb-toggle sb-single" th:if="${currentRoleKey == 'superadmin' or currentRoleKey == 'admin' or currentRoleKey == 'supervisor' or currentRoleKey == 'pm'}" href="/supervisor/performance"><i class="fas fa-chart-line sb-ico"></i><span>Performance</span></a>
+      <a class="sb-toggle sb-single" th:if="${currentRoleKey == 'superadmin' or currentRoleKey == 'admin' or currentRoleKey == 'supervisor' or currentRoleKey == 'pm'}" href="/supervisor/team-activity"><i class="fas fa-tower-broadcast sb-ico"></i><span>Team Activity</span></a>
+      <a class="sb-toggle sb-single" th:if="${currentRoleKey == 'superadmin' or currentRoleKey == 'admin' or currentRoleKey == 'supervisor' or currentRoleKey == 'pm'}" href="/supervisor/team-entry"><i class="fas fa-user-pen sb-ico"></i><span>Add Team Entry</span></a>
+      <a class="sb-toggle sb-single" th:if="${currentRoleKey == 'superadmin' or currentRoleKey == 'admin' or currentRoleKey == 'supervisor' or currentRoleKey == 'pm'}" href="/supervisor/leave"><i class="fas fa-plane-departure sb-ico"></i><span>On Leave</span></a>
+      <th:block th:if="${isOfficeSupervisor == true and currentRoleKey != 'supervisor'}">
+      <a class="sb-toggle sb-single" href="/supervisor/my-subtasks"><i class="fas fa-list-check sb-ico"></i><span>My Subtasks</span></a>
+      <a class="sb-toggle sb-single" href="/supervisor/project-supervisors"><i class="fas fa-user-tie sb-ico"></i><span>Project Supervisors</span></a>
+      </th:block>
+      <th:block th:if="${currentRoleKey == 'superadmin' or currentRoleKey == 'admin'}">
+      <div class="sb-head">Work</div>
+      <a class="sb-toggle sb-single" href="/admin/view-clients" data-also="/admin/add-client /admin/view-archived-clients /admin/view-projects"><i class="fas fa-building sb-ico"></i><span>Clients</span></a>
+      <a class="sb-toggle sb-single" href="/admin/view-all-projects" data-also="/admin/add-project /admin/view-archived-projects /admin/view-tasks"><i class="fas fa-diagram-project sb-ico"></i><span>Projects</span></a>
+      <a class="sb-toggle sb-single" href="/admin/view-all-tasks" data-also="/admin/add-task"><i class="fas fa-list-check sb-ico"></i><span>Tasks</span></a>
+      <a class="sb-toggle sb-single" href="/admin/view-all-subtasks" data-also="/admin/add-subtask /admin/view-subtask-supervisors /admin/assign-supervisors /admin/assign-employees"><i class="fas fa-sitemap sb-ico"></i><span>Subtasks</span></a>
+      <div class="sb-head">People</div>
+      <a class="sb-toggle sb-single" href="/admin/view-all-employees" data-also="/admin/users/archived /superadmin/view-admins /admin/view-supervisors /admin/view-solutions-managers /admin/view-project-managers /supervisor/add-employee /admin/view-employee-subtasks"><i class="fas fa-users sb-ico"></i><span>People</span></a>
+      <a class="sb-toggle sb-single" href="/admin/users"><i class="fas fa-user-shield sb-ico"></i><span>Users &amp; Roles</span></a>
+      <a class="sb-toggle sb-single" href="/manage/reset-password"><i class="fas fa-user-lock sb-ico"></i><span>Reset Passwords</span></a>
+      <a class="sb-toggle sb-single" href="/approvals" data-also="/admin/location-admins"><i class="fas fa-circle-check sb-ico"></i><span>Approvals</span><span class="sb-badge red" th:if="${approvalCount != null and approvalCount > 0}" th:text="${approvalCount}">0</span></a>
+      <div class="sb-head">Reports</div>
+      <a class="sb-toggle sb-single" href="/project-manager/pull-summary-reports"><i class="fas fa-chart-column sb-ico"></i><span>Summary Reports</span></a>
+      <a class="sb-toggle sb-single" href="/project-manager/pull-full-reports"><i class="fas fa-file-lines sb-ico"></i><span>Full Reports</span></a>
+      <a class="sb-toggle sb-single" href="/qa"><i class="fas fa-user-check sb-ico"></i><span>QA Follow-ups</span></a>
+      <a class="sb-toggle sb-single" href="/qa/send-result"><i class="fas fa-clipboard-check sb-ico"></i><span>Send QA Result</span></a>
+      <a class="sb-toggle sb-single" href="/messages/compose"><i class="fas fa-envelope sb-ico"></i><span>Send Email</span></a>
+      <a class="sb-toggle sb-single" href="/admin/monthly-summaries"><i class="fas fa-envelope-open-text sb-ico"></i><span>Monthly Summaries</span></a>
+      <div class="sb-head">Setup</div>
+      <a class="sb-toggle sb-single" href="/admin/work-catalogue"><i class="fas fa-book sb-ico"></i><span>Work Catalogue</span></a>
+      <a class="sb-toggle sb-single" href="/admin/public-holidays"><i class="fas fa-calendar-day sb-ico"></i><span>Public Holidays</span></a>
+      <a class="sb-toggle sb-single" href="/admin/batch-upload-projects"><i class="fas fa-file-arrow-up sb-ico"></i><span>Batch Upload</span></a>
+      <a class="sb-toggle sb-single" href="/admin/view-task-names" data-also="/admin/add-task-name"><i class="fas fa-tags sb-ico"></i><span>Task Names</span></a>
+      <a class="sb-toggle sb-single" href="/admin/view-subtask-names" data-also="/admin/add-subtask-name"><i class="fas fa-tag sb-ico"></i><span>Subtask Names</span></a>
+      <a class="sb-toggle sb-single" href="/settings/email" data-also="/settings"><i class="fas fa-gear sb-ico"></i><span>Settings</span></a>
+      </th:block>
+      <th:block th:if="${currentRoleKey == 'supervisor'}">
+      <th:block th:if="${canOrganise}">
+      <div class="sb-head">Create</div>
+      <a class="sb-toggle sb-single" href="/admin/add-client"><i class="fas fa-building sb-ico"></i><span>New Client</span></a>
+      <a class="sb-toggle sb-single" href="/admin/add-project"><i class="fas fa-folder-plus sb-ico"></i><span>New Project</span></a>
+      <a class="sb-toggle sb-single" href="/admin/add-task"><i class="fas fa-list-check sb-ico"></i><span>New Task</span></a>
+      <a class="sb-toggle sb-single" href="/admin/add-subtask"><i class="fas fa-square-plus sb-ico"></i><span>New Subtask</span></a>
+      <a class="sb-toggle sb-single" href="/approvals"><i class="fas fa-hourglass-half sb-ico"></i><span>My Requests</span><span class="sb-badge amber" th:if="${myPendingRequests != null and myPendingRequests > 0}" th:title="${myPendingRequests} + ' waiting for admin approval'" th:text="${myPendingRequests}">0</span></a>
+      </th:block>
+      <div class="sb-head">People</div>
+      <a class="sb-toggle sb-single" href="/supervisor/add-employee"><i class="fas fa-user-plus sb-ico"></i><span>Add Employee</span></a>
+      <a class="sb-toggle sb-single" href="/supervisor/batch-employee-upload"><i class="fas fa-file-arrow-up sb-ico"></i><span>Batch Upload</span></a>
+      <a class="sb-toggle sb-single" th:if="${isOfficeSupervisor == true}" href="/supervisor/project-supervisors"><i class="fas fa-user-tie sb-ico"></i><span>Project Supervisors</span></a>
+      <div class="sb-head">Work</div>
+      <a class="sb-toggle sb-single" href="/supervisor/my-subtasks" data-also="/supervisor/view-employees /supervisor/view-subtask-dashboard /supervisor/pull-subtaskreport /supervisor/pull-full-subtaskreport /supervisor/view-productivity-logs"><i class="fas fa-list-check sb-ico"></i><span>My Subtasks</span></a>
+      <div class="sb-head">Reports</div>
+      <a class="sb-toggle sb-single" href="/project-manager/pull-summary-reports"><i class="fas fa-chart-column sb-ico"></i><span>Summary Reports</span></a>
+      <a class="sb-toggle sb-single" href="/project-manager/pull-full-reports"><i class="fas fa-file-lines sb-ico"></i><span>Full Reports</span></a>
+      <a class="sb-toggle sb-single" href="/qa"><i class="fas fa-user-check sb-ico"></i><span>QA Follow-ups</span></a>
+      <a class="sb-toggle sb-single" href="/messages/compose" data-also="/messages/sent"><i class="fas fa-envelope sb-ico"></i><span>Send Email</span></a>
+      <a class="sb-toggle sb-single" href="/settings/email/activity"><i class="fas fa-paper-plane sb-ico"></i><span>Sent Emails</span></a>
+      <div class="sb-head">Administration</div>
+      <a class="sb-toggle sb-single" href="/manage/reset-password"><i class="fas fa-user-lock sb-ico"></i><span>Reset User Passwords</span></a>
+      </th:block>
+      <th:block th:if="${currentRoleKey == 'pm'}">
+      <div class="sb-head">Create</div>
+      <a class="sb-toggle sb-single" href="/admin/add-client"><i class="fas fa-building sb-ico"></i><span>New Client</span></a>
+      <a class="sb-toggle sb-single" href="/admin/add-project"><i class="fas fa-folder-plus sb-ico"></i><span>New Project</span></a>
+      <a class="sb-toggle sb-single" href="/admin/add-task"><i class="fas fa-list-check sb-ico"></i><span>New Task</span></a>
+      <a class="sb-toggle sb-single" href="/admin/add-subtask"><i class="fas fa-square-plus sb-ico"></i><span>New Subtask</span></a>
+      <a class="sb-toggle sb-single" href="/approvals"><i class="fas fa-hourglass-half sb-ico"></i><span>My Requests</span><span class="sb-badge amber" th:if="${myPendingRequests != null and myPendingRequests > 0}" th:title="${myPendingRequests} + ' waiting for admin approval'" th:text="${myPendingRequests}">0</span></a>
+      <div class="sb-head">Work</div>
+      <a class="sb-toggle sb-single" href="/project-manager/view-tasks"><i class="fas fa-list-check sb-ico"></i><span>Tasks &amp; Subtasks</span></a>
+      <div class="sb-head">Reports</div>
+      <a class="sb-toggle sb-single" href="/project-manager/pull-summary-reports"><i class="fas fa-chart-column sb-ico"></i><span>Summary Reports</span></a>
+      <a class="sb-toggle sb-single" href="/project-manager/pull-full-reports"><i class="fas fa-file-lines sb-ico"></i><span>Full Reports</span></a>
+      <a class="sb-toggle sb-single" href="/qa"><i class="fas fa-user-check sb-ico"></i><span>QA Follow-ups</span></a>
+      <a class="sb-toggle sb-single" href="/qa/send-result"><i class="fas fa-clipboard-check sb-ico"></i><span>Send QA Result</span></a>
+      <a class="sb-toggle sb-single" href="/messages/compose" data-also="/messages/sent"><i class="fas fa-envelope sb-ico"></i><span>Send Email</span></a>
+      <a class="sb-toggle sb-single" href="/settings/email/activity"><i class="fas fa-paper-plane sb-ico"></i><span>Sent Emails</span></a>
+      <a class="sb-toggle sb-single" href="/settings/email/templates"><i class="fas fa-pen-to-square sb-ico"></i><span>Email Templates</span></a>
+      </th:block>
+      <th:block th:if="${currentRoleKey == 'solutions'}">
+      <div class="sb-head">Targets</div>
+      <a class="sb-toggle sb-single" href="/solutions-manager/set-target"><i class="fas fa-bullseye sb-ico"></i><span>Subtask Targets</span></a>
+      <a class="sb-toggle sb-single" href="/solutions-manager/set-target-levels"><i class="fas fa-layer-group sb-ico"></i><span>Level Targets</span></a>
+      <div class="sb-head">Administration</div>
+      <a class="sb-toggle sb-single" href="/settings/email" data-also="/settings"><i class="fas fa-gear sb-ico"></i><span>Settings</span></a>
+      </th:block>
+      <th:block th:if="${currentRoleKey == 'employee'}">
+      <div class="sb-head">Productivity</div>
+      <a class="sb-toggle sb-single" href="/employee/fill-productivity"><i class="fas fa-circle-plus sb-ico"></i><span>Create Productivity Entry</span></a>
+      <a class="sb-toggle sb-single" href="/employee/view-productivity-logs"><i class="fas fa-list-ul sb-ico"></i><span>My Logs</span></a>
+      <a class="sb-toggle sb-single" href="/employee/my-month"><i class="fas fa-calendar-check sb-ico"></i><span>Monthly Timesheet</span></a>
+      </th:block>
+    </nav>
+    <button type="button" class="sb-collapse" id="sbCollapse"><i class="fas fa-angles-left sb-ico"></i><span>Collapse menu</span></button>
+    <script>
+      (function () {
+        var path = location.pathname.replace(/\/$/, '') || '/';
+        var best = null;
+        document.querySelectorAll('#waveSidebar a[href]').forEach(function (a) {
+          var h = a.getAttribute('href').split('?')[0].replace(/\/$/, '');
+          [h].concat((a.getAttribute('data-also') || '').split(' ')).forEach(function (u) {
+            if (u && (u === path || (u.length > 11 && path.indexOf(u + '/') === 0))) { if (!best || u.length > best.h.length) best = { a: a, h: u }; }
+          });
+        });
+        if (!best) return;
+        best.a.classList.add('active');
+        var sub = best.a.closest('.sb-sub');
+        if (sub) { sub.classList.add('show'); var b = document.querySelector('[data-bs-target="#' + sub.id + '"]'); if (b) { b.classList.remove('collapsed'); b.setAttribute('aria-expanded', 'true'); } }
+      })();
+    </script>
+    <script>
+      (function () {
+        var side = document.getElementById('waveSidebar'), btn = document.getElementById('sbCollapse');
+        // One section open at a time, so the menu stays short.
+        side.querySelectorAll('.sb-sub').forEach(function (s) { s.setAttribute('data-bs-parent', '#waveSidebar'); });
+        function rail(on) {
+          document.body.classList.toggle('sb-rail', on);
+          btn.title = on ? 'Expand menu' : 'Collapse menu';
+          btn.setAttribute('aria-label', btn.title);
+          btn.querySelector('i').className = 'fas sb-ico ' + (on ? 'fa-angles-right' : 'fa-angles-left');
+          side.querySelectorAll('.sb-toggle').forEach(function (t) { t.title = on ? t.textContent.trim() : ''; });
+          localStorage.setItem('waveSidebarRail', on ? '1' : '0');
+        }
+        rail(localStorage.getItem('waveSidebarRail') === '1');
+        btn.addEventListener('click', function () { rail(!document.body.classList.contains('sb-rail')); });
+        // Choosing a section while collapsed opens the menu again so its links can be seen.
+        side.querySelectorAll('button.sb-toggle').forEach(function (t) {
+          t.addEventListener('click', function () { if (document.body.classList.contains('sb-rail') && window.innerWidth >= 992) rail(false); });
+        });
+        document.addEventListener('DOMContentLoaded', function () {
+          var find = document.getElementById('sbFind');
+          find.addEventListener('input', function () {
+            var q = find.value.trim().toLowerCase();
+            side.querySelectorAll('nav .sb-group').forEach(function (g) {
+              var head = g.querySelector('.sb-toggle').textContent.toLowerCase(), sub = g.querySelector('.sb-sub'), any = false;
+              sub.querySelectorAll('.sb-link').forEach(function (l) { var hit = !q || head.indexOf(q) > -1 || l.textContent.toLowerCase().indexOf(q) > -1; l.hidden = !hit; any = any || hit; });
+              g.hidden = !!q && !any;
+              sub.classList.toggle('show', q ? any : !!sub.querySelector('.active'));
+            });
+            side.querySelectorAll('nav .sb-single').forEach(function (l) { l.hidden = !!q && l.textContent.toLowerCase().indexOf(q) < 0; });
+          });
+          // Footer on one line
+          document.querySelectorAll('.footer br').forEach(function (br) { br.replaceWith(' \u00b7 '); });
+          var a = side.querySelector('a.active'); if (a) a.scrollIntoView({ block: 'nearest' });
+        });
+      })();
+    </script>
+  </aside>
+</body>
+</html>

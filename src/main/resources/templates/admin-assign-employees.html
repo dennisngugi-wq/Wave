@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Assign People</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+    <style>
+        .btn-subtask { background-color: #304675; color: white; font-size: 0.8rem; padding: 0.3rem 0.7rem; border-radius: 0.5rem; }
+        .btn-subtask:hover { background-color: #698ea3; color: white; }
+        .disabled-link { pointer-events: none; cursor: not-allowed; opacity: 0.5; text-decoration: none; }
+    </style>
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+
+<body>
+  <div class="container" style="padding: 0;">
+    <!-- Header -->
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+
+    <!-- Main Body -->
+    <div class="table-wrapper wt-assign">
+      <div class="d-flex flex-wrap align-items-start justify-content-between gap-2">
+        <div>
+          <h4 class="mb-1" th:text="'Assign ' + ${kind} + ' · ' + ${subtask.subtaskName}">Assign</h4>
+          <p class="text-muted mb-2" th:text="${kind == 'supervisors'} ? 'Tick everyone who should supervise this subtask, then save.' : 'Tick everyone who should record work on this subtask, then save.'">Tick, then save.</p>
+        </div>
+        <div th:if="${kind == 'supervisors'}">
+          <a th:unless="${all}" class="btn btn-sm btn-outline-secondary" th:href="@{'/admin/assign-supervisors/' + ${subtask.id}(all=true)}"><i class="fas fa-users me-1"></i> Show all users</a>
+          <a th:if="${all}" class="btn btn-sm btn-outline-secondary" th:href="@{'/admin/assign-supervisors/' + ${subtask.id}}"><i class="fas fa-user-tie me-1"></i> Only supervisors</a>
+        </div>
+      </div>
+      <p class="small text-muted mb-2" th:if="${kind == 'supervisors'}" th:text="${all} ? 'Showing every active user. Anyone you tick can supervise this subtask.' : 'Showing people with the supervisor role. Use Show all users to pick someone else.'"></p>
+      <form method="post" th:action="@{'/admin/assign-' + ${kind} + '/' + ${subtask.id}}">
+        <input type="hidden" name="all" th:value="${all}">
+        <div class="as-bar">
+          <input type="search" class="form-control" id="wtFind" placeholder="Search by name, Staff ID or office" aria-label="Search people">
+          <span class="as-seg" role="group" aria-label="Show"><button type="button" class="on" data-show="all">Everyone</button><button type="button" data-show="on">Assigned only</button></span>
+          <span class="as-count"><b id="asTicked" th:text="${assignedPeople.size()}">0</b> ticked</span>
+        </div>
+        <div class="wt-people as-list">
+          <div class="as-h" th:if="${!assignedPeople.isEmpty()}"><i class="fas fa-check-circle"></i> Assigned now (<span th:text="${assignedPeople.size()}"></span>)</div>
+          <label th:each="e : ${assignedPeople}" class="as-on"><input type="checkbox" class="form-check-input" name="personIds" th:value="${e.id}" checked>
+            <b th:text="${e.name}">Name</b> <small th:text="${e.username} + (${e.office != null} ? ' · ' + ${e.office} : '') + (${kind == 'supervisors' and !e.supervisor} ? ' · ' + ${e.type} : '')"></small></label>
+          <div class="as-h" th:if="${!otherPeople.isEmpty()}" th:text="${assignedPeople.isEmpty()} ? 'Everyone (' + ${otherPeople.size()} + ')' : 'Not assigned (' + ${otherPeople.size()} + ')'"></div>
+          <label th:each="e : ${otherPeople}"><input type="checkbox" class="form-check-input" name="personIds" th:value="${e.id}">
+            <b th:text="${e.name}">Name</b> <small th:text="${e.username} + (${e.office != null} ? ' · ' + ${e.office} : '') + (${kind == 'supervisors' and !e.supervisor} ? ' · ' + ${e.type} : '')"></small></label>
+          <p th:if="${assignedPeople.isEmpty() and otherPeople.isEmpty()}" class="text-muted m-2" th:text="'No ' + ${kind} + ' yet.'">Nobody yet.</p>
+          <p class="text-muted m-2" id="asNone" hidden>Nobody matches your search.</p>
+        </div>
+        <div class="d-flex gap-2 justify-content-end mt-3">
+          <button type="button" class="btn wt-ghost" onclick="history.back()">Cancel</button>
+          <button type="submit" class="btn btn-custom text-white">Save assignments</button>
+        </div>
+      </form>
+      <style>
+        .as-bar { display:flex; gap:.75rem; align-items:center; margin-bottom:.5rem; } .as-bar input { flex:1; }
+        .as-count { white-space:nowrap; color:#667085; font-size:.85rem; } .as-count b { color:#304675; }
+        .as-h { font-size:.75rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#304675; background:#eef2fa; padding:.4rem .75rem; margin:.25rem 0; border-radius:6px; position:sticky; top:0; z-index:1; }
+        .as-list label.as-on { background:#f7f9fc; }
+        .as-seg { display:inline-flex; border:1px solid #d0d5dd; border-radius:999px; overflow:hidden; flex:none; } .as-seg button { border:0; background:#fff; color:#344054; font-size:.8rem; padding:.3rem .75rem; } .as-seg button.on { background:#304675; color:#fff; }
+        .as-list.only-on .as-h:not(:first-child), .as-list.only-on label:not(.as-on) { display:none; }
+      </style>
+      <script>
+        (function () {
+          var find = document.getElementById('wtFind'), none = document.getElementById('asNone');
+          find.addEventListener('input', function () {
+            var q = this.value.trim().toLowerCase(), n = 0;
+            document.querySelectorAll('.wt-people label').forEach(function (l) { l.hidden = l.textContent.toLowerCase().indexOf(q) < 0; if (!l.hidden) n++; });
+            none.hidden = n > 0;
+          });
+          // Everyone (people in this subtask first, then the rest) or only the people already in it.
+          document.querySelector('.as-seg').addEventListener('click', function (e) {
+            var b = e.target.closest('button'); if (!b) return;
+            this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+            document.querySelector('.wt-people').classList.toggle('only-on', b.dataset.show === 'on');
+          });
+          document.querySelector('.wt-people').addEventListener('change', function () {
+            document.getElementById('asTicked').textContent = document.querySelectorAll('.wt-people input:checked').length;
+          });
+        })();
+      </script>
+    </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
+      <div class="row footer">
+        <div class="col-12">
+          Work Analytics Value Evaluation Tool<br />
+          Copyright &copy; 2025 by Digital Divide Data.<br />
+          All Rights Reserved.
+        </div>
+      </div>
+    </div>
+
+    <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+
+</html>

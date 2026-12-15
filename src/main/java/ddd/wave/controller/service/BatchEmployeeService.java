@@ -65,7 +65,8 @@ public class BatchEmployeeService {
 						"Row " + r.getRowNum() + ": No subtask found with ID " + r.getSubtaskId());
 			}
 			String providedName = r.getSubtaskName();
-			if (providedName == null || providedName.isBlank() || !providedName.equals(s.getSubtaskName())) {
+			// Only older files carry a SubtaskName column as a check; subtasks picked on the page need none.
+			if (providedName != null && !providedName.isBlank() && !providedName.trim().equalsIgnoreCase(s.getSubtaskName().trim())) {
 				throw new IllegalArgumentException("Row " + r.getRowNum() + ": SubtaskName \"" + providedName
 						+ "\" does not match subtask \"" + s.getSubtaskName() + "\" for ID " + r.getSubtaskId());
 			}
@@ -77,18 +78,26 @@ public class BatchEmployeeService {
 
 		// ---- 3) Build all Employees in memory ----
 		List<Employee> toSave = new ArrayList<>(rows.size());
-		for (TempEmployeeRow r : rows) {
+		java.util.Map<String, List<TempEmployeeRow>> byPerson = rows.stream().collect(Collectors
+				.groupingBy(TempEmployeeRow::getEmployeeId, java.util.LinkedHashMap::new, Collectors.toList()));
+		for (List<TempEmployeeRow> own : byPerson.values()) {
+			TempEmployeeRow r = own.get(0);
+			ddd.wave.config.UploadProgress.set(15 + toSave.size() * 80 / rows.size());
 			Employee e = new Employee();
 			e.setFullName(r.getFullName());
 			e.setUsername(r.getEmployeeId());
 			e.setEmail(r.getEmail());
-			e.setPassword(bCryptPasswordEncoder.encode(startPassword)); // keep same security behavior
+			e.setPassword(bCryptPasswordEncoder.encode(r.getEmployeeId())); // first password is the Staff ID
+			e.setMustChangePassword(true); // they choose their own at first sign-in
 			e.setActive(true);
 			e.setRoles(Set.of(employeeRole));
 
 			// attach default + specific subtask
 			List<Subtask> assigned = new ArrayList<>(defaultSubtasks);
-			assigned.add(subtasksById.get(r.getSubtaskId()));
+			for (TempEmployeeRow o : own) {
+				Subtask s = subtasksById.get(o.getSubtaskId());
+				if (!assigned.contains(s)) assigned.add(s);
+			}
 			e.setSubtasks(assigned);
 
 			// if you maintain the bidirectional side, do it once here without saving

@@ -5,180 +5,37 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WAVE | Admin Panel</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
+    <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
 
 
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
     <style>
-        body {
-            background-color: #abc9da;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            overflow-x: hidden;
-            overflow-y: auto;
-
-        }
-
-        .header,
-        .footer {
-            background-color: #698ea3;
-            padding: 1rem;
-        }
-
-        .header h3 {
-            color: #ffffff;
-            margin: 0;
-        }
-
-        .header h6 a,
-        .logout {
-            color: #304675;
-            text-decoration: none;
-        }
-
-        .header h6 span {
-            color: #ffffff;
-        }
-
-        .footer {
-            text-align: center;
-            color: #f7fafc;
-            font-size: 0.9rem;
-        }
-
-        .panel-wrapper {
-            background: #ffffff;
-            border-radius: 1rem;
-            padding: 2rem;
-            margin: 2rem auto;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-            overflow: visible;
-            padding-bottom: 5rem;
-            max-width: 700px;
-            /* don't clip dropdown */
-        }
-
-        .card-custom {
-            background-color: #f0f7fa;
-            border: none;
-            border-radius: 0.75rem;
-            transition: transform 0.2s ease-in-out;
-            position: relative;
-        }
-
-        .card-custom:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 0 15px rgba(0, 0, 0, 0.15);
-        }
-
-        .card-custom .card-body h5 {
-            color: #304675;
-        }
-
-        .card-body {
-            padding-bottom: 2rem;
-            /* make more vertical space */
-        }
-
-        .dropdown-menu {
-            position: absolute !important;
-            /* Force it out of card flow */
-            z-index: 9999 !important;
-            /* Sit on top of other cards */
-        }
-
-
-        img.logo {
-            max-height: 60px;
-        }
-
-        .dropdown-menu .dropdown-item:focus,
-        .dropdown-menu .dropdown-item:hover,
-        .dropdown-menu .dropdown-item:active {
-            background-color: #698ea3;
-            /* your theme color */
-            color: #ffffff;
-            /* white text when hovering */
-        }
-
-        .card,
-        .card-body,
-        .row,
-        .col-md-4 {
-            overflow: visible !important;
-        }
-
-
-        /* Branded button */
-        .btn-brand {
-            background-color: #304675;
-            color: #ffffff;
-            border: none;
-            border-radius: 0.5rem;
-            padding: 0.6rem 1.2rem;
-            font-weight: 600;
-            transition: background-color 0.2s ease-in-out;
-        }
-
-        .btn-brand:hover {
-            background-color: #698ea3;
-            color: #ffffff;
-        }
-
-        /* Optional: tighter form controls */
-        .form-control {
-            border: 1px solid #abc9da;
-            border-radius: 0.5rem;
-        }
-
-        .form-control:focus {
-            border-color: #698ea3;
-            box-shadow: 0 0 0 0.2rem rgba(105, 142, 163, 0.25);
-        }
-
-        .form-label {
-            font-weight: 500;
-            color: #304675;
-            margin-bottom: 0.5rem;
-        }
+        .panel-wrapper { background: #ffffff; border-radius: 1rem; padding: 2rem; margin: 2rem auto; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); overflow: visible; padding-bottom: 5rem; max-width: 700px; }
+        .card-custom { background-color: #ffffff; border: 1px solid #e3e3e3; border-radius: 0.75rem; transition: transform 0.2s ease-in-out; position: relative; }
+        .card-body { padding-bottom: 2rem; }
+        .dropdown-menu { position: absolute !important; z-index: 9999 !important; }
+        .card, .card-body, .row, .col-md-4 { overflow: visible !important; }
+        .btn-brand { background-color: #304675; color: #ffffff; border: none; border-radius: 0.5rem; padding: 0.6rem 1.2rem; font-weight: 600; transition: background-color 0.2s ease-in-out; }
+        .btn-brand:hover { background-color: #698ea3; color: #ffffff; }
     </style>
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
 </head>
 
 <body>
     <div class="container" style="padding: 0;">
         <!-- Header -->
-        <div class="row header align-items-center">
-            <div class="col-md-4 d-flex align-items-center">
-                <img src="../images/logo.png" alt="WAVE Logo" class="logo">
-            </div>
-
-            <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
-                <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
-                <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
-                    <!-- Home Icon -->
-                    <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
-                        <i class="fas fa-home"></i>
-                    </a>
-
-                    <!-- Welcome & Links -->
-                    <span th:text="'Welcome ' + ${currentUser}">Welcome Admin</span> &nbsp;|&nbsp;
-                    <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
-                    &nbsp;|&nbsp;
-
-                    <!-- Logout Button -->
-                    <form th:action="@{/logout}" method="post" style="display:inline;">
-                        <button type="submit" class="btn p-0 m-0 text-white logout"
-                            style="text-decoration: none;">Logout</button>
-                    </form>
-                </h6>
-            </div>
-        </div>
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
 
         <div class="panel-wrapper">
             <h4 class="mb-4 text-center" style="color: #304675; font-weight: 600;">
                 Update Level Targets
             </h4>
-            <form th:action="@{/solutions-manager/set-target-levels}" th:object="${setTargetLevelForm}" method="post">
+            <form th:action="@{/solutions-manager/set-target-levels}" th:object="${setTargetLevelForm}" method="post" novalidate>
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label for="veryHigh" class="form-label">Very High Target</label>
@@ -209,6 +66,10 @@
 
         </div>
         <!-- Footer -->
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
         <div class="row footer">
             <div class="col-12">
                 Work Analytics Value Evaluation Tool<br />
@@ -217,7 +78,9 @@
             </div>
         </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
 </body>
 <script>
     // For each dropdown: when it opens, move its menu to body and position it; restore on hide.

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Top bar: brand on the left; notifications and the profile menu on the right. -->
+<div th:fragment="topbar" class="row header align-items-center wave-topbar">
+  <link rel="stylesheet" th:href="@{/css/topbar.css}">
+  <div class="col-auto d-flex align-items-center gap-3">
+    <button type="button" class="tb-btn d-lg-none" id="tbMenuBtn" aria-label="Open menu" hidden><i class="fas fa-bars"></i></button>
+    <a href="/dashboard" title="Dashboard"><img th:src="@{/images/logo.png}" alt="WAVE Logo" class="logo"></a>
+    <span class="tb-title d-none d-md-inline">Work Analytics Value Evaluation Tool</span>
+    <nav class="tb-crumbs" aria-label="Breadcrumb"><a href="/dashboard">Home</a><span>/</span><b id="tbCrumb"></b></nav>
+  </div>
+
+  <div class="col-auto d-flex align-items-center gap-2 ms-auto">
+    <!-- Notifications -->
+    <div class="dropdown">
+      <button type="button" class="tb-btn" id="tbBell" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Notifications">
+        <i class="fas fa-bell"></i><span class="tb-badge" id="tbBellCount" style="display:none;">0</span>
+      </button>
+      <script type="application/json" id="tbServerItems" th:utext="${bellItemsJson} ?: '[]'">[]</script>
+      <span id="waveFlash" hidden th:if="${waveNotice}" th:attr="data-msg=${waveNotice}"></span>
+      <div class="dropdown-menu dropdown-menu-end tb-menu tb-notifs">
+        <div class="tb-menu-head d-flex justify-content-between align-items-center">
+          <strong>Notifications</strong>
+          <button type="button" class="btn btn-link btn-sm p-0" id="tbClear">Clear all</button>
+        </div>
+        <div id="tbNotifList"><div class="tb-empty">No notifications.</div></div>
+      </div>
+    </div>
+
+    <!-- Profile menu -->
+    <div class="dropdown">
+      <button type="button" class="tb-profile" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+        <span class="tb-avatar" id="tbAvatar" th:attr="data-name=${currentUserName}">?</span>
+        <span class="tb-who d-none d-sm-flex">
+          <span class="tb-name" th:text="${currentUserName}">Name</span>
+          <span class="tb-role" th:text="${currentUserRole}">Role</span>
+        </span>
+        <i class="fas fa-chevron-down tb-caret"></i>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end tb-menu">
+        <li class="tb-menu-head">
+          <div class="fw-semibold" th:text="${currentUserName}">Name</div>
+          <div class="small text-muted" th:text="${currentUserRole}">Role</div>
+        </li>
+        <li><a class="dropdown-item" href="/profile"><i class="far fa-id-card"></i> My profile</a></li>
+        <li><a class="dropdown-item" href="/changePassword"><i class="fas fa-key"></i> Change password</a></li>
+        <li th:if="${canResetPasswords}"><a class="dropdown-item" href="/manage/reset-password"><i class="fas fa-user-lock"></i> Reset user passwords</a></li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+          <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="dropdown-item text-danger logout"><i class="fas fa-right-from-bracket"></i> Log out</button>
+          </form>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Pages differ in what they load: make sure dropdowns/modals and icons work everywhere.
+      // Only when the page loaded nothing of its own (checked after it has finished loading, to avoid loading it twice).
+      window.addEventListener('load', function () {
+        if (!window.bootstrap) {
+          var s = document.createElement('script');
+          s.src = '/vendor/bootstrap/bootstrap.bundle.min.js'; document.head.appendChild(s);
+        }
+      });
+      if (!document.querySelector('link[href*="font-awesome"]')) {
+        var l = document.createElement('link'); l.rel = 'stylesheet';
+        l.href = '/vendor/fontawesome/css/all.min.css'; document.head.appendChild(l);
+      }
+      // Menu button (phones/tablets) opens the sidebar when the page has one
+      var mb = document.getElementById('tbMenuBtn');
+      document.addEventListener('DOMContentLoaded', function () {   // the sidebar comes later in the page
+        if (mb && document.getElementById('waveSidebar')) {
+          mb.hidden = false;
+          mb.addEventListener('click', function () { document.body.classList.toggle('sb-open'); });
+          var bd = document.getElementById('sbBackdrop'); if (bd) bd.addEventListener('click', function () { document.body.classList.remove('sb-open'); });
+          document.querySelectorAll('#waveSidebar a').forEach(function (a) { a.addEventListener('click', function () { document.body.classList.remove('sb-open'); }); });
+        }
+      });
+      // Slim down while scrolling
+      var bar = document.querySelector('.wave-topbar');
+      function onScroll() { bar.classList.toggle('scrolled', window.scrollY > 20); }
+      window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+      // Breadcrumb: the page's own title, without the system name
+      document.getElementById('tbCrumb').textContent = document.title.replace(/^\s*WAVE\s*\|\s*/i, '').replace(/^.*(Panel|Dashboard)$/, 'Dashboard') || 'Dashboard';
+      // Initials for the avatar
+      document.querySelectorAll('.tb-avatar').forEach(function (a) {
+        var p = (a.dataset.name || '').trim().split(/\s+/).filter(Boolean);
+        a.textContent = ((p[0] || '?')[0] + (p.length > 1 ? p[p.length - 1][0] : '')).toUpperCase();
+      });
+      // Notifications = the recent messages the system showed in this browser
+      var list = document.getElementById('tbNotifList'), badge = document.getElementById('tbBellCount');
+      var ICON = { error: 'fa-circle-xmark text-danger', warning: 'fa-triangle-exclamation text-warning', success: 'fa-circle-check text-success', info: 'fa-circle-info text-primary' };
+      function ago(t) { var s = Math.floor((Date.now() - t) / 1000); if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago'; return new Date(t).toLocaleDateString(); }
+      function render() {
+        var items = JSON.parse(localStorage.getItem('waveNotifs') || '[]');
+        var seen = Number(localStorage.getItem('waveNotifsSeen') || 0);
+        var unread = items.filter(function (i) { return i.at > seen; }).length;
+        // A forgotten timer stays here, whatever is cleared, until it is saved or discarded.
+        var role = document.getElementById('waveRole'), run = null;
+        try { run = JSON.parse(localStorage.getItem('waveTrackingState')); } catch (e) {}
+        var left = !!(role && role.dataset.role === 'employee' && run && run.startMs && Date.now() - run.startMs > 16 * 36e5);
+        var count = unread + (left ? 1 : 0);
+        badge.textContent = count > 9 ? '9+' : count; badge.style.display = count ? '' : 'none';
+        list.innerHTML = '';
+        if (left) {
+          var f = document.createElement('button'); f.type = 'button'; f.className = 'tb-item new w-100 border-0 text-start'; f.id = 'tbForgot';
+          f.innerHTML = '<i class="fas ' + ICON.warning + '"></i><div><div class="tb-msg">Timer left running. Click to update your end time or discard.</div><small class="text-muted"></small></div>';
+          f.querySelector('small').textContent = 'Started ' + new Date(run.startMs).toLocaleString();
+          f.onclick = function () { if (window.WaveForgotten) window.WaveForgotten.open(); };
+          list.appendChild(f);
+        }
+        // From the server: approvals waiting for you, decisions on what you created.
+        var server = []; try { server = JSON.parse(document.getElementById('tbServerItems').textContent || '[]'); } catch (e) {}
+        server.forEach(function (i) {
+          var d = document.createElement('a'); d.className = 'tb-item new text-decoration-none'; d.href = i.href;
+          d.innerHTML = '<i class="fas ' + (ICON[i.t] || ICON.info) + '"></i><div><div class="tb-msg"></div><small class="text-muted"></small></div>';
+          d.querySelector('.tb-msg').textContent = i.m; d.querySelector('small').textContent = i.s || ''; list.appendChild(d);
+        });
+        count += server.length; badge.textContent = count > 9 ? '9+' : count; badge.style.display = count ? '' : 'none';
+        if (!items.length) { if (!left && !server.length) list.innerHTML = '<div class="tb-empty">No notifications.</div>'; return; }
+        items.forEach(function (i) {
+          var d = document.createElement('div'); d.className = 'tb-item' + (i.at > seen ? ' new' : '');
+          d.innerHTML = '<i class="fas ' + (ICON[i.t] || ICON.info) + '"></i><div><div class="tb-msg"></div><small class="text-muted">' + ago(i.at) + '</small></div>';
+          d.querySelector('.tb-msg').textContent = i.m; list.appendChild(d);
+        });
+      }
+      document.getElementById('tbBell').addEventListener('click', function () { setTimeout(function () { localStorage.setItem('waveNotifsSeen', String(Date.now())); render(); }, 400); });
+      document.getElementById('tbClear').addEventListener('click', function () { localStorage.setItem('waveNotifs', '[]'); render(); });
+      document.addEventListener('wave:notify', render); window.addEventListener('storage', render);
+      localStorage.removeItem('waveNotifs');   // earlier versions stored toast messages here
+      window.addEventListener('load', function () { var f = document.getElementById('waveFlash'); if (f && window.WaveToast) window.WaveToast.info(f.getAttribute('data-msg'), 9000); });
+      render();
+    })();
+  </script>
+</div>
+</body>
+</html>

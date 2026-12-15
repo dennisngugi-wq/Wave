@@ -1,13 +1,20 @@
 package ddd.wave.bind;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+
 import ddd.wave.entity.Supervisor;
 
 public class SupervisorForm {
 
 	// private Long id;
 	private Long id;
+	@NotBlank(message = "Full name is required.")
 	private String fullName;
+	@NotBlank(message = "Username is required.")
 	private String username;
+	@NotBlank(message = "Email is required.")
+	@Email(message = "Enter a valid email address, e.g. name@digitaldividedata.com.")
 	private String email;
 
 	// Getters and Setters

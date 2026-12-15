@@ -43,4 +43,27 @@ public class Employee extends User {
 	public void setSubtasks(List<Subtask> subtasks) {   
 		this.subtasks = subtasks;
 	}
+
+	// What this person is assigned to, for the People list. Downtime and leave are open to everyone, so they are left out.
+	private static boolean isRealWork(Task t) {
+		return !"Project Down Time".equalsIgnoreCase(t.getTaskName()) && t.getProjects().stream()
+				.anyMatch(p -> !ddd.wave.config.CompanyActivity.PROJECT.equals(p.getProjectName()));
+	}
+
+	public List<String> getAssignedSubtaskNames() {
+		return subtasks.stream().filter(s -> s.getTasks().stream().anyMatch(Employee::isRealWork))
+				.map(Subtask::getSubtaskName).distinct().sorted().toList();
+	}
+
+	public List<String> getAssignedTaskNames() {
+		return subtasks.stream().flatMap(s -> s.getTasks().stream()).filter(Employee::isRealWork).map(Task::getTaskName)
+				.distinct().sorted().toList();
+	}
+
+	public List<String> getAssignedProjectNames() {
+		return subtasks.stream().flatMap(s -> s.getTasks().stream()).filter(Employee::isRealWork)
+				.flatMap(t -> t.getProjects().stream())
+				.filter(p -> !p.isArchived() && !ddd.wave.config.CompanyActivity.PROJECT.equals(p.getProjectName()))
+				.map(Project::getProjectName).distinct().sorted().toList();
+	}
 }

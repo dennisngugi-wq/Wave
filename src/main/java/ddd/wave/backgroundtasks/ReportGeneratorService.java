@@ -80,7 +80,7 @@ public class ReportGeneratorService {
 					headerRow.createCell(0).setCellValue("Project Name");
 					headerRow.createCell(1).setCellValue("Task Name");
 					headerRow.createCell(2).setCellValue("Subtask Name");
-					headerRow.createCell(3).setCellValue("Employee ID");
+					headerRow.createCell(3).setCellValue("Staff ID");
 					headerRow.createCell(4).setCellValue("Employee Name");
 					headerRow.createCell(5).setCellValue("Supervisors");
 					headerRow.createCell(6).setCellValue("Report Start Date");

@@ -36,6 +36,12 @@ import jakarta.servlet.http.HttpServletResponse;
 @Controller
 public class ProjectManagerController {
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.SubtaskTeam subtaskTeam;
+
+	@Autowired
+	private ddd.wave.service.SubtaskSupervisors subtaskSupervisors;
+
 	@Autowired
 	private TaskRepository taskRepository;
 	
@@ -44,15 +50,34 @@ public class ProjectManagerController {
 	
 	@Autowired
 	private EmployeeRepository employeeRepository;
+
+	@Autowired
+	private ddd.wave.repo.ProjectRepository projectRepository;
+
+	/** project code -> office (NBO, PNH, VTE, OTHER), so reports can be picked office by office. */
+	private Map<String, String> officeByProjectCode() {
+		Map<String, String> m = new java.util.HashMap<>();
+		for (ddd.wave.entity.Project p : projectRepository.findAll()) {
+			m.put(p.getProjectCode(), p.getOffice() == null ? "OTHER" : p.getOffice().name());
+		}
+		return m;
+	}
 	
+	@Autowired
+	private ddd.wave.service.ReportScope reportScope;
+
 	@Autowired
 	private AllSubtasksFullReportGeneratorService allSubtasksFullReportGeneratorService;
 
 	@Autowired
 	private AllSubtasksSummaryReportGeneratorService allSubtasksSummaryReportGeneratorService;
 
+	@Autowired
+	private ddd.wave.service.TeamDashboard teamDashboard;
+
 	@GetMapping("/project-manager/panel")
-	public String projectManagerPanel() {
+	public String projectManagerPanel(org.springframework.security.core.Authentication auth, org.springframework.ui.Model model) {
+		model.addAttribute("team", teamDashboard.build(auth));
 
 		return "project-manager-panel";
 	}
@@ -95,32 +120,13 @@ public class ProjectManagerController {
 	}
 	
 	@GetMapping("/project-manager/view-subtask-employees/{subtaskId}")
-	public String viewSubtaskEmployees(@PathVariable Long subtaskId, @RequestParam(defaultValue = "0") int page,
-			Model model) {
-
-		// Get the subtask
-		Optional<Subtask> subtaskOp = subtaskRepository.findById(subtaskId);
-		if (subtaskOp.isEmpty()) {
-			model.addAttribute("message", "Cannot find the specified subtask");
-			return "error";
-		}
-
-		Subtask subtask = subtaskOp.get();
-
-		Pageable pageable = PageRequest.of(page, 10);
-		Page<Employee> employeePage = employeeRepository.findBySubtasksId(subtaskId, pageable);
-
-		// Add data for UI
-		model.addAttribute("subtask", subtask);
-		model.addAttribute("employees", employeePage.getContent()); // Current page employees
-		model.addAttribute("currentPage", page);
-		model.addAttribute("totalPages", employeePage.getTotalPages());
-
-		return "supervisor-view-employees"; // Shared UI
+	public String viewSubtaskEmployees(@PathVariable Long subtaskId) {
+		// The team page needs the team view model that the supervisor controller builds; reuse it (as the admin menu does).
+		return "redirect:/supervisor/view-employees/" + subtaskId;
 	}
-	
+
 	@GetMapping("/project-manager/view-subtask-supervisors/{subtaskId}")
-	public String viewSubtaskSupervisors(@PathVariable Long subtaskId, Model model) { 
+	public String viewSubtaskSupervisors(@PathVariable Long subtaskId, Model model, @RequestParam(name = "range", required = false) String teamRange) { 
 
 		Optional<Subtask> subTaskOp = subtaskRepository.findById(subtaskId);
 
@@ -135,7 +141,9 @@ public class ProjectManagerController {
 
 		model.addAttribute("subtask", subtask);
 		model.addAttribute("supervisors", supervisors);
+		subtaskSupervisors.fill(model, subtaskId, org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication());
 
+		subtaskTeam.fill(model, subtask, teamRange);
 		return "project-manager-view-subtask-supervisors"; 
 	}
 	
@@ -162,55 +170,20 @@ public class ProjectManagerController {
 	
 	
 	@GetMapping("/project-manager/pull-full-reports")
-	public String projectManagerPullFullReports(Model model) {
-
-		List<Subtask> subtasks = subtaskRepository.findBySubTaskStatus(SubTaskStatus.OPEN);
-
-		// Keys/rows (Java 16+ records; use POJOs if needed)
-		record ProjectKey(String code, String name) {
-		}
-		record TaskKey(Long id, String name) {
-		}
-		record SubtaskRow(Long subtaskId, String subtaskName, String projectCode, String projectName, Long taskId,
-				String taskName) {
-		}
-
-		// helpers
-		java.util.function.Function<java.util.List<String>, String> firstStr = l -> (l != null && !l.isEmpty())
-				? l.get(0)
-				: null;
-		java.util.function.Function<java.util.List<Long>, Long> firstLong = l -> (l != null && !l.isEmpty()) ? l.get(0)
-				: null;
-
-		// flatten
-		var rows = subtasks.stream()
-				.map(s -> new SubtaskRow(s.getId(), s.getSubtaskName(), firstStr.apply(s.getProjectCodes()), // <<— use
-																												// codes
-						firstStr.apply(s.getProjectNames()), firstLong.apply(s.getTaskIds()),
-						firstStr.apply(s.getTaskNames())))
-				.sorted(java.util.Comparator.comparing(SubtaskRow::projectName, java.text.Collator.getInstance())
-						.thenComparing(SubtaskRow::projectCode, java.text.Collator.getInstance())
-						.thenComparing(SubtaskRow::taskName, java.text.Collator.getInstance())
-						.thenComparing(r -> String.valueOf(r.taskId()), java.text.Collator.getInstance())
-						.thenComparing(SubtaskRow::subtaskName, java.text.Collator.getInstance())
-						.thenComparing(r -> String.valueOf(r.subtaskId())))
-				.toList();
-
-		// group: Project(code) -> Task(id) -> Subtasks
-		Map<ProjectKey, Map<TaskKey, java.util.List<SubtaskRow>>> projectTaskMap = rows.stream()
-				.collect(java.util.stream.Collectors.groupingBy(r -> new ProjectKey(r.projectCode(), r.projectName()),
-						java.util.LinkedHashMap::new,
-						java.util.stream.Collectors.groupingBy(r -> new TaskKey(r.taskId(), r.taskName()),
-								java.util.LinkedHashMap::new, java.util.stream.Collectors.toList())));
-
-		model.addAttribute("projectTaskMap", projectTaskMap);
+	public String projectManagerPullFullReports(Model model, org.springframework.security.core.Authentication auth) {
+		var layout = reportScope.layoutFor(auth);
+		model.addAttribute("projectTaskMap", layout.tree());
+		model.addAttribute("officeByCode", layout.officeByCode());
+		model.addAttribute("reportScope", layout.scopeLabel());
 		return "project-manager-subtasks-full-report";
 	}
+
 
 	@PostMapping("/project-manager/request-full-reports")
 	@ResponseBody
 	public ResponseEntity<?> requestBulkReport(@RequestParam("subtaskIds") List<Long> subtaskIds,
-			@RequestParam("startDate") LocalDate startDate, @RequestParam("endDate") LocalDate endDate) {
+			@RequestParam("startDate") LocalDate startDate, @RequestParam("endDate") LocalDate endDate, org.springframework.security.core.Authentication auth) {
+		subtaskIds = reportScope.allowedOnly(auth, subtaskIds); // only what this person may report on
 
 		if (subtaskIds == null || subtaskIds.isEmpty()) {
 			return ResponseEntity.badRequest().body(Map.of("error", "Please select at least one subtask."));
@@ -235,61 +208,26 @@ public class ProjectManagerController {
 	}
 
 	@GetMapping("/project-manager/download-full-report/{jobId}")
-	public void downloadBulkReport(@PathVariable String jobId, HttpServletResponse response)
-			throws java.io.IOException {
-		allSubtasksFullReportGeneratorService.streamResult(jobId, response); // Set headers + stream file (xlsx/csv/zip)
+	public void downloadBulkReport(@PathVariable String jobId, @RequestParam(defaultValue = "xlsx") String format,
+			HttpServletResponse response) throws java.io.IOException {
+		allSubtasksFullReportGeneratorService.streamResult(jobId, format, response); // Set headers + stream file (xlsx/csv/zip)
 	}
 
 	@GetMapping("/project-manager/pull-summary-reports")
-	public String projectManagerPullSummaryReports(Model model) {
-
-		List<Subtask> subtasks = subtaskRepository.findBySubTaskStatus(SubTaskStatus.OPEN);
-
-		// Keys/rows (Java 16+ records; use POJOs if needed)
-		record ProjectKey(String code, String name) {
-		}
-		record TaskKey(Long id, String name) {
-		}
-		record SubtaskRow(Long subtaskId, String subtaskName, String projectCode, String projectName, Long taskId,
-				String taskName) {
-		}
-
-		// helpers
-		java.util.function.Function<java.util.List<String>, String> firstStr = l -> (l != null && !l.isEmpty())
-				? l.get(0)
-				: null;
-		java.util.function.Function<java.util.List<Long>, Long> firstLong = l -> (l != null && !l.isEmpty()) ? l.get(0)
-				: null;
-
-		// flatten
-		var rows = subtasks.stream()
-				.map(s -> new SubtaskRow(s.getId(), s.getSubtaskName(), firstStr.apply(s.getProjectCodes()), // <<— use
-																												// codes
-						firstStr.apply(s.getProjectNames()), firstLong.apply(s.getTaskIds()),
-						firstStr.apply(s.getTaskNames())))
-				.sorted(java.util.Comparator.comparing(SubtaskRow::projectName, java.text.Collator.getInstance())
-						.thenComparing(SubtaskRow::projectCode, java.text.Collator.getInstance())
-						.thenComparing(SubtaskRow::taskName, java.text.Collator.getInstance())
-						.thenComparing(r -> String.valueOf(r.taskId()), java.text.Collator.getInstance())
-						.thenComparing(SubtaskRow::subtaskName, java.text.Collator.getInstance())
-						.thenComparing(r -> String.valueOf(r.subtaskId())))
-				.toList();
-
-		// group: Project(code) -> Task(id) -> Subtasks
-		Map<ProjectKey, Map<TaskKey, java.util.List<SubtaskRow>>> projectTaskMap = rows.stream()
-				.collect(java.util.stream.Collectors.groupingBy(r -> new ProjectKey(r.projectCode(), r.projectName()),
-						java.util.LinkedHashMap::new,
-						java.util.stream.Collectors.groupingBy(r -> new TaskKey(r.taskId(), r.taskName()),
-								java.util.LinkedHashMap::new, java.util.stream.Collectors.toList())));
-
-		model.addAttribute("projectTaskMap", projectTaskMap);
-		return "project-manager-subtasks-summary-report"; // Thymeleaf page below
+	public String projectManagerPullSummaryReports(Model model, org.springframework.security.core.Authentication auth) {
+		var layout = reportScope.layoutFor(auth);
+		model.addAttribute("projectTaskMap", layout.tree());
+		model.addAttribute("officeByCode", layout.officeByCode());
+		model.addAttribute("reportScope", layout.scopeLabel());
+		return "project-manager-subtasks-summary-report";
 	}
+
 
 	@PostMapping("/project-manager/request-summary-reports")
 	@ResponseBody
 	public ResponseEntity<?> requestBulkSummary(@RequestParam("subtaskIds") List<Long> subtaskIds,
-			@RequestParam("startDate") LocalDate startDate, @RequestParam("endDate") LocalDate endDate) {
+			@RequestParam("startDate") LocalDate startDate, @RequestParam("endDate") LocalDate endDate, org.springframework.security.core.Authentication auth) {
+		subtaskIds = reportScope.allowedOnly(auth, subtaskIds); // only what this person may report on
 
 		if (subtaskIds == null || subtaskIds.isEmpty()) {
 			return ResponseEntity.badRequest().body(Map.of("error", "Please select at least one subtask."));
@@ -309,7 +247,8 @@ public class ProjectManagerController {
 	}
 
 	@GetMapping("/project-manager/download-summary-report/{jobId}")
-	public void downloadBulkSummary(@PathVariable String jobId, HttpServletResponse response) throws IOException {
-		allSubtasksSummaryReportGeneratorService.streamResult(jobId, response);
+	public void downloadBulkSummary(@PathVariable String jobId, @RequestParam(defaultValue = "xlsx") String format,
+			HttpServletResponse response) throws IOException {
+		allSubtasksSummaryReportGeneratorService.streamResult(jobId, format, response);
 	}
 }

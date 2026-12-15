@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | My Dashboard</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+
+<body>
+  <div class="container" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+
+        <section class="emp-hero">
+          <div>
+            <h4>Hello, <span th:text="${currentUserName}">there</span></h4>
+            <p>Here is how your work is going. Start tracking when you begin a task.</p>
+          </div>
+          <a href="/employee/fill-productivity" class="btn btn-primary emp-cta"><i class="fas fa-play"></i> Create productivity entry</a>
+        </section>
+
+        <section class="emp-kpis">
+          <div class="emp-kpi"><span class="emp-kpi-ico"><i class="far fa-clock"></i></span><div><div class="emp-kpi-val" th:text="${todayTime}">0h 00m</div><div class="emp-kpi-lbl">Logged today</div></div></div>
+          <div class="emp-kpi"><span class="emp-kpi-ico"><i class="fas fa-cubes"></i></span><div><div class="emp-kpi-val" th:text="${todayUnits}">0</div><div class="emp-kpi-lbl">Units today</div></div></div>
+          <div class="emp-kpi"><span class="emp-kpi-ico"><i class="far fa-calendar-check"></i></span><div><div class="emp-kpi-val" th:text="${weekTime}">0h 00m</div><div class="emp-kpi-lbl">This week</div></div></div>
+          <div class="emp-kpi"><span class="emp-kpi-ico"><i class="fas fa-list-check"></i></span><div><div class="emp-kpi-val" th:text="${assignedCount}">0</div><div class="emp-kpi-lbl">Subtasks assigned</div></div></div>
+        </section>
+
+        <div class="emp-grid">
+          <section class="emp-panel">
+            <div class="d-flex justify-content-between align-items-baseline mb-1">
+              <h5 class="m-0">This week</h5>
+              <span class="emp-weeklbl" th:text="${weekLabel}">1 Jan – 5 Jan</span>
+            </div>
+            <div class="emp-week-sub"><span th:text="${weekGoalMet}">0</span> day(s) reached 8h so far. Green bars hit the goal; dashed days have not happened yet.</div>
+            <div class="emp-bars">
+              <div class="emp-bar" th:each="b : ${bars}" th:classappend="'is-' + ${b['state']} + (${b['goal']} ? ' is-goal' : '')"
+                   th:title="${b['state'] == 'future'} ? 'Not here yet' : ${b['label']} + ': ' + ${b['time']}">
+                <div class="emp-bar-time" th:text="${b['time']}">0h</div>
+                <div class="emp-bar-track"><div class="emp-bar-fill" th:style="'height:' + ${b['pct']} + '%'"></div></div>
+                <div class="emp-bar-day"><b th:text="${b['label']}">Mon</b><small th:text="${b['date']}">1</small></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="emp-panel">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <h5 class="m-0">Latest entries</h5>
+              <a href="/employee/view-productivity-logs" class="emp-link">View all <i class="fas fa-arrow-right"></i></a>
+            </div>
+            <div class="emp-empty" th:if="${#lists.isEmpty(recent)}">No entries yet. Your first one will show up here.</div>
+            <ul class="emp-list" th:unless="${#lists.isEmpty(recent)}">
+              <li th:each="p : ${recent}">
+                <div class="emp-list-main">
+                  <div class="emp-list-title" th:text="${p.subtask.subtaskName}">Subtask</div>
+                  <div class="emp-list-sub" th:text="${p.projectName} + ' · ' + ${p.date} + ' · ' + ${p.startTime} + '–' + ${p.endTime}">Project</div>
+                </div>
+                <div class="emp-list-side">
+                  <div class="emp-list-dur" th:text="${p.formattedDuration}">00:00</div>
+                  <div class="emp-list-units" th:text="${p.unitsCompleted} + ' units'">0 units</div>
+                </div>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
+    <div class="row footer">
+      <div class="col-12">
+        Work Analytics Value Evaluation Tool<br />
+        Copyright &copy; 2025 by Digital Divide Data.<br />
+        All Rights Reserved.
+      </div>
+    </div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+</html>

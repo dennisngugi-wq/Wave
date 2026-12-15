@@ -5,340 +5,233 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WAVE | Productivity Logs</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="/vendor/flatpickr/flatpickr.min.css">
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
   <style>
-    body {
-      background-color: #abc9da;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-      margin: 0;
-      overflow-x: hidden;
-    }
-
-    .header,
-    .footer {
-      background-color: #698ea3;
-      padding: 1rem;
-    }
-
-    .header h3 {
-      color: #ffffff;
-      margin: 0;
-    }
-
-    .header h6 a {
-      color: #304675;
-      text-decoration: none;
-    }
-
-    .header h6 span {
-      color: #ffffff;
-    }
-
-    .footer {
-      text-align: center;
-      color: #f7fafc;
-      font-size: 0.9rem;
-    }
-
-    .table-wrapper {
-      background: #ffffff;
-      border-radius: 1rem;
-      padding: 2rem;
-      margin: 2rem auto;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-    }
-
-    .custom-table {
-      border: 1px solid #ccc;
-      border-radius: 10px;
-      overflow: hidden;
-    }
-
-    .custom-table th {
-      background-color: #698ea3;
-      color: #ffffff;
-      text-transform: uppercase;
-      font-size: 0.9rem;
-      text-align: center;
-    }
-
-    .custom-table td {
-      text-align: center;
-      vertical-align: middle;
-      font-size: 0.9rem;
-      background-color: #ffffff;
-    }
-
-    .custom-table tbody tr:nth-child(odd) td {
-      background-color: #f0f7fa;
-    }
-
-    .custom-table th,
-    .custom-table td {
-      border: 1px solid #dee2e6;
-      padding: 0.75rem;
-    }
-
-    .custom-table tbody tr:hover td {
-      background-color: #e4eff5;
-    }
-
-    .pagination {
-      justify-content: center;
-    }
-
-    .page-link {
-      color: #304675;
-    }
-
-    .page-item.active .page-link {
-      background-color: #304675;
-      border-color: #304675;
-      color: #fff;
-    }
-
-    .edit-icon {
-      color: #304675;
-      cursor: pointer;
-      font-size: 1.2rem;
-    }
-
-    .edit-icon:hover {
-      color: #698ea3;
-    }
-
-    img.logo {
-      max-height: 60px;
-    }
-
-    /* Breadcrumb pill styling */
-    .breadcrumb-pill {
-      display: inline-block;
-      background-color: #304675;
-      color: #fff;
-      padding: 0.5rem 1rem;
-      border-radius: 0.25rem;
-      font-size: 1.1rem;
-      position: relative;
-      /* optional: add a subtle shadow to lift it off the page */
-      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-    }
-
-    /* Arrow pointer on the right */
-    .breadcrumb-pill::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      right: -0.75rem;
-      transform: translateY(-50%);
-      border-top: 0.75rem solid transparent;
-      border-bottom: 0.75rem solid transparent;
-      border-left: 0.75rem solid #304675;
-    }
+    .wave-main .emp-hero, .wave-main .emp-kpis, .wave-main .table-wrapper { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
+    @media (min-width: 992px) { .wave-main .emp-kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
+    .period-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 4px; margin-bottom: .75rem; background: #e9edf3; border-radius: 10px; }
+    .period-tabs > * { padding: .45rem 1rem; border-radius: 8px; font-weight: 600; color: #4b5563; text-decoration: none; }
+    .period-tabs .is-on { background: #304675; color: #fff; }
+    .period-tabs button { border: 0; background: transparent; }
+    .custom-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; margin-bottom: .75rem; }
+    .custom-range[hidden] { display: none; }
   </style>
 </head>
 
 <body>
   <div class="container" style="padding: 0;">
     <!-- Header -->
-    <div class="row header align-items-center">
-      <div class="col-md-4 d-flex align-items-center">
-        <img src="../../images/logo.png" alt="WAVE Logo" class="logo">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+
+    <section class="emp-hero">
+      <div>
+        <h4 th:text="${staffView} ? 'Productivity logs: ' + ${logOwner} : 'My productivity logs'">My productivity logs</h4>
+        <p th:text="${staffView} ? 'Review this person\'s entries. Filter by date, project, subtask, result or notes.' : 'Every entry you have recorded. Filter by date, project or result to find what you need.'">Every entry you have recorded.</p>
       </div>
+      <a th:unless="${staffView}" href="/employee/fill-productivity" class="btn btn-primary emp-cta"><i class="fas fa-plus"></i> Create productivity entry</a>
+    </section>
 
-      <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
-        <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
-        <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
-          <!-- Home Icon -->
-          <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
-            <i class="fas fa-home"></i>
-          </a>
-
-          <!-- Welcome & Links -->
-          <span th:text="'Welcome ' + ${currentUserName}">Welcome Supervisor</span> &nbsp;|&nbsp;
-          <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
-          &nbsp;|&nbsp;
-
-          <!-- Logout Button -->
-          <form th:action="@{/logout}" method="post" style="display:inline;">
-            <button type="submit" class="btn p-0 m-0 text-white logout" style="text-decoration: none;">Logout</button>
-          </form>
-        </h6>
+    <div class="emp-continue" th:if="${continueEntry != null and !staffView}">
+      <span class="emp-continue-ico"><i class="fas fa-rotate-right"></i></span>
+      <div class="emp-continue-txt">
+        <strong>Pressed Save by mistake?</strong>
+        <span th:text="'You can resume ' + ${continueEntry.subtask.subtaskName.trim()} + ' (' + ${#temporals.format(continueEntry.startTime, 'HH:mm')} + ' to ' + ${#temporals.format(continueEntry.endTime, 'HH:mm')} + '). The timer starts again from ' + ${#temporals.format(continueEntry.startTime, 'HH:mm')} + ' and the time since you saved counts as a break.'">You can carry on with this entry.</span>
       </div>
+      <button type="button" class="btn btn-primary" id="continueEntryBtn" th:attr="data-id=${continueEntry.id}"><i class="fas fa-play"></i> Resume this entry</button>
     </div>
 
-    <!-- Main Body -->
+    <nav class="period-tabs" th:unless="${staffView}" aria-label="Period">
+      <a th:href="@{${logsBase}(range='week')}" th:classappend="${period == 'week'} ? 'is-on'">This week</a>
+      <a th:href="@{${logsBase}(range='month')}" th:classappend="${period == 'month'} ? 'is-on'">This month</a>
+      <a th:href="@{${logsBase}(range='lastmonth')}" th:classappend="${period == 'lastmonth'} ? 'is-on'">Last month</a>
+      <a th:href="@{${logsBase}(range='all')}" th:classappend="${period == 'all'} ? 'is-on'">All time</a>
+      <button type="button" id="customTab" aria-controls="customRange" th:attr="aria-expanded=${period == 'custom'}" th:classappend="${period == 'custom'} ? 'is-on'">Custom</button>
+    </nav>
+    <form method="get" class="custom-range" id="customRange" th:unless="${staffView}" th:action="@{${logsBase}}" th:hidden="${period != 'custom'}">
+      <div class="wv-date"><label for="crFrom">From</label><input type="date" id="crFrom" name="from" class="form-control" th:value="${fFrom}"></div>
+      <div class="wv-date"><label for="crTo">To</label><input type="date" id="crTo" name="to" class="form-control" th:value="${fTo}"></div>
+      <button type="submit" class="btn btn-primary">Show</button>
+    </form>
+
+    <section class="emp-kpis">
+      <div class="emp-kpi"><span class="emp-kpi-ico"><i class="fas fa-list-ul"></i></span><div><div class="emp-kpi-val" th:text="${totalEntries}">0</div><div class="emp-kpi-lbl" th:text="${staffView} ? (${filtersActive} ? 'Entries (of ' + ${allEntries} + ')' : 'Entries') : 'Entries ' + ${periodLabel}">Entries</div></div></div>
+      <div class="emp-kpi"><span class="emp-kpi-ico"><i class="far fa-clock"></i></span><div><div class="emp-kpi-val" th:text="${totalTime}">0h 00m</div><div class="emp-kpi-lbl" th:text="${staffView} ? 'Total time' : 'Time worked ' + ${periodLabel}">Total time</div></div></div>
+      <div class="emp-kpi"><span class="emp-kpi-ico"><i class="fas fa-mug-hot"></i></span><div><div class="emp-kpi-val" th:text="${totalBreak}">0h 00m</div><div class="emp-kpi-lbl" th:text="${staffView} ? 'Break time' : 'Break time ' + ${periodLabel}">Break time</div></div></div>
+      <div class="emp-kpi"><span class="emp-kpi-ico"><i class="fas fa-cubes"></i></span><div><div class="emp-kpi-val" th:text="${totalUnits}">0</div><div class="emp-kpi-lbl" th:text="${staffView} ? 'Total units' : 'Units ' + ${periodLabel}">Total units</div></div></div>
+      <div class="emp-kpi" th:if="${staffView}"><span class="emp-kpi-ico bad"><i class="fas fa-arrow-trend-down"></i></span><div><div class="emp-kpi-val" th:text="${belowCount}">0</div><div class="emp-kpi-lbl">Below target</div></div></div>
+    </section>
+
     <div class="table-wrapper">
-
-      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
-        <!-- Heading -->
-        <h4 class="mb-0 flex-grow-1">
-          <span class="breadcrumb-pill">Productivity logs</span>
-        </h4>
-
-        <!-- Toolbar Buttons -->
-        <div class="d-flex align-items-center flex-nowrap gap-2">
-          <a href="/dashboard" class="btn btn-custom text-white" style="background-color: #304675;">
-            <i class="fas fa-home me-1"></i> Home
-          </a>
+      <!-- Filters (sent to the server, so they cover every page, not just this one) -->
+      <form method="get" class="lf" id="logFilters" th:action="@{${logsBase}}">
+        <input type="hidden" name="range" value="all" th:if="${period == 'all'}">
+        <div class="lf-top">
+          <div class="wv-filter lf-search"><i class="fas fa-magnifying-glass"></i><input type="search" name="q" class="form-control" th:value="${fQ}" placeholder="Search project, task, subtask or notes" aria-label="Search logs"></div>
+          <button type="button" class="wv-btn lf-toggle" id="lfToggle" aria-expanded="false" aria-controls="lfPanel"><i class="fas fa-sliders"></i> Filters <span class="lf-badge" id="lfBadge" hidden>0</span></button>
+          <a th:href="@{${logsBase}}" class="wv-btn" th:if="${filtersActive}"><i class="fas fa-xmark"></i> Reset</a>
+          <span class="wv-spacer"></span>
+          <span class="wv-count" th:text="${totalEntries} + (${totalEntries == 1} ? ' entry' : ' entries') + (${filtersActive} ? ' match' : '')">0 entries</span>
+          <div class="wv-sel lf-size"><label for="lfSize">Rows</label>
+            <select id="lfSize" name="size" class="form-select" data-no-search>
+              <option th:each="n : ${T(java.util.List).of(10,25,50,100)}" th:value="${n}" th:text="${n}" th:selected="${n == logPage.size}"></option></select></div>
         </div>
-      </div>
+
+        <div class="lf-panel" id="lfPanel" hidden>
+          <div class="lf-presets" role="group" aria-label="Quick dates">
+            <span>Quick dates</span>
+            <button type="button" data-range="today">Today</button>
+            <button type="button" data-range="week">This week</button>
+            <button type="button" data-range="7">Last 7 days</button>
+            <button type="button" data-range="month">This month</button>
+            <button type="button" data-range="lastmonth">Last month</button>
+          </div>
+          <div class="lf-row">
+            <div class="wv-date"><label for="lfFrom">From</label><input type="date" id="lfFrom" name="from" class="form-control" th:value="${fFrom}"></div>
+            <div class="wv-date"><label for="lfTo">To</label><input type="date" id="lfTo" name="to" class="form-control" th:value="${fTo}"></div>
+            <div class="wv-sel"><label for="lfProject">Project</label>
+              <select id="lfProject" name="project" class="form-select"><option value="">All projects</option>
+                <option th:each="o : ${projectOptions}" th:value="${o.value}" th:text="${o.label}" th:selected="${o.value == fProject}"></option></select></div>
+            <div class="wv-sel" th:if="${staffView}"><label for="lfSubtask">Subtask</label>
+              <select id="lfSubtask" name="subtask" class="form-select"><option value="">All subtasks</option>
+                <option th:each="o : ${subtaskOptions}" th:value="${o.value}" th:text="${o.label}" th:selected="${o.value == fSubtask}"></option></select></div>
+            <div class="wv-sel"><label for="lfPerf">Result</label>
+              <select id="lfPerf" name="perf" class="form-select" data-no-search>
+                <option value="">Any result</option>
+                <option th:each="o : ${T(java.util.List).of('exceeded:Exceeded target','met:Met target','close:Close to target','below:Below target','high:Check entry','notarget:No target set','time:Time recorded','downtime:Downtime','leave:Leave','late:Late entries')}"
+                        th:with="k=${#strings.substringBefore(o, ':')}" th:value="${k}" th:text="${#strings.substringAfter(o, ':')}" th:selected="${fPerf == k}"></option></select></div>
+            <div class="wv-sel"><label for="lfSort">Order</label>
+              <select id="lfSort" name="sort" class="form-select" data-no-search>
+                <option value="newest" th:selected="${fSort == 'newest'}">Newest first</option>
+                <option value="oldest" th:selected="${fSort == 'oldest'}">Oldest first</option></select></div>
+            <label class="lf-check" th:if="${staffView}"><input type="checkbox" name="notes" value="1" th:checked="${fNotes}"> Only with notes</label>
+          </div>
+          <div class="lf-actions">
+            <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Apply filters</button>
+            <a th:href="@{${logsBase}}" class="btn btn-secondary">Clear all</a>
+          </div>
+        </div>
+      </form>
+
       <div class="table-responsive">
-        <table class="table custom-table">
+        <table class="table custom-table" data-wv-tools-off>
           <thead>
             <tr>
-              <th>Project Name</th>
-              <th>Task Name</th>
-              <th>SubTask Name</th>
-              <th>Employee Name</th>
-              <th>Employee ID</th>
-              <th>Unit Type</th>
-              <th>Target per hour</th>
-              <th>Total Units Completed</th>
-              <th>Units per hour completed</th>
-              <th>Start Time</th>
-              <th>End Time</th>
-              <th>Duration</th>
               <th>Date</th>
-              <th th:if="${canDelete}">Delete</th>
-              <th>Edit</th>
+              <th>Day</th>
+              <th>Project</th>
+              <th>Task</th>
+              <th>Subtask</th>
+              <th>Start</th>
+              <th>End</th>
+              <th>Night shift</th>
+              <th>Breaks</th>
+              <th>Duration</th>
+              <th>Units</th>
+              <th>Units / hr</th>
+              <th>Target / hr</th>
+              <th>Result</th>
               <th>Notes</th>
             </tr>
           </thead>
           <tbody>
             <tr th:each="log : ${logPage.content}">
-
-              <td th:text="${log.getProjectName()}">Project Name</td>
-              <!--
-              <td th:attr="title=${#strings.listJoin(log.subtask.getProjectNames(), ', ')}" th:text="${log.subtask.getProjectNames().size() > 1 
-              ? log.subtask.getProjectNames().get(0) + ' ...' 
-              : log.subtask.getProjectNames().get(0)}">
-                Project
-              </td>-->
-
-              <td th:attr="title=${#strings.listJoin(log.subtask.getTaskNames(), ', ')}" th:text="${log.subtask.getTaskNames().size() > 1 
-              ? log.subtask.getTaskNames().get(0) + ' ...' 
-              : log.subtask.getTaskNames().get(0)}">
-                Task
-              </td>
-
-              <td th:text="${log.subtask.subtaskName}">SubTask</td>
-              <td th:text="${log.employee.fullName}">Employee</td>
-              <td th:text="${log.employee.username}">EMP ID</td>
-              <td th:text="${log.subtask.unitType}">Unit Type</td>
-              <td th:text="${log.subtask.targetProductivity}">Target</td>
-              <td th:text="${log.unitsCompleted}">Units</td>
-              <!-- when no time logged -->
-              <td th:if="${log.duration.zero}">0</td>
-
-              <!-- else show units/hour -->
-              <td th:unless="${log.duration.zero}" th:text="${#numbers.formatDecimal(log.unitsPerHour, 1, 2)}">
-              </td>
-              <td th:text="${log.startTime}">Start</td>
-              <td th:text="${log.endTime}">End</td>
-              <td th:text="${log.formattedDuration}">Duration</td>
-              <td th:text="${log.date}">Date</td>
-
-              <td th:if="${canDelete}">
-                <button class="btn btn-danger btn-delete" title="Delete Employee" th:attr="data-log-id=${log.id}">
-                  <i class="fas fa-trash-alt"></i>
-                </button>
-              </td>
-              <td>
-                <i class="fas fa-edit edit-icon"
-                  th:onclick="'window.location.href=\'/supervisor/edit-productivity-log/' + ${log.id} + '\''"></i>
-              </td>
-
-
-
-              <td style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
-                th:attr="title=${log.notes}" th:text="${log.notes}">Note</td>
+              <td class="is-mono"><span th:text="${log.date}">Date</span> <span class="wv-pill" th:if="${log.entryMode == 'MANUAL'}">Manual</span> <span class="wv-pill late" th:if="${log.late}" th:attr="title='Entered on ' + ${#temporals.format(log.recordedAt, 'd MMM yyyy, HH:mm')} + ' (' + ${log.daysLate} + (${log.daysLate == 1} ? ' day' : ' days') + ' after the work)' + (${log.lateReason != null and !log.lateReason.isEmpty()} ? '. Reason: ' + ${log.lateReason} : '')">Late</span></td>
+              <td th:text="${#strings.capitalize(#strings.toLowerCase(log.date.dayOfWeek))}">Monday</td>
+              <td th:text="${log.getProjectName()}">Project</td>
+              <td th:attr="title=${#strings.listJoin(log.subtask.getTaskNames(), ', ')}" th:text="${log.subtask.getTaskNames().isEmpty() ? '-' : log.subtask.getTaskNames().get(0)}">Task</td>
+              <td th:text="${log.subtask.subtaskName}">Subtask</td>
+              <td class="is-mono" th:text="${log.startTime}">Start</td>
+              <td class="is-mono"><span th:text="${log.endTime}">End</span> <span class="wv-pill" th:if="${log.endTime.isBefore(log.startTime)}" title="Finished the next day">+1 day</span></td>
+              <td th:text="${log.nightShift} ? 'Yes' : 'No'">No</td>
+              <td class="is-mono" th:text="${log.breaksShown == ''} ? '-' : ${log.breaksShown}">-</td>
+              <td class="is-mono"><span th:text="${log.formattedDuration}">Duration</span> <span class="wv-pill" th:if="${log.typingPracticeText != ''}" th:text="'Typing ' + ${log.typingPracticeText}"></span></td>
+              <td class="is-num" th:text="${log.unitsCompleted}">Units</td>
+              <td class="is-num" th:text="${!log.subtask.measured or log.duration.zero} ? '-' : ${#numbers.formatDecimal(log.unitsPerHour, 1, 2)}">0</td>
+              <td class="is-num" th:text="${log.subtask.measured and log.subtask.targetProductivity > 0} ? ${log.subtask.targetProductivity} : '-'">Target</td>
+              <td th:with="r=${log.result}"><span th:if="${r.label != '-'}" class="wv-pill" th:classappend="${r.tone}" th:attr="title=${r.hint}" th:text="${r.label}">Result</span><span th:if="${r.label == '-'}" class="text-muted">-</span></td>
+              <td class="emp-note" th:attr="title=${log.notes}" th:text="${log.notes}">Note</td>
             </tr>
           </tbody>
         </table>
       </div>
+      <div class="emp-empty" th:if="${#lists.isEmpty(logPage.content)}">
+        <span th:if="${filtersActive}">No entries match these filters. <a th:href="@{${logsBase}}">Reset filters</a></span>
+        <span th:unless="${filtersActive}" th:text="${staffView} ? 'No entries yet.' : 'Nothing recorded this week yet. Use the buttons above to see another period.'">No entries yet.</span>
+      </div>
 
-      <!-- Pagination (condensed with ellipses, themed) -->
       <nav aria-label="Page navigation" th:if="${logPage.totalPages > 1}" th:with="
-       total=${logPage.totalPages},
-       current=${logPage.number},
-       size=${logPage.size},
-       pad=${2},
+       total=${logPage.totalPages}, current=${logPage.number}, pad=${2},
        showAll=${total <= (2 * pad + 5)},
        start=${T(java.lang.Math).max(1, current - pad)},
-       end=${T(java.lang.Math).min(total - 2, current + pad)}
-     ">
+       end=${T(java.lang.Math).min(total - 2, current + pad)}">
         <ul class="pagination wave mt-4 justify-content-center">
-
-          <!-- Previous -->
-          <li class="page-item" th:classappend="${current == 0} ? 'disabled'">
-            <a class="page-link"
-              th:href="@{/employee/view-productivity-logs(page=${current > 0 ? current - 1 : 0}, size=${size})}">
-              Previous
-            </a>
-          </li>
-
-          <!-- If few pages, show all -->
+          <li class="page-item" th:classappend="${current == 0} ? 'disabled'"><a class="page-link" th:href="${pageHref + (current > 0 ? current - 1 : 0)}">Previous</a></li>
           <th:block th:if="${showAll}">
-            <li class="page-item" th:each="i : ${#numbers.sequence(0, total - 1)}"
-              th:classappend="${i == current} ? 'active'">
-              <a class="page-link" th:href="@{/employee/view-productivity-logs(page=${i}, size=${size})}">
-                [[${i + 1}]]
-              </a>
-            </li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, total - 1)}" th:classappend="${i == current} ? 'active'"><a class="page-link" th:href="${pageHref + i}">[[${i + 1}]]</a></li>
           </th:block>
-
-          <!-- Otherwise, condensed with ellipses -->
           <th:block th:unless="${showAll}">
-
-            <!-- First -->
-            <li class="page-item" th:classappend="${current == 0} ? 'active'">
-              <a class="page-link" th:href="@{/employee/view-productivity-logs(page=0, size=${size})}">1</a>
-            </li>
-
-            <!-- Left ellipsis -->
-            <li class="page-item disabled" th:if="${start > 1}">
-              <a class="page-link">...</a>
-            </li>
-
-            <!-- Window -->
-            <li class="page-item" th:each="i : ${#numbers.sequence(start, end)}"
-              th:classappend="${i == current} ? 'active'">
-              <a class="page-link" th:href="@{/employee/view-productivity-logs(page=${i}, size=${size})}">
-                [[${i + 1}]]
-              </a>
-            </li>
-
-            <!-- Right ellipsis -->
-            <li class="page-item disabled" th:if="${end < total - 2}">
-              <a class="page-link">...</a>
-            </li>
-
-            <!-- Last -->
-            <li class="page-item" th:classappend="${current == total - 1} ? 'active'">
-              <a class="page-link" th:href="@{/employee/view-productivity-logs(page=${total - 1}, size=${size})}">
-                [[${total}]]
-              </a>
-            </li>
-
+            <li class="page-item" th:classappend="${current == 0} ? 'active'"><a class="page-link" th:href="${pageHref + 0}">1</a></li>
+            <li class="page-item disabled" th:if="${start > 1}"><a class="page-link">...</a></li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(start, end)}" th:classappend="${i == current} ? 'active'"><a class="page-link" th:href="${pageHref + i}">[[${i + 1}]]</a></li>
+            <li class="page-item disabled" th:if="${end < total - 2}"><a class="page-link">...</a></li>
+            <li class="page-item" th:classappend="${current == total - 1} ? 'active'"><a class="page-link" th:href="${pageHref + (total - 1)}">[[${total}]]</a></li>
           </th:block>
-
-          <!-- Next -->
-          <li class="page-item" th:classappend="${current + 1 >= total} ? 'disabled'">
-            <a class="page-link"
-              th:href="@{/employee/view-productivity-logs(page=${current + 1 < total ? current + 1 : total - 1}, size=${size})}">
-              Next
-            </a>
-          </li>
-
+          <li class="page-item" th:classappend="${current + 1 >= total} ? 'disabled'"><a class="page-link" th:href="${pageHref + (current + 1 < total ? current + 1 : total - 1)}">Next</a></li>
         </ul>
       </nav>
 
     </div>
 
+    <script>
+      // Custom: pick any two dates.
+      (function () {
+        var tab = document.getElementById('customTab'), range = document.getElementById('customRange'); if (!tab || !range) return;
+        tab.addEventListener('click', function () { range.hidden = !range.hidden; tab.setAttribute('aria-expanded', String(!range.hidden)); });
+        range.addEventListener('submit', function (e) {
+          if (range.elements.from.value || range.elements.to.value) return;
+          e.preventDefault(); if (window.WaveToast) WaveToast.error('Choose the From and To dates.');
+        });
+      })();
+      (function () {
+        var f = document.getElementById('logFilters'); if (!f) return;
+        var from = f.elements.from, to = f.elements.to;
+        var panel = document.getElementById('lfPanel'), toggle = document.getElementById('lfToggle'), badge = document.getElementById('lfBadge');
+        var iso = function (d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+        // filters stay tucked away until asked for; the badge says how many are on
+        var n = 0;
+        (document.querySelector('.period-tabs a.is-on') ? ['project', 'subtask', 'perf'] : ['from', 'to', 'project', 'subtask', 'perf']).forEach(function (k) { if (f.elements[k] && f.elements[k].value) n++; });
+        if (f.elements.notes && f.elements.notes.checked) n++;
+        if (n) { badge.textContent = n; badge.hidden = false; }
+        toggle.addEventListener('click', function () {
+          panel.hidden = !panel.hidden; toggle.setAttribute('aria-expanded', String(!panel.hidden)); toggle.classList.toggle('is-open', !panel.hidden);
+        });
+        f.querySelectorAll('[data-range]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var t = new Date(), s = new Date(), r = b.dataset.range;
+            if (r === 'week') s.setDate(t.getDate() - ((t.getDay() + 6) % 7));
+            else if (r === '7') s.setDate(t.getDate() - 6);
+            else if (r === 'month') s.setDate(1);
+            else if (r === 'lastmonth') { s = new Date(t.getFullYear(), t.getMonth() - 1, 1); t = new Date(t.getFullYear(), t.getMonth(), 0); }
+            from.value = iso(s); to.value = iso(t); f.submit();
+          });
+        });
+        var size = document.getElementById('lfSize'); if (size) size.addEventListener('change', function () { f.submit(); });
+      })();
+    </script>
+
     <!-- Footer -->
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
     <div class="row footer">
       <div class="col-12">
         Work Analytics Value Evaluation Tool<br />
@@ -350,7 +243,7 @@
   <!-- Custom Delete Confirmation Modal -->
   <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content" style="border-radius: 1rem; background-color: #f0f7fa;">
+      <div class="modal-content" style="border-radius: 1rem; background-color: #ffffff; border: 1px solid #e3e3e3;">
         <div class="modal-header" style="background-color: #698ea3; border-bottom: none;">
           <h5 class="modal-title text-white" id="deleteModalLabel">Confirm Deletion</h5>
           <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -367,8 +260,8 @@
     </div>
   </div>
   <!-- Load Popper + Bootstrap JS first -->
-  <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.min.js"></script>
+  <script src="/vendor/popper/popper.min.js"></script>
+  <script src="/vendor/bootstrap/bootstrap.min.js"></script>
 
   <script>
     document.addEventListener('DOMContentLoaded', () => {
@@ -393,6 +286,13 @@
       });
     });
   </script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+  <script th:if="${entrySaved}">
+    // The server accepted the entry, so the copy kept in this browser can go.
+    ['waveManualDraft', 'waveTyping', 'waveEntrySelections', 'waveStoppedEntry', 'waveTrackingStart', 'waveStopBreaks'].forEach(function (k) { localStorage.removeItem(k); });
+  </script>
+  <script th:if="${continueEntry != null and !staffView}" th:src="@{/js/wave-continue.js}"></script>
 </body>
 
 </html>

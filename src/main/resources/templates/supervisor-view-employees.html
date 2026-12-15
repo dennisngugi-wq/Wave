@@ -5,224 +5,24 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>WAVE | Supervisor Employees</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
+    <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+    <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
 
-    <style>
-        body {
-            background-color: #abc9da;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            margin: 0;
-            overflow-x: hidden;
-        }
-
-        .header,
-        .footer {
-            background-color: #698ea3;
-            padding: 1rem;
-        }
-
-        .header h3 {
-            color: #ffffff;
-            margin: 0;
-        }
-
-        .header h6 a {
-            color: #304675;
-            text-decoration: none;
-        }
-
-        .header h6 span {
-            color: #ffffff;
-        }
-
-        .footer {
-            text-align: center;
-            color: #f7fafc;
-            font-size: 0.9rem;
-        }
-
-        .table-wrapper {
-            background: #ffffff;
-            border-radius: 1rem;
-            padding: 2rem;
-            margin: 2rem auto;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
-        }
-
-        .custom-table {
-            border: 1px solid #ccc;
-            border-radius: 10px;
-            overflow: hidden;
-        }
-
-        .custom-table th {
-            background-color: #698ea3;
-            color: #ffffff;
-            text-transform: uppercase;
-            font-size: 0.9rem;
-            text-align: center;
-        }
-
-        .custom-table td {
-            text-align: center;
-            vertical-align: middle;
-            font-size: 0.9rem;
-            background-color: #ffffff;
-        }
-
-        .custom-table tbody tr:nth-child(odd) td {
-            background-color: #f0f7fa;
-        }
-
-        .custom-table th,
-        .custom-table td {
-            border: 1px solid #dee2e6;
-            padding: 0.75rem;
-        }
-
-        .custom-table tbody tr:hover td {
-            background-color: #e4eff5;
-        }
-
-        .btn-view {
-            background-color: #304675;
-            color: #fff;
-            font-size: 0.9rem;
-            padding: 0.5rem 1rem;
-            border: none;
-            cursor: pointer;
-            border-radius: 5px;
-        }
-
-        .btn-view:hover {
-            background-color: #698ea3;
-        }
-
-        .edit-icon {
-            color: #304675;
-            cursor: pointer;
-            font-size: 1.2rem;
-        }
-
-        .edit-icon:hover {
-            color: #698ea3;
-        }
-
-        img.logo {
-            max-height: 60px;
-        }
-
-        .pagination {
-            justify-content: center;
-            margin-top: 1rem;
-        }
-
-        .pagination .page-link {
-            min-width: 2.25rem;
-            text-align: center;
-        }
-
-        .page-item .page-link {
-            color: #304675;
-            border: 1px solid #698ea3;
-            border-radius: 0.5rem;
-            margin: 0 0.2rem;
-            font-weight: 500;
-            background-color: #ffffff;
-            transition: all 0.3s ease;
-        }
-
-        .page-item .page-link:hover {
-            background-color: #e4eff5;
-            color: #304675;
-            border-color: #304675;
-        }
-
-        .page-item.active .page-link {
-            background-color: #304675;
-            border-color: #304675;
-            color: #ffffff;
-        }
-
-        .page-item.disabled .page-link {
-            background-color: #ccc;
-            color: #fff;
-            border-color: #ccc;
-        }
-
-        /* Breadcrumb pill styling */
-        .breadcrumb-pill {
-            display: inline-block;
-            background-color: #304675;
-            color: #fff;
-            padding: 0.5rem 1rem;
-            border-radius: 0.25rem;
-            font-size: 1.1rem;
-            position: relative;
-            /* optional: add a subtle shadow to lift it off the page */
-            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-        }
-
-        /* Arrow pointer on the right */
-        .breadcrumb-pill::after {
-            content: "";
-            position: absolute;
-            top: 50%;
-            right: -0.75rem;
-            transform: translateY(-50%);
-            border-top: 0.75rem solid transparent;
-            border-bottom: 0.75rem solid transparent;
-            border-left: 0.75rem solid #304675;
-        }
-
-        .btn-enable {
-            background-color: red;
-            color: white;
-        }
-
-        .btn-disable {
-            background-color: green;
-            color: white;
-        }
-
-        nav[aria-label="Employees pagination"] {
-            overflow-x: auto;
-        }
-
-        /* already inline in snippet */
-    </style>
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+    
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
 </head>
 
 <body>
     <div class="container" style="padding: 0;">
         <!-- Header -->
-        <div class="row header align-items-center">
-            <div class="col-md-4 d-flex align-items-center">
-                <img src="../../images/logo.png" alt="WAVE Logo" class="logo">
-            </div>
-
-            <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
-                <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
-                <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
-                    <!-- Home Icon -->
-                    <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size: 1.1rem;">
-                        <i class="fas fa-home"></i>
-                    </a>
-
-                    <!-- Welcome & Links -->
-                    <span th:text="'Welcome ' + ${currentUser}">Welcome Supervisor</span> &nbsp;|&nbsp;
-                    <a href="/changePassword" class="text-white" style="text-decoration: none;">Change Password</a>
-                    &nbsp;|&nbsp;
-
-                    <!-- Logout Button -->
-                    <form th:action="@{/logout}" method="post" style="display:inline;">
-                        <button type="submit" class="btn p-0 m-0 text-white logout"
-                            style="text-decoration: none;">Logout</button>
-                    </form>
-                </h6>
-            </div>
-        </div>
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div th:replace="~{fragments/subtask-team :: team}"></div>
 
         <!-- Main Body -->
         <div class="table-wrapper">
@@ -242,46 +42,93 @@
                 </div>
             </div>
 
+            <th:block th:if="${supCurrent != null}"><section th:replace="~{fragments/subtask-supervisors :: box}"></section></th:block>
+            <div class="alert alert-info" role="status" th:if="${memberNotice}" th:text="${memberNotice}"></div>
+            <div class="alert alert-danger" role="alert" th:if="${memberError}" th:text="${memberError}"></div>
+            <div class="card mb-3" th:if="${canManage}"><div class="card-body">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <h3 class="h6 mb-0 me-auto">Manage this subtask</h3>
+                <span class="wv-pill" th:text="${subtaskOpen} ? 'Open: people can enter work' : 'Closed: no new entries'"></span>
+                <form th:action="@{'/supervisor/subtask/' + ${subtask.id} + '/status'}" method="post" class="m-0">
+                  <input type="hidden" name="back" value="people">
+                  <button type="submit" class="btn btn-sm" th:classappend="${subtaskOpen} ? 'btn-outline-danger' : 'btn-outline-success'"
+                          th:text="${subtaskOpen} ? 'Close subtask' : 'Open subtask'">Close</button>
+                </form>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{'/supervisor/view-subtask-dashboard/' + ${subtask.id}}">Analysis</a>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{'/supervisor/pull-subtaskreport/' + ${subtask.id}}">Summary report</a>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{'/supervisor/pull-full-subtaskreport/' + ${subtask.id}}">Full report</a>
+              </div>
+              <form th:action="@{'/supervisor/subtask/' + ${subtask.id} + '/members/add'}" method="post" class="row g-2 align-items-end">
+                <div class="col-md-9"><label class="form-label" for="addWho">Add people to this subtask</label>
+                  <select id="addWho" name="employeeIds" multiple class="form-select" data-no-search>
+                    <option th:each="c : ${candidates}" th:value="${c.id}" th:text="${c.fullName} + ' (' + ${c.username} + ')'"></option>
+                  </select></div>
+                <div class="col-md-3 d-grid"><button type="submit" class="btn text-white" style="background-color: #304675;">Add</button></div>
+              </form>
+            </div></div>
+            <form method="get" class="lf" th:action="@{/supervisor/view-employees/{id}(id=${subtask.id})}">
+                <div class="lf-top">
+                    <div class="wv-filter lf-search"><i class="fas fa-magnifying-glass"></i><input type="search" name="q" class="form-control" th:value="${fQ}" placeholder="Search name, username or email" aria-label="Search employees"></div>
+                    <button type="button" class="wv-btn lf-toggle" id="lfToggle" aria-expanded="false"><i class="fas fa-sliders"></i> Filters <span class="lf-badge" th:if="${fStatus != ''}">1</span></button>
+                    <a class="wv-btn" th:if="${fQ != '' or fStatus != ''}" th:href="@{/supervisor/view-employees/{id}(id=${subtask.id})}"><i class="fas fa-xmark"></i> Reset</a>
+                    <span class="wv-spacer"></span>
+                    <span class="wv-count" th:text="${matchCount} + ' of ' + ${allCount} + ' employees · ' + ${activeCount} + ' active'">0 employees</span>
+                    <div class="wv-sel lf-size"><label for="szSel">Rows</label>
+                        <select id="szSel" name="size" class="form-select" data-no-search onchange="this.form.submit()">
+                            <option th:each="n : ${T(java.util.List).of(10,25,50,100)}" th:value="${n}" th:text="${n}" th:selected="${n == pageSize}"></option>
+                        </select></div>
+                </div>
+                <div class="lf-panel" id="lfPanel" hidden>
+                    <div class="lf-row">
+                        <div class="wv-sel"><label for="stSel">Status</label>
+                            <select id="stSel" name="status" class="form-select" data-no-search>
+                                <option value="">All employees</option>
+                                <option value="active" th:selected="${fStatus == 'active'}">Active only</option>
+                                <option value="inactive" th:selected="${fStatus == 'inactive'}">Inactive only</option>
+                            </select></div>
+                    </div>
+                    <div class="lf-actions">
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-filter"></i> Apply filters</button>
+                        <a class="btn btn-secondary" th:href="@{/supervisor/view-employees/{id}(id=${subtask.id})}">Clear all</a>
+                    </div>
+                </div>
+            </form>
+            <script>
+                document.getElementById('lfToggle').addEventListener('click', function () {
+                    var p = document.getElementById('lfPanel'); p.hidden = !p.hidden; this.classList.toggle('is-open', !p.hidden);
+                });
+            </script>
+
             <div class="table-responsive">
-                <table class="table custom-table">
+                <table class="table custom-table" data-wv-tools-off>
                     <thead>
                         <tr>
+                            <th>Staff ID</th>
                             <th>Employee Name</th>
-                            <th>Username</th>
                             <th>Email</th>
-                            <th>Active</th>
+                            <th data-options="Active|Inactive">Status</th>
                             <th>View Logs</th>
-                            <th th:if="${canDelete}">Delete</th>
-                            <th>Enable/Disable</th>
+                            <th th:if="${canDelete}">Archive</th>
                             <th>Reset Password</th>
                             <th>Edit Employee</th>
+                            <th th:if="${canManage}">Subtask</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr th:each="employee : ${employees}">
-                            <td th:text="${employee.fullName}">Employee Name</td>
                             <td th:text="${employee.username}">Employee Username</td>
+                            <td><a th:href="@{'/people/' + ${employee.id}}" th:text="${employee.fullName}">Employee Name</a></td>
                             <td th:text="${employee.email}">Employee Email</td>
-                            <td th:text="${employee.isActive}">Employee Is Active</td>
+                            <td><button type="button" class="wt-status" th:classappend="${employee.active} ? 'ok' : 'off'" th:title="${employee.active} ? 'Click to make inactive' : 'Click to make active'" th:attr="data-wc-title=${employee.active} ? 'Make this account inactive?' : 'Make this account active?', data-wc-text=${employee.active} ? 'They will not be able to sign in until it is active again.' : 'They will be able to sign in again.', data-wc-yes=${employee.active} ? 'Make inactive' : 'Make active'" th:onclick="'window.location.href=\'/supervisor/toggle-employee/' + ${employee.id} + '\''"><span th:text="${employee.active} ? 'Active' : 'Inactive'">Active</span></button></td>
 
                             <td>
                                 <a th:href="@{'/supervisor/view-productivity-logs/'+${employee.id}}"
                                     class="btn btn-view">View Logs</a>
                             </td>
                             <td th:if="${canDelete}">
-                                <button class="btn btn-danger btn-delete" title="Delete Employee"
-                                    th:attr="data-employee-id=${employee.id}">
-                                    <i class="fas fa-trash-alt"></i>
-                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" title="Archive" data-wc-post="true" th:attr="data-wc-url=@{'/admin/users/' + ${employee.id} + '/archive'}" data-wc-title="Archive this account?" data-wc-text="They will no longer be able to sign in. Their records are kept and you can restore them from Archived." data-wc-yes="Archive">Archive</button>
                             </td>
-                            <!-- Enable/Disable -->
-                            <td>
-                                <button class="btn-view"
-                                    th:classappend="${!employee.active} ? 'btn-enable' : 'btn-disable'"
-                                    th:onclick="'window.location.href=\'/supervisor/toggle-employee/' + ${employee.id} + '\''">
-                                    [[${employee.active} ? 'Disable' : 'Enable']]
-                                </button>
-                            </td>
+                            
 
                             <!-- Reset-->
                             <td>
@@ -293,6 +140,11 @@
                             <td>
                                 <i class="fas fa-edit edit-icon"
                                     th:onclick="'window.location.href=\'/supervisor/edit-employee/' + ${employee.id} + '\''"></i>
+                            </td>
+                            <td th:if="${canManage}">
+                                <button type="button" class="btn btn-sm btn-outline-danger" data-wc-post="true"
+                                    th:attr="data-wc-url=@{'/supervisor/subtask/' + ${subtask.id} + '/members/' + ${employee.id} + '/remove'}, data-wc-text=${employee.fullName} + ' will no longer see this subtask. Their past entries are kept.'"
+                                    data-wc-title="Remove from this subtask?" data-wc-yes="Remove">Remove</button>
                             </td>
                         </tr>
                     </tbody>
@@ -307,21 +159,21 @@
                         <!-- First -->
                         <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
                             <a class="page-link"
-                                th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${0})}"
+                                th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${0}, q=${fQ}, status=${fStatus}, size=${pageSize})}"
                                 aria-label="First">First</a>
                         </li>
 
                         <!-- Prev -->
                         <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
                             <a class="page-link"
-                                th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${currentPage - 1})}"
+                                th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${currentPage - 1}, q=${fQ}, status=${fStatus}, size=${pageSize})}"
                                 aria-label="Previous">Previous</a>
                         </li>
 
                         <!-- Leading: first page + ellipsis -->
                         <li class="page-item" th:if="${currentPage > 3}">
                             <a class="page-link"
-                                th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${0})}">1</a>
+                                th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${0}, q=${fQ}, status=${fStatus}, size=${pageSize})}">1</a>
                         </li>
                         <li class="page-item disabled" th:if="${currentPage > 3}">
                             <span class="page-link">…</span>
@@ -334,7 +186,7 @@
                                 th:classappend="${i == currentPage} ? 'active'">
                                 <a class="page-link" th:attr="aria-current=${i == currentPage} ? 'page' : null"
                                     th:text="${i + 1}"
-                                    th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${i})}"></a>
+                                    th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${i}, q=${fQ}, status=${fStatus}, size=${pageSize})}"></a>
                             </li>
                         </th:block>
 
@@ -344,26 +196,30 @@
                         </li>
                         <li class="page-item" th:if="${currentPage < totalPages - 3}">
                             <a class="page-link" th:text="${totalPages}"
-                                th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${totalPages - 1})}"></a>
+                                th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${totalPages - 1}, q=${fQ}, status=${fStatus}, size=${pageSize})}"></a>
                         </li>
 
                         <!-- Next -->
                         <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
                             <a class="page-link"
-                                th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${currentPage + 1})}"
+                                th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${currentPage + 1}, q=${fQ}, status=${fStatus}, size=${pageSize})}"
                                 aria-label="Next">Next</a>
                         </li>
 
                         <!-- Last -->
                         <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
                             <a class="page-link"
-                                th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${totalPages - 1})}"
+                                th:href="@{/supervisor/view-employees/{subtaskId}(subtaskId=${subtask.id}, page=${totalPages - 1}, q=${fQ}, status=${fStatus}, size=${pageSize})}"
                                 aria-label="Last">Last</a>
                         </li>
                     </ul>
                 </nav>
             </div>
             <!-- Footer -->
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
             <div class="row footer">
                 <div class="col-12">
                     Work Analytics Value Evaluation Tool<br />
@@ -376,7 +232,7 @@
         <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteModalLabel"
             aria-hidden="true">
             <div class="modal-dialog modal-dialog-centered">
-                <div class="modal-content" style="border-radius: 1rem; background-color: #f0f7fa;">
+                <div class="modal-content" style="border-radius: 1rem; background-color: #ffffff; border: 1px solid #e3e3e3;">
                     <div class="modal-header" style="background-color: #698ea3; border-bottom: none;">
                         <h5 class="modal-title text-white" id="deleteModalLabel">Confirm Deletion</h5>
                         <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
@@ -394,8 +250,8 @@
             </div>
         </div>
         <!-- Load Popper + Bootstrap JS first -->
-        <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.min.js"></script>
+        <script src="/vendor/popper/popper.min.js"></script>
+        <script src="/vendor/bootstrap/bootstrap.min.js"></script>
 
         <script>
             document.addEventListener('DOMContentLoaded', () => {
@@ -420,6 +276,13 @@
                 });
             });
         </script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script>
+    (function () { var el = document.getElementById('addWho');
+      if (el && window.TomSelect) new TomSelect(el, { maxOptions: 50, dropdownParent: 'body', plugins: ['remove_button'], placeholder: 'Search by name or Staff ID' }); })();
+  </script>
 </body>
 
 </html>

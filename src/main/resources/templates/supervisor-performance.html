@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Performance</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page">
+          <div class="rpt-head"><div>
+            <h2 th:text="${projectName} ?: 'Performance'">Performance</h2>
+            <p th:if="${project == null}" th:text="'How each project is doing: ' + ${scopeLabel} + ', ' + ${from} + ' to ' + ${to} + '. Pick a project to see its subtasks.'"></p>
+            <p th:if="${project != null}" th:text="'Each subtask of this project, ' + ${from} + ' to ' + ${to} + '.'"></p></div>
+            <a class="btn btn-sm btn-outline-secondary" th:if="${project != null}" th:href="@{/supervisor/performance(range=${range}, office=${office})}">All projects</a>
+          </div>
+          <section class="rpt-card mb-3"><div class="rpt-body">
+            <form method="get" class="row g-2 align-items-end">
+              <div class="col-md-3"><label class="form-label" for="pfRange">Period</label>
+                <select id="pfRange" name="range" class="form-select" data-no-search onchange="this.form.submit()">
+                  <option value="today" th:selected="${range == 'today'}">Today</option>
+                  <option value="week" th:selected="${range == 'week'}">This week</option>
+                  <option value="month" th:selected="${range == 'month'}">This month</option>
+                  <option value="last-month" th:selected="${range == 'last-month'}">Last month</option>
+                  <option value="quarter" th:selected="${range == 'quarter'}">Last 3 months</option>
+                </select></div>
+              <div class="col-md-2" th:if="${offices.size() > 1}"><label class="form-label" for="pfOffice">Office</label>
+                <select id="pfOffice" name="office" class="form-select" data-no-search onchange="this.form.project.value=''; this.form.submit()">
+                  <option value="">All offices</option>
+                  <option th:each="o : ${offices}" th:value="${o}" th:text="${o}" th:selected="${o == office}"></option>
+                </select></div>
+              <input type="hidden" name="office" th:if="${offices.size() <= 1}" th:value="${office}">
+              <div class="col-md-7"><label class="form-label" for="pfProject">Project</label>
+                <select id="pfProject" name="project" class="form-select ts" onchange="this.form.submit()">
+                  <option value="">All projects</option>
+                  <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.projectCode} + ' ' + ${p.projectName}" th:selected="${p.id == project}"></option>
+                </select></div>
+            </form>
+          </div></section>
+          <div class="row g-2 mb-3">
+            <div class="col-6 col-md"><div class="rpt-card p-3 text-center"><div class="fs-4 fw-bold" th:text="${total.working} + ' / ' + ${total.assigned}">0</div><div class="small text-muted">People working / assigned</div></div></div>
+            <div class="col-6 col-md"><div class="rpt-card p-3 text-center"><div class="fs-4 fw-bold" th:text="${total.time()}">0</div><div class="small text-muted">Time worked</div></div></div>
+            <div class="col-6 col-md"><div class="rpt-card p-3 text-center"><div class="fs-4 fw-bold" th:text="${total.units}">0</div><div class="small text-muted">Units</div></div></div>
+            <div class="col-6 col-md"><div class="rpt-card p-3 text-center"><div class="fs-4 fw-bold" th:text="${total.ofTarget} != null ? ${total.ofTarget} + '%' : '-'">-</div><div class="small text-muted">Of target</div></div></div>
+            <div class="col-6 col-md"><div class="rpt-card p-3 text-center"><div class="fs-4 fw-bold" th:text="${total.belowTarget}">0</div><div class="small text-muted">Below target (person x subtask)</div></div></div>
+          </div>
+          <section class="rpt-card"><div class="rpt-body">
+            <p class="text-muted mb-0" th:if="${lines.isEmpty()}">Nothing to show.</p>
+            <div class="table-responsive" th:unless="${lines.isEmpty()}"><table class="table align-middle mb-0">
+              <thead><tr><th th:text="${project == null} ? 'Project' : 'Task > subtask'">Project</th><th>Office</th><th th:if="${project == null}">Subtasks</th>
+                <th>Assigned</th><th>Working</th><th>Entries</th><th>Time</th><th>Units</th><th>Units / hr</th><th>Of target</th><th>Below target</th><th>Open</th></tr></thead>
+              <tbody><tr th:each="l : ${lines}">
+                <td><strong th:text="${l.name}"></strong></td><td th:text="${l.office}"></td><td th:if="${project == null}" th:text="${l.subtasks}"></td>
+                <td th:text="${l.assigned}"></td><td th:text="${l.working}"></td><td th:text="${l.entries}"></td><td th:text="${l.time()}"></td>
+                <td th:text="${l.units}"></td><td th:text="${l.perHour}"></td>
+                <td><span th:if="${l.ofTarget != null}" class="wv-pill" th:classappend="${l.ofTarget < 80} ? 'text-danger' : (${l.ofTarget >= 100} ? 'text-success' : '')" th:text="${l.ofTarget} + '%'"></span><span th:if="${l.ofTarget == null}">-</span></td>
+                <td th:text="${l.belowTarget}"></td>
+                <td class="text-nowrap">
+                  <a th:if="${project == null}" class="btn btn-sm btn-outline-primary" th:href="@{/supervisor/performance(range=${range}, office=${office}, project=${l.id})}">Subtasks</a>
+                  <a th:if="${project != null}" class="btn btn-sm btn-outline-primary" th:href="@{'/supervisor/view-employees/' + ${l.id}}">People</a>
+                  <a th:if="${project != null}" class="btn btn-sm btn-outline-secondary" th:href="@{'/supervisor/view-subtask-dashboard/' + ${l.id}}">Analysis</a>
+                </td>
+              </tr></tbody></table></div>
+          </div></section>
+          <section class="rpt-card mt-3" th:if="${project != null}"><div class="rpt-body">
+            <h3 class="h6 mb-2">People in this project</h3>
+            <p class="text-muted mb-0" th:if="${people.isEmpty()}">Nobody worked on this project in this period.</p>
+            <div class="table-responsive" th:unless="${people.isEmpty()}"><table class="table align-middle mb-0">
+              <thead><tr><th>Staff ID</th><th>Name</th><th>Entries</th><th>Time</th><th>Units</th><th>Units / hr</th><th>Of target</th><th>Report</th></tr></thead>
+              <tbody><tr th:each="p : ${people}">
+                <td th:text="${p.staffId}"></td><td><a th:href="@{'/people/' + ${p.id}(range=${range})}"><strong th:text="${p.name}"></strong></a></td>
+                <td th:text="${p.entries}"></td><td th:text="${p.time()}"></td><td th:text="${p.units}"></td><td th:text="${p.perHour}"></td>
+                <td><span th:if="${p.ofTarget != null}" class="wv-pill" th:classappend="${p.ofTarget < 80} ? 'text-danger' : (${p.ofTarget >= 100} ? 'text-success' : '')" th:text="${p.ofTarget} + '%'"></span><span th:if="${p.ofTarget == null}">-</span></td>
+                <td class="text-nowrap"><a class="btn btn-sm btn-outline-primary" th:href="@{'/people/' + ${p.id}(range=${range})}">Week / month</a>
+                  <a class="btn btn-sm btn-outline-secondary" th:href="@{/messages/compose(to=${p.id})}">Email</a></td>
+              </tr></tbody></table></div>
+          </div></section>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script>document.querySelectorAll('select.ts').forEach((el) => { if (window.TomSelect) new TomSelect(el, { maxOptions: 50, dropdownParent: 'body' }); });</script>
+</body>
+</html>

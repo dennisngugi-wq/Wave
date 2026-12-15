@@ -5,187 +5,144 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WAVE | Bulk Subtasks Report</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
-  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet" />
-  <style>
-    body {
-      background-color: #abc9da;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
-
-    .header,
-    .footer {
-      background: #698ea3;
-      padding: 1rem;
-    }
-
-    .header h3 {
-      color: #fff;
-      margin: 0;
-    }
-
-    .footer {
-      text-align: center;
-      color: #f7fafc;
-      font-size: .9rem;
-    }
-
-    .form-wrapper {
-      background: #fff;
-      border-radius: 1rem;
-      padding: 2rem;
-      margin: 2rem auto;
-      box-shadow: 0 10px 25px rgba(0, 0, 0, .1);
-      max-width: 950px;
-    }
-
-    .tree {
-      max-height: 480px;
-      overflow: auto;
-      border: 1px solid #e0eaef;
-      border-radius: .75rem;
-      padding: 1rem;
-      background: #f8fcff;
-    }
-
-    .proj {
-      font-weight: 600;
-      color: #304675;
-      margin-top: .5rem;
-    }
-
-    .task {
-      color: #395a7a;
-      margin-left: 1.25rem;
-    }
-
-    .sub {
-      margin-left: 2.5rem;
-    }
-
-    .sticky-actions {
-      position: sticky;
-      bottom: 0;
-      background: #fff;
-      padding-top: 1rem;
-      margin-top: 1rem;
-      border-top: 1px solid #e6eef3;
-    }
-
-    .filter-bar {
-      background: #f0f7fa;
-      border-radius: .75rem;
-      padding: .75rem 1rem;
-      margin-bottom: 1rem;
-    }
-
-    img.logo {
-      max-height: 60px;
-    }
-  </style>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+    <style>
+        .form-wrapper { background: #fff; border-radius: 1rem; padding: 2rem; margin: 2rem auto; box-shadow: 0 10px 25px rgba(0, 0, 0, .1); max-width: 950px; }
+        .tree { max-height: 480px; overflow: auto; border: 1px solid #e0eaef; border-radius: .75rem; padding: 1rem; background: #ffffff; }
+        .proj { font-weight: 600; color: #304675; margin-top: .5rem; }
+        .task { color: #395a7a; margin-left: 1.25rem; }
+        .sub { margin-left: 2.5rem; }
+        .sticky-actions { position: sticky; bottom: 0; background: #fff; padding-top: 1rem; margin-top: 1rem; border-top: 1px solid #e6eef3; }
+        .filter-bar { background: #ffffff; border-radius: .75rem; padding: .75rem 1rem; margin-bottom: 1rem; }
+    </style>
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
 </head>
 
 <body>
   <div class="container" style="padding:0;">
     <!-- Header -->
-    <div class="row header align-items-center">
-      <div class="col-md-4 d-flex align-items-center">
-        <img src="../images/logo.png" alt="WAVE Logo" class="logo">
-      </div>
-      <div class="col-md-8 text-md-end text-center mt-3 mt-md-0">
-        <h3 class="mb-1">Work Analytics Value Evaluation Tool</h3>
-        <h6 class="mb-0 d-flex justify-content-end align-items-center flex-wrap gap-2 text-white">
-          <a href="/dashboard" class="btn btn-sm text-white p-0" title="Home" style="font-size:1.1rem;"><i
-              class="fas fa-home"></i></a>
-          <span th:text="'Welcome ' + ${currentUser}">Welcome Project Manager</span> &nbsp;|&nbsp;
-          <a href="/changePassword" class="text-white" style="text-decoration:none;">Change Password</a> &nbsp;|&nbsp;
-          <form th:action="@{/logout}" method="post" style="display:inline;">
-            <button type="submit" class="btn p-0 m-0 text-white logout" style="text-decoration:none;">Logout</button>
-          </form>
-        </h6>
-      </div>
-    </div>
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
 
-    <div class="form-wrapper">
-      <h4 class="mb-3" style="color:#304675;">Bulk Subtasks Summary Report</h4>
-
-      <div class="filter-bar d-flex flex-wrap gap-2 align-items-center">
-        <div class="me-2"><i class="fas fa-filter me-2"></i>Quick filters:</div>
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="selectAllBtn">Select all</button>
-        <button type="button" class="btn btn-sm btn-outline-secondary" id="clearAllBtn">Clear all</button>
+    <main class="rpt-page">
+      <div class="rpt-head">
+        <div>
+          <h2>Bulk Subtasks Summary Report</h2>
+          <p>Summarised totals for the subtasks you choose. Pick the work, set the dates, and download it as Excel or PDF.</p>
+        </div>
+        <a href="/dashboard" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Back to dashboard</a>
       </div>
 
-      <form id="bulkReportForm">
+      <form id="bulkReportForm" novalidate>
         <input type="hidden" id="_csrf" name="_csrf" th:value="${_csrf.token}" />
         <input type="hidden" id="_csrf_header" th:value="${_csrf.headerName}" />
 
-        <div class="row g-3">
-          <div class="col-md-7">
-            <div class="tree">
-              <div class="small text-muted mb-2">Select one or more subtasks:</div>
+        <div class="rpt-grid rpt-fit">
+          <!-- Step 1: subtasks -->
+          <section class="rpt-card">
+            <div class="rpt-card-head">
+              <span class="rpt-step">1</span>
+              <div class="me-auto">
+                <h5>Choose subtasks</h5>
+                <small id="selCount">0 selected</small>
+              </div>
+            </div>
+            <div class="rpt-tools">
+              <div class="rpt-search">
+                <i class="fas fa-search"></i>
+                <input type="search" id="subSearch" class="form-control form-control-sm" placeholder="Search project, task or subtask" autocomplete="off" />
+              </div>
+            </div>
 
-              <!-- Tree: Project -> Task -> Subtasks (checkboxes) -->
-              <div th:each="projEntry : ${projectTaskMap}">
-                <div class="proj">
-                  <i class="far fa-folder-open me-2"></i>
-                  <span th:text="${projEntry.key.name()}">Project</span>
-                  <span class="badge bg-light text-muted border ms-2"
-                    th:text="|ID:${projEntry.key.code()}|">ID:N/A</span>
-                </div>
+            <div class="rpt-chips" id="officeChips" style="margin:.6rem 0 .2rem;">
+              <span class="small text-muted align-self-center me-1">Office:</span>
+              <button type="button" class="rpt-chip active" data-office="">All offices</button>
+              <button type="button" class="rpt-chip" data-office="NBO">NBO</button>
+              <button type="button" class="rpt-chip" data-office="PNH">PNH</button>
+              <button type="button" class="rpt-chip" data-office="VTE">VTE</button>
+              <button type="button" class="rpt-chip" data-office="OTHER">Other</button>
+            </div>
+            <div class="rpt-allbar">
+              <label><input type="checkbox" class="form-check-input" id="selectAllBtn"> <span id="selectAllText">Select all</span></label>
+              <button type="button" class="rpt-clear" id="clearAllBtn">Clear selection</button>
+            </div>
+            <div class="rpt-tree" id="rptTree">
+              <div th:each="projEntry : ${projectTaskMap}" class="rpt-proj" th:attr="data-office=${officeByCode.get(projEntry.key.code())}">
+                <label class="rpt-proj-title">
+                  <input class="form-check-input proj-check" type="checkbox" />
+                  <i class="far fa-folder-open"></i>
+                  <span class="proj-name" th:text="${projEntry.key.name()}">Project</span>
+                  <span class="badge bg-light text-muted border" th:text="${projEntry.key.code()}">Code</span>
+                </label>
 
-                <div th:each="taskEntry : ${projEntry.value}">
-                  <div class="task">
-                    <span class="me-2" style="color:#698ea3;">↳</span>
-                    <span th:text="${taskEntry.key.name()}">Task</span>
-                    <span class="badge bg-light text-muted border ms-2"
-                      th:text="|ID:${taskEntry.key.id()}|">ID:N/A</span>
-                  </div>
-
-                  <div th:each="sub : ${taskEntry.value}" class="sub form-check">
+                <div th:each="taskEntry : ${projEntry.value}" class="rpt-task">
+                  <div class="rpt-task-name" th:text="${taskEntry.key.name()}">Task</div>
+                  <div th:each="sub : ${taskEntry.value}" class="rpt-sub">
                     <input class="form-check-input subtask-check" type="checkbox" th:id="|sub_${sub.subtaskId()}|"
                       name="subtaskIds" th:value="${sub.subtaskId()}" />
-                    <label class="form-check-label" th:for="|sub_${sub.subtaskId()}|">
-                      <span class="fw-medium" th:text="${sub.subtaskName()}">Subtask</span>
-                      <span class="badge border ms-2" style="background:#eaf1f5;color:#2b4a5a;border-color:#cfd8dc;"
-                        th:text="|ID:${sub.subtaskId()}|">ID:—</span>
+                    <label th:for="|sub_${sub.subtaskId()}|">
+                      <span th:text="${sub.subtaskName()}">Subtask</span>
                     </label>
                   </div>
                 </div>
-
-                <div class="my-2"></div>
               </div>
+              <div class="rpt-empty" id="rptNoMatch" style="display:none;">No subtasks match your search.</div>
+              <div class="rpt-empty" th:if="${#maps.isEmpty(projectTaskMap)}">There are no open subtasks to report on.</div>
             </div>
-          </div>
+          </section>
 
-          <div class="col-md-5">
-            <div class="card border-0 shadow-sm">
-              <div class="card-body">
-                <h6 class="mb-3" style="color:#304675;">Date range</h6>
-
-                <div class="mb-3">
-                  <label class="form-label">Start Date</label>
-                  <input type="date" id="startDate" name="startDate" class="form-control" required />
-                </div>
-                <div class="mb-3">
-                  <label class="form-label">End Date</label>
-                  <input type="date" id="endDate" name="endDate" class="form-control" required />
-                </div>
-
-                <div class="sticky-actions">
-                  <button type="submit" class="btn btn-primary w-100" style="background:#698ea3;border:none;">
-                    <i class="fas fa-file-arrow-down me-2"></i>Generate Report
-                  </button>
-                  <p class="mt-2 text-center" id="statusMessage" style="color:#304675;"></p>
-                </div>
+          <!-- Step 2: dates + generate -->
+          <aside class="rpt-card rpt-side">
+            <div class="rpt-card-head">
+              <span class="rpt-step">2</span>
+              <div><h5>Pick the dates</h5><small>Entries inside this range are included</small></div>
+            </div>
+            <div class="rpt-body">
+              <div class="rpt-chips">
+                <button type="button" class="rpt-chip" data-range="today">Today</button>
+                <button type="button" class="rpt-chip" data-range="7">Last 7 days</button>
+                <button type="button" class="rpt-chip" data-range="month">This month</button>
+                <button type="button" class="rpt-chip" data-range="lastmonth">Last month</button>
               </div>
+              <div class="mb-3">
+                <label class="form-label" for="startDate">Start date</label>
+                <input type="date" id="startDate" name="startDate" class="form-control" />
+              </div>
+              <div class="mb-1">
+                <label class="form-label" for="endDate">End date</label>
+                <input type="date" id="endDate" name="endDate" class="form-control" />
+              </div>
+
+              <div class="rpt-fieldlabel">File format</div>
+              <div class="rpt-fmt" role="radiogroup" aria-label="File format">
+                <label class="rpt-fmt-opt"><input type="radio" name="format" value="xlsx" checked>
+                  <span class="rpt-fmt-card"><i class="fas fa-file-excel"></i><b>Excel</b><small>.xlsx, editable</small></span></label>
+                <label class="rpt-fmt-opt"><input type="radio" name="format" value="pdf">
+                  <span class="rpt-fmt-card"><i class="fas fa-file-pdf"></i><b>PDF</b><small>.pdf, ready to print</small></span></label>
+              </div>
+              <div class="rpt-summary" id="rptSummary">Select subtasks and dates to continue.</div>
+
+              <button type="submit" class="btn btn-primary w-100" id="rptGenerate">
+                <i class="fas fa-file-arrow-down me-2"></i>Generate report
+              </button>
+              <p id="statusMessage" class="visually-hidden" aria-live="polite"></p>
+              <div class="rpt-status" id="rptStatus"><span class="rpt-spin"></span><span id="rptStatusText"></span></div>
             </div>
-          </div>
+          </aside>
         </div>
       </form>
-
-    </div>
+    </main>
 
     <!-- Footer -->
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
     <div class="row footer">
       <div class="col-12">
         Work Analytics Value Evaluation Tool<br />
@@ -201,8 +158,13 @@
     const csrfToken = document.getElementById("_csrf")?.value;
     const csrfHeader = document.getElementById("_csrf_header")?.value;
 
-    document.getElementById("selectAllBtn").addEventListener("click", () => {
-      document.querySelectorAll(".subtask-check").forEach(cb => cb.checked = true);
+    document.getElementById("selectAllBtn").addEventListener("click", (e) => {
+      const on = e.target.checked;
+      document.querySelectorAll(".subtask-check").forEach(cb => {
+        const shown = !cb.closest(".rpt-sub").hidden && !cb.closest(".rpt-proj").hidden && cb.closest(".rpt-proj").style.display !== "none";
+        if (shown) cb.checked = on;
+        else if (on) cb.checked = false;
+      });
     });
     document.getElementById("clearAllBtn").addEventListener("click", () => {
       document.querySelectorAll(".subtask-check").forEach(cb => cb.checked = false);
@@ -258,7 +220,7 @@
             if (data.status === "DONE") {
               clearInterval(interval);
               statusEl.innerText = "Report is ready. Downloading…";
-              window.location.href = `/project-manager/download-summary-report/${jobId}`;
+              window.location.href = `/project-manager/download-summary-report/${jobId}?format=` + (document.querySelector('input[name=format]:checked')?.value || 'xlsx');
             } else if (data.status === "FAILED") {
               clearInterval(interval);
               statusEl.innerText = "Report failed: " + (data.errorMessage || "Unknown error");
@@ -270,6 +232,102 @@
       }, 3000);
     }
   </script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script>
+    // Presentation helpers for the report page (selection count, search, date presets, status box).
+    (function () {
+      const $ = (id) => document.getElementById(id);
+      const checks = () => [...document.querySelectorAll('.subtask-check')];
+      const fmt = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const nice = (v) => v ? new Date(v + 'T00:00').toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '…';
+
+      function refresh() {
+        const n = checks().filter(c => c.checked).length;
+        $('selCount').textContent = n + ' of ' + checks().length + ' selected';
+        document.querySelectorAll('.rpt-proj').forEach(p => {
+          const subs = [...p.querySelectorAll('.subtask-check')];
+          const pc = p.querySelector('.proj-check');
+          const on = subs.filter(c => c.checked).length;
+          pc.checked = subs.length > 0 && on === subs.length;
+          pc.indeterminate = on > 0 && on < subs.length;
+        });
+        const visible = checks().filter(c => !c.closest('.rpt-sub').hidden && !c.closest('.rpt-proj').hidden && c.closest('.rpt-proj').style.display !== 'none');
+        const ticked = visible.filter(c => c.checked).length;
+        $('selectAllBtn').checked = visible.length > 0 && ticked === visible.length;
+        $('selectAllBtn').indeterminate = ticked > 0 && ticked < visible.length;
+        const s = $('startDate').value, e = $('endDate').value;
+        $('rptSummary').innerHTML = n === 0 ? 'Select at least one subtask to continue.'
+          : '<strong>' + n + '</strong> subtask' + (n > 1 ? 's' : '') + ' · ' + nice(s) + ' → ' + nice(e);
+      }
+
+      document.addEventListener('change', (ev) => {
+        if (ev.target.classList.contains('proj-check')) {
+          ev.target.closest('.rpt-proj').querySelectorAll('.subtask-check').forEach(c => { if (!c.closest('.rpt-sub').hidden) c.checked = ev.target.checked; });
+        }
+        refresh();
+      });
+      ['selectAllBtn', 'clearAllBtn'].forEach(id => $(id).addEventListener('click', () => setTimeout(refresh, 0)));
+
+      $('subSearch').addEventListener('input', (ev) => {
+        const q = ev.target.value.trim().toLowerCase();
+        let any = false;
+        document.querySelectorAll('.rpt-proj').forEach(p => {
+          const projHit = p.querySelector('.proj-name').textContent.toLowerCase().includes(q);
+          let shown = 0;
+          p.querySelectorAll('.rpt-task').forEach(t => {
+            const taskHit = t.querySelector('.rpt-task-name').textContent.toLowerCase().includes(q);
+            let ts = 0;
+            t.querySelectorAll('.rpt-sub').forEach(r => {
+              const hit = !q || projHit || taskHit || r.textContent.toLowerCase().includes(q);
+              r.hidden = !hit; r.style.display = hit ? '' : 'none'; if (hit) ts++;
+            });
+            t.style.display = ts ? '' : 'none'; shown += ts;
+          });
+          if (p.dataset.officeHidden) { p.style.display = 'none'; return; }
+          p.style.display = shown ? '' : 'none'; if (shown) any = true;
+        });
+        $('rptNoMatch').style.display = any || !q ? 'none' : 'block';
+        refresh();
+      });
+
+      // Office filter: show one office's projects; "Select all" then picks only what is shown.
+      let officeFilter = '';
+      function applyOffice() {
+        document.querySelectorAll('.rpt-proj').forEach(p => { p.dataset.officeHidden = (officeFilter && p.dataset.office !== officeFilter) ? '1' : ''; });
+        $('subSearch').dispatchEvent(new Event('input'));
+        document.querySelectorAll('#officeChips .rpt-chip').forEach(c => c.classList.toggle('active', c.dataset.office === officeFilter));
+        $('selectAllText').textContent = officeFilter ? 'Select all in ' + officeFilter : 'Select all';
+      }
+      document.querySelectorAll('#officeChips .rpt-chip').forEach(c => c.addEventListener('click', () => { officeFilter = c.dataset.office; applyOffice(); }));
+      document.querySelectorAll('.rpt-chips:not(#officeChips) .rpt-chip').forEach(b => b.addEventListener('click', () => {
+        const now = new Date(), r = b.dataset.range; let s = new Date(now), e = new Date(now);
+        if (r === '7') s.setDate(now.getDate() - 6);
+        else if (r === 'month') s = new Date(now.getFullYear(), now.getMonth(), 1);
+        else if (r === 'lastmonth') { s = new Date(now.getFullYear(), now.getMonth() - 1, 1); e = new Date(now.getFullYear(), now.getMonth(), 0); }
+        $('startDate').value = fmt(s); $('endDate').value = fmt(e); refresh();
+      }));
+      ['startDate', 'endDate'].forEach(id => $(id).addEventListener('input', refresh));
+
+      // Mirror the page script's status text into a styled status box.
+      const box = $('rptStatus'), txt = $('rptStatusText');
+      new MutationObserver(() => {
+        const t = $('statusMessage').textContent.trim();
+        box.className = 'rpt-status' + (t ? ' show' : '');
+        if (/fail|wrong|please|cannot|error/i.test(t)) {
+          box.classList.add('err');
+          if (window.WaveToast) window.WaveToast.error(t);
+        }
+        else if (/ready|download/i.test(t)) {
+          box.classList.add('ok');
+          if (window.WaveToast) window.WaveToast.success('Your report is ready and is downloading.');
+        }
+        txt.textContent = t;
+      }).observe($('statusMessage'), { childList: true, characterData: true, subtree: true });
+
+      refresh();
+    })();
+  </script>
+  <script th:src="@{/js/toast.js}"></script>
 </body>
 
 </html>

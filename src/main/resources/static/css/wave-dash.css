@@ -1,0 +1,129 @@
+/* Dashboard cards, charts and the profile page. */
+.wave-main .wd { max-width: 1400px; margin: 0 auto; display: grid; gap: 1rem; }
+.wd-card { background: #fff; border: 1px solid #e6eaf1; border-radius: 16px; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.05); padding: 1.1rem 1.25rem; min-width: 0; }
+.wd-card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: .9rem; }
+.wd-card h6 { margin: 0; font-weight: 700; color: #101828; border-left: 3px solid #ab2b2b; padding-left: .6rem; }
+.wd-card header small { display: block; color: #667085; margin-top: .2rem; padding-left: .8rem; }
+.wd-card header a { font-size: .82rem; font-weight: 600; color: #304675; text-decoration: none; }
+.wd-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.wd-head h4 { margin: 0; font-weight: 700; color: #101828; }
+.wd-head p { margin: .15rem 0 0; color: #667085; font-size: .88rem; }
+.wd-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.wave-main a.wd-btn { display: inline-flex; align-items: center; gap: .45rem; padding: .5rem .9rem; border-radius: 10px; background: #304675; color: #fff; border: 1px solid #304675; font-size: .86rem; font-weight: 600; text-decoration: none; }
+.wave-main a.wd-btn:hover { background: #25375d; }
+.wave-main a.wd-btn.ghost { background: #fff; color: #304675; border-color: #d7dde7; }
+.wave-main a.wd-btn.ghost:hover { border-color: #304675; }
+.wd-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.wave-main a.wd-kpi { display: flex; justify-content: space-between; align-items: center; gap: .75rem; background: #fff; border: 1px solid #e6eaf1; border-radius: 16px; padding: 1rem 1.15rem; text-decoration: none; box-shadow: 0 1px 2px rgba(16,24,40,.05), 0 8px 24px rgba(16,24,40,.05); transition: transform .15s, box-shadow .15s; }
+.wave-main a.wd-kpi:hover { transform: translateY(-3px); box-shadow: 0 14px 30px rgba(16,24,40,.11); }
+.wd-kpi div { display: flex; flex-direction: column; }
+.wd-kpi-lbl { font-size: .83rem; color: #667085; }
+.wd-kpi b { font-size: 1.8rem; line-height: 1.2; color: #101828; }
+.wd-kpi small { font-size: .76rem; color: #98a2b3; }
+.wd-ico { width: 44px; height: 44px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff; font-size: 1.05rem; }
+.wd-ico.navy { background: #304675; } .wd-ico.green { background: #0f9060; } .wd-ico.steel { background: #698ea3; } .wd-ico.amber { background: #f29d0b; }
+.wd-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: stretch; }
+.wd-row.wide { grid-template-columns: 2fr 1fr; }
+.wd-bars { position: relative; display: flex; gap: .45rem; height: 220px; }
+.wd-bar { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: .35rem; }
+.wd-track { flex: 1; width: 100%; max-width: 34px; display: flex; align-items: flex-end; background: #f3f5f9; border-radius: 8px; padding-top: 1.1rem; }
+.wd-track i { position: relative; display: block; width: 100%; border-radius: 8px; background: linear-gradient(#4a6aa8, #304675); }
+.wd-track em { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font: 600 .68rem/1.4 inherit; font-style: normal; color: #344054; }
+.wd-bar small { font-size: .68rem; color: #98a2b3; white-space: nowrap; }
+.wd-bars .wd-none { position: absolute; inset: 0; margin: auto; height: max-content; width: max-content; max-width: 90%; background: #fff; border: 1px solid #e6eaf1; border-radius: 999px; padding: .4rem 1rem; }
+.wd-none { color: #667085; font-size: .85rem; margin: 0; }
+.wd-donut-wrap { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.wd-donut { width: 150px; height: 150px; border-radius: 50%; display: grid; place-items: center; }
+.wd-donut > span { width: 104px; height: 104px; border-radius: 50%; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.wd-donut b { font-size: 1.6rem; line-height: 1; color: #101828; } .wd-donut small { color: #667085; font-size: .72rem; }
+.wd-legend { list-style: none; margin: 0; padding: 0; width: 100%; }
+.wd-legend li { display: flex; align-items: center; gap: .55rem; font-size: .85rem; padding: .25rem 0; }
+.wd-legend i { width: 10px; height: 10px; border-radius: 3px; } .wd-legend b { margin-left: auto; }
+.wave-main a.wd-people { display: grid; grid-template-columns: 1fr auto; row-gap: .35rem; padding: .55rem 0; text-decoration: none; color: #344054; font-size: .88rem; }
+.wd-meter { grid-column: 1 / -1; height: 8px; border-radius: 9px; background: #f0f2f6; overflow: hidden; }
+.wd-meter i { display: block; height: 100%; border-radius: 9px; background: #698ea3; }
+.wd-list { max-height: 260px; overflow-y: auto; }
+.wave-main .wd-list a { display: flex; align-items: center; gap: .75rem; padding: .55rem .2rem; border-bottom: 1px solid #f0f2f6; text-decoration: none; color: #344054; font-size: .86rem; }
+.wave-main .wd-list a:hover { background: #f7f9fc; }
+.wd-count { min-width: 42px; text-align: center; padding: .15rem .45rem; border-radius: 8px; background: #fff4e0; color: #9a6400; font-weight: 700; }
+.wd-what { flex: 1; } .wd-what small { display: block; color: #98a2b3; }
+.wd-list i { color: #98a2b3; font-size: .75rem; }
+.wd-flush { padding: 0; overflow: hidden; } .wd-flush header { padding: 1.1rem 1.25rem 0; }
+.wd-scroll { overflow-x: auto; }
+.wd-table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.wd-table th { background: #304675; color: #fff; text-transform: uppercase; font-size: .72rem; letter-spacing: .04em; padding: .65rem 1rem; text-align: left; }
+.wd-table td { padding: .65rem 1rem; border-bottom: 1px solid #eef0f4; }
+/* profile */
+.wd-profile { padding: 0; overflow: hidden; }
+.wd-cover { height: 96px; background: linear-gradient(120deg, #25375d, #304675 55%, #698ea3); border-bottom: 3px solid #ab2b2b; }
+.wd-id { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 1.1rem; padding: 0 1.5rem 1.25rem; }
+.wave-main .wd-avatar { width: 96px; height: 96px; border-radius: 50%; margin-top: -44px; border: 4px solid #fff; background: #304675; color: #fff; font-size: 1.9rem; font-weight: 700; display: grid; place-items: center; flex: none; }
+.wd-name { flex: 1; min-width: 220px; padding-top: .8rem; }
+.wd-name h4 { margin: 0; font-weight: 700; color: #101828; } .wd-name p { margin: .1rem 0 .45rem; color: #667085; font-size: .9rem; overflow-wrap: anywhere; }
+.wd-chip { display: inline-block; margin: 0 .3rem .3rem 0; padding: .18rem .65rem; border-radius: 999px; background: #f0f3f8; color: #344054; font-size: .76rem; font-weight: 600; }
+.wd-chip.navy { background: #304675; color: #fff; } .wd-chip.ok { background: #e6f6ee; color: #0f7a4d; } .wd-chip.off { background: #fdeceb; color: #b42318; }
+.wd-dl { margin: 0; }
+.wd-dl div { display: grid; grid-template-columns: 160px 1fr; gap: .75rem; padding: .7rem 0; border-bottom: 1px solid #f0f2f6; }
+.wd-dl dt { color: #667085; font-weight: 500; font-size: .85rem; } .wd-dl dd { margin: 0; color: #101828; font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
+.wd-access { padding: .55rem 0; border-bottom: 1px solid #f0f2f6; } .wd-access b { display: block; font-size: .83rem; margin-bottom: .35rem; color: #304675; }
+@media (max-width: 1100px) { .wd-row, .wd-row.wide { grid-template-columns: 1fr; } .wd-kpis { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .wd-kpis { grid-template-columns: 1fr; } .wd-bar small { display: none; } .wd-bar:nth-child(odd) em { display: none; } .wd-bars { gap: .2rem; } .wd-dl div { grid-template-columns: 1fr; gap: .1rem; } }
+
+.wd-row.wd-three { grid-template-columns: 1fr 1fr 1.4fr; }
+@media (max-width: 1100px) { .wd-row.wd-three { grid-template-columns: 1fr; } }
+
+/* desktop: the whole dashboard on one screen; long lists scroll inside their own card */
+@media (min-width: 1101px) and (min-height: 600px) {
+  .wave-main:has(> .wd) { padding-top: .75rem !important; padding-bottom: .5rem !important; }
+  .wave-main > .wd { height: 100%; min-height: 500px; display: flex; flex-direction: column; gap: .7rem; }
+  .wd .wd-card { padding: .7rem .9rem; display: flex; flex-direction: column; min-height: 0; }
+  .wd .wd-head { flex-direction: row; align-items: center; padding: .55rem .9rem; flex: none; }
+  .wd .wd-head h4 { font-size: 1.1rem; } .wd .wd-head p { font-size: .78rem; margin: 0; }
+  .wave-main .wd a.wd-btn { padding: .35rem .7rem; font-size: .8rem; }
+  .wd .wd-kpis { gap: .7rem; flex: none; }
+  .wave-main .wd a.wd-kpi { padding: .45rem .85rem; }
+  .wd .wd-kpi-lbl { font-size: .76rem; } .wd .wd-kpi b { font-size: 1.35rem; } .wd .wd-kpi small { font-size: .7rem; }
+  .wd .wd-ico { width: 36px; height: 36px; }
+  .wd .wd-row { flex: 1 1 0; min-height: 0; gap: .7rem; grid-template-rows: minmax(0, 1fr); }
+  .wd .wd-card header { margin-bottom: .45rem; flex: none; }
+  .wd .wd-card header small { font-size: .74rem; margin-top: 0; }
+  .wd .wd-card > .wd-scroll, .wd .wd-list { flex: 1; min-height: 0; max-height: none; overflow: auto; }
+  .wd .wd-donut-wrap { flex: 1; min-height: 0; flex-direction: row; justify-content: center; overflow: auto; }
+  .wd .wd-donut { width: 112px; height: 112px; flex: none; } .wd .wd-donut > span { width: 78px; height: 78px; }
+  .wd .wd-donut b { font-size: 1.2rem; }
+  .wd .wd-legend { max-width: 180px; } .wd .wd-legend li { padding: .1rem 0; }
+  .wave-main .wd a.wd-people { padding: .2rem 0; row-gap: .15rem; font-size: .82rem; }
+  .wd .wd-meter { height: 5px; }
+  .wave-main .wd .wd-list a { padding: .3rem .2rem; font-size: .8rem; }
+  .wd .wd-flush { padding: 0; } .wd .wd-flush header { padding: .7rem .9rem 0; }
+  .wd .wd-table th, .wd .wd-table td { padding: .35rem .6rem; font-size: .76rem; }
+  .wd .wd-table th { position: sticky; top: 0; }
+}
+@media (min-width: 1101px) and (min-height: 600px) { .wave-main .wd a.wd-people { padding: .1rem 0; row-gap: .08rem; line-height: 1.3; } .wd .wd-card:has(> a.wd-people) { overflow-y: auto; } }
+
+/* The same stat cards on other pages: a card can also act as a filter for the table below it. */
+.wd-kpis.five { grid-template-columns: repeat(5, 1fr); margin-bottom: 1rem; }
+.wd-kpis.four { margin-bottom: 1rem; }
+.wd-ico.red { background: #c0392b; } .wd-ico.slate { background: #64748b; }
+.wave-main a.wd-kpi.on { border-color: #304675; box-shadow: inset 0 -3px 0 #304675, 0 1px 2px rgba(16,24,40,.05); }
+@media (max-width: 1100px) { .wd-kpis.five { grid-template-columns: 1fr 1fr; } }
+
+/* ---- One stat-card look everywhere (same as the team panel cards): icon beside the label, then the number, then a note ---- */
+.wave-main a.wd-kpi, .wave-main .wd a.wd-kpi {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: .45rem; align-content: start; justify-content: stretch; align-items: center;
+  background: #fff; border: 1px solid #e4e7ec; border-radius: 14px; padding: .95rem 1.1rem; color: inherit; text-decoration: none;
+  box-shadow: 0 1px 3px rgba(16,24,40,.05); transition: border-color .2s, transform .2s;
+}
+.wave-main a.wd-kpi:hover, .wave-main .wd a.wd-kpi:hover { border-color: #304675; transform: translateY(-2px); box-shadow: 0 1px 3px rgba(16,24,40,.05); }
+.wave-main a.wd-kpi > div { display: contents; }
+.wave-main a.wd-kpi .wd-ico { grid-area: 1 / 1; width: 16px; height: 16px; border-radius: 0; background: none !important; color: #98a2b3; font-size: .8rem; }
+.wave-main a.wd-kpi .wd-kpi-lbl, .wave-main .wd a.wd-kpi .wd-kpi-lbl { grid-area: 1 / 2; font-size: .8rem; color: #667085; }
+.wave-main a.wd-kpi b, .wave-main .wd a.wd-kpi b { grid-area: 2 / 1 / 3 / 3; font-size: 1.55rem; font-weight: 700; color: #304675; line-height: 1.2; margin-top: .3rem; }
+.wave-main a.wd-kpi small, .wave-main .wd a.wd-kpi small { grid-area: 3 / 1 / 4 / 3; font-size: .76rem; color: #667085; margin-top: .1rem; }
+.wave-main a.wd-kpi.on, .wave-main .wd a.wd-kpi.on { border-color: #304675; box-shadow: inset 0 -3px 0 #304675, 0 1px 3px rgba(16,24,40,.05); }
+.wd-kpis { gap: .9rem; }
+@media (max-width: 576px) { .wave-main a.wd-kpi { padding: .75rem .85rem; } .wave-main a.wd-kpi b { font-size: 1.25rem; } }
+.wave-main a.wd-kpi { grid-template-rows: auto auto auto; row-gap: 0; }
+.wave-main a.wd-kpi b, .wave-main a.wd-kpi small { display: block; margin-bottom: 0; padding: 0; }
+.wave-main a.wd-kpi small { margin-top: .1rem; line-height: 1.3; }
+.wave-main a.wd-kpi .wd-kpi-lbl { line-height: 1.3; }

@@ -1,5 +1,6 @@
 package ddd.wave.controller;
 
+import ddd.wave.config.FormErrors;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -56,6 +57,10 @@ public class SolutionsManagerController {
 		int target = setTargetForm.getTarget();
 		int upperBound = setTargetForm.getUpperBound();
 
+		if (upperBound <= target) {
+			return FormErrors.back("upperBound", "The upper bound must be greater than the target.");
+		}
+
 		if (selectedSubtaskId != null) {
 			Optional<Subtask> subtaskOp = subtaskRepository.findById(selectedSubtaskId);
 
@@ -70,8 +75,7 @@ public class SolutionsManagerController {
 			}
 		}
 
-		model.addAttribute("An error occured the new targets and upper bounds were not set");
-		return "error";
+		return FormErrors.back("selectedSubtaskId", "Select a subtask. The new targets were not set.");
 	}
 	
 	@GetMapping("/solutions-manager/set-target-levels")

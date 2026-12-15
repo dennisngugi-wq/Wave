@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Which work a list shows: in use (default), waiting for approval, declined, withdrawn. -->
+<nav th:fragment="slicer" class="ap-slicer" aria-label="Show by approval" th:if="${slicer != null}">
+  <a th:each="o : ${ {'active','pending','declined','withdrawn'} }"
+     th:href="@{${slicerBase}(show=${o})}"
+     th:classappend="${slicerShow == o} ? 'on' : ''"
+     th:attr="aria-current=${slicerShow == o} ? 'page' : null"
+     th:unless="${o != 'active' and slicer.get(o) == 0 and slicerShow != o}">
+    <i class="fas" th:classappend="${o == 'active'} ? 'fa-circle-check' : (${o == 'pending'} ? 'fa-hourglass-half' : (${o == 'declined'} ? 'fa-circle-xmark' : 'fa-box-archive'))"></i>
+    <span th:text="${o == 'active'} ? 'Active' : (${o == 'pending'} ? 'Pending approval' : (${o == 'declined'} ? 'Declined' : 'Withdrawn'))">Active</span>
+    <b th:text="${slicer.get(o)}">0</b>
+  </a>
+  <style>
+    .ap-slicer { display:inline-flex; flex-wrap:wrap; gap:.25rem; background:#f2f4f7; border-radius:10px; padding:.25rem; margin:0 0 .75rem; }
+    .ap-slicer a { display:inline-flex; align-items:center; gap:.4rem; padding:.35rem .8rem; border-radius:8px; color:#475467; font-size:.84rem; font-weight:600; text-decoration:none; }
+    .ap-slicer a:hover { color:#1d2939; background:rgba(255,255,255,.6); }
+    .ap-slicer a.on { background:#fff; color:#304675; box-shadow:0 1px 3px rgba(16,24,40,.12); }
+    .ap-slicer a i { font-size:.8rem; opacity:.8; }
+    .ap-slicer a b { font-weight:700; font-size:.74rem; background:#e4e7ec; color:#344054; border-radius:6px; padding:0 .4rem; min-width:1.4rem; text-align:center; }
+    .ap-slicer a.on b { background:#304675; color:#fff; }
+  </style>
+</nav>
+</body>
+</html>

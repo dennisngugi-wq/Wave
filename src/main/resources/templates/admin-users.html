@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Users & Roles</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+    <style>
+        .btn-subtask { background-color: #304675; color: white; font-size: 0.8rem; padding: 0.3rem 0.7rem; border-radius: 0.5rem; }
+        .btn-subtask:hover { background-color: #698ea3; color: white; }
+        .disabled-link { pointer-events: none; cursor: not-allowed; opacity: 0.5; text-decoration: none; }
+    </style>
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+
+<body>
+  <div class="container" style="padding: 0;">
+    <!-- Header -->
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+
+    <div class="table-wrapper">
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
+        <h4 class="mb-0 flex-grow-1">Users &amp; Roles</h4>
+      </div>
+      <div class="table-responsive">
+        <table class="table custom-table">
+          <thead><tr><th>Staff ID</th><th>Name</th><th>Email</th><th>Current role</th><th>Permissions</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody>
+            <tr th:each="r : ${rows}">
+              <td th:text="${r.staffId}">ID</td>
+              <td class="wt-strong" th:text="${r.name}">Name</td>
+              <td th:text="${r.email}">Email</td>
+              <td><span class="wt-role" th:classappend="'k-' + ${r.kind.name()}" th:text="${r.kind.label}">Role</span></td>
+              <td th:text="${r.off == 0 ? 'Full role access' : r.off + ' switched off'}">Full</td>
+              <td><span class="wt-pill" th:classappend="${r.active} ? 'ok' : 'off'" th:text="${r.active} ? 'Active' : 'Locked'">Active</span></td>
+              <td class="wt-acts"><div class="row-links">
+                <a class="wt-link" th:if="${r.editable}" th:href="@{'/admin/users/' + ${r.id}}">Edit access</a>
+                <span class="text-muted small" th:unless="${r.editable}">No changes</span>
+              </div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
+      <div class="row footer">
+        <div class="col-12">
+          Work Analytics Value Evaluation Tool<br />
+          Copyright &copy; 2025 by Digital Divide Data.<br />
+          All Rights Reserved.
+        </div>
+      </div>
+    </div>
+
+    <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+
+</html>

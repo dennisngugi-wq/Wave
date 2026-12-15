@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Edit email</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <style>
+    .st-tabs { display:flex; gap:.4rem; margin-bottom:1rem; flex-wrap:wrap; }
+    .st-tabs a { padding:.45rem .95rem; border-radius:999px; border:1px solid #e4e7ec; background:#fff; color:#344054; text-decoration:none; font-size:.88rem; }
+    .st-tabs a.on { background:#304675; border-color:#304675; color:#fff; }
+    .st-tabs a.soon { color:#98a2b3; pointer-events:none; }
+    .st-state { display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem; border-radius:14px; border:1px solid #e4e7ec; background:#fff; margin-bottom:1rem; }
+    .st-state .ic { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex:none; }
+    .st-state.on .ic { background:#e8f6ee; color:#12804a; } .st-state.off .ic { background:#fff5e0; color:#a15c00; }
+    .st-state b { display:block; color:#101828; } .st-state small { color:#667085; }
+    .st-sec { padding:1.25rem 1.5rem; border-bottom:1px solid #f0f2f5; }
+    .st-sec:last-child { border-bottom:0; }
+    .st-sec h6 { color:#304675; font-weight:700; margin-bottom:.2rem; display:flex; align-items:center; gap:.5rem; }
+    .st-sec > p { color:#667085; font-size:.85rem; margin-bottom:1rem; }
+    .st-must { background:#eef2fa; color:#304675; font-size:.7rem; font-weight:700; border-radius:999px; padding:.1rem .5rem; text-transform:uppercase; letter-spacing:.04em; }
+    .st-switch { padding-left:1rem !important; display:flex; align-items:flex-start; gap:.75rem; padding:.8rem 1rem; border:1px solid #e4e7ec; border-radius:12px; }
+    .st-switch .form-check-input { width:2.6em; height:1.35em; margin:0; flex:none; cursor:pointer; }
+    .st-switch .form-check-input:checked { background-color:#304675; border-color:#304675; }
+    .st-switch b { display:block; font-size:.92rem; } .st-switch small { color:#667085; }
+    .st-test { display:flex; gap:.6rem; flex-wrap:wrap; align-items:flex-end; }
+    .st-test .form-control { max-width:340px; }
+    .st-help { font-size:.8rem; color:#667085; margin-top:.3rem; }
+    .st-big { display:inline-flex; align-items:center; gap:.6rem; border:0; border-radius:999px; padding:.55rem 1.1rem .55rem .55rem; background:#304675; color:#fff; font-weight:600; font-size:.9rem; white-space:nowrap; }
+    .st-big .st-knob { width:40px; height:22px; border-radius:999px; background:rgba(255,255,255,.3); position:relative; flex:none; }
+    .st-big .st-knob::after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .2s; }
+    .st-big.is-on { background:#fff; color:#b42318; border:1px solid #f3c7c3; } .st-big.is-on .st-knob { background:#12804a; } .st-big.is-on .st-knob::after { left:21px; }
+    .st-big:disabled { opacity:.55; cursor:not-allowed; }
+    @media (max-width: 640px) { .st-state { flex-wrap:wrap; } }
+    .st-foot { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; padding:1rem 1.5rem; background:#f9fafb; border-radius:0 0 16px 16px; }
+  </style>
+
+  <style>
+    .te-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); gap:1rem; align-items:start; }
+    @media (max-width: 1100px) { .te-grid { grid-template-columns:1fr; } }
+    .te-chips { display:flex; flex-wrap:wrap; gap:.4rem; }
+    .te-chip { border:1px dashed #b8c3d9; background:#f7f9fc; color:#304675; border-radius:8px; padding:.2rem .55rem; font-size:.8rem; font-family:ui-monospace,Consolas,monospace; cursor:pointer; }
+    .te-chip:hover { background:#eef2fa; border-style:solid; }
+    .te-chip small { font-family:'Segoe UI',sans-serif; color:#667085; margin-left:.3rem; }
+    .te-body { font-size:.95rem; line-height:1.6; min-height:460px; padding:.9rem 1rem; resize:vertical; }
+    .te-to { width:auto !important; color:#101828 !important; }
+    .te-help { font-size:.78rem; color:#667085; margin-top:.35rem; }
+    .te-help code { background:#f2f4f7; padding:0 .3rem; border-radius:4px; color:#344054; }
+    .te-prev { position:sticky; top:1rem; overflow:hidden; }
+    .te-prev-h { padding:.85rem 1.1rem; border-bottom:1px solid #eef0f3; font-size:.85rem; }
+    .te-prev-h div { padding:.1rem 0; } .te-prev-h span { display:inline-block; width:64px; color:#667085; }
+    .te-frame { display:block; width:100%; height:760px; border:0; background:#f3f4f8; }
+    .te-badge { display:inline-block; font-size:.7rem; font-weight:700; border-radius:999px; padding:.1rem .55rem; margin-left:.4rem; vertical-align:middle; }
+    .te-badge.custom { background:#eef2fa; color:#304675; } .te-badge.std { background:#f2f4f7; color:#667085; }
+  </style>
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page" style="max-width:1400px">
+          <div class="rpt-head"><div>
+            <p class="mb-1"><a th:href="@{/settings/email/templates}"><i class="fas fa-arrow-left me-1"></i> All email templates</a></p>
+            <h2><span th:text="${t.label}"></span><span class="te-badge" th:classappend="${changed} ? 'custom' : 'std'" th:text="${changed} ? 'Edited' : 'Standard wording'"></span></h2>
+            <p th:text="'Sent to: ' + ${t.recipient} + '. When: ' + ${t.when} + '.'"></p>
+            <p class="small text-muted mb-0" th:if="${lastChange != null}" th:text="'Last changed ' + ${lastChange}"></p></div></div>
+
+          <div class="te-grid">
+            <form method="post" th:action="@{'/settings/email/templates/' + ${t.key}}" class="rpt-card" id="teForm">
+              <div class="st-sec">
+                <div class="mb-3"><label class="form-label fw-semibold" for="subject">Subject</label>
+                  <input class="form-control" id="subject" name="subject" th:value="${subject}" maxlength="300" required></div>
+                <div class="mb-3" th:if="${t.hasTitle()}"><label class="form-label fw-semibold" for="title">Title (large text at the top of the email)</label>
+                  <input class="form-control" id="title" name="title" th:value="${title}" maxlength="300" required></div>
+                <div class="mb-1"><label class="form-label fw-semibold" for="body">Message</label>
+                  <textarea class="form-control te-body" id="body" name="body" maxlength="6000" required th:text="${body}"></textarea>
+                  <div class="te-help">The greeting (<em th:text="'Dear ' + ${meName} + ','">Dear name,</em>) and sign-off are added for you. A blank line starts a new paragraph,
+                    <code>- </code> at the start of lines makes a list, and <code>**words**</code> makes them bold.</div></div>
+                <div class="mt-3" th:if="${t.hasButton()}"><label class="form-label fw-semibold" for="button">Button text</label>
+                  <input class="form-control" id="button" name="button" th:value="${button}" maxlength="60" required style="max-width:320px"></div>
+              </div>
+              <div class="st-sec">
+                <h6><i class="fas fa-puzzle-piece"></i> Placeholders</h6>
+                <p>Click one to put it where the cursor is. WAVE fills it in for each person.</p>
+                <div class="te-chips">
+                  <button type="button" class="te-chip" th:each="p : ${t.placeholders}" th:attr="data-ph='{' + ${p.name} + '}'" th:title="${p.meaning}">
+                    <span th:text="'{' + ${p.name} + '}'"></span><small th:text="${p.meaning}"></small></button>
+                </div>
+              </div>
+              <div class="st-sec">
+                <h6><i class="fas fa-vial"></i> Try it</h6>
+                <p>Sends this wording, with example values, to the address you type. Nothing is saved.</p>
+                <div class="st-test"><input class="form-control" type="email" name="testTo" placeholder="you@example.com" aria-label="Send the test to">
+                  <button class="btn btn-outline-primary" type="submit" name="action" value="test"><i class="fas fa-paper-plane me-1"></i> Send test</button></div>
+              </div>
+              <div class="st-foot">
+                <button class="btn btn-link text-danger p-0 small" type="button" th:if="${changed}" id="teReset"><i class="fas fa-rotate-left me-1"></i> Back to the original wording</button>
+                <span th:unless="${changed}"></span>
+                <button class="btn btn-primary px-4" type="submit" name="action" value="save"><i class="fas fa-floppy-disk me-1"></i> Save</button>
+              </div>
+            </form>
+
+            <section class="rpt-card te-prev">
+              <div class="te-prev-h">
+                <div><span>To</span><span class="te-to" th:text="${meName} + (${#strings.isEmpty(meEmail)} ? '' : ' <' + ${meEmail} + '>')"></span> <em class="text-muted">(you, as an example)</em></div>
+                <div><span>Subject</span><b id="teSubj"></b></div>
+              </div>
+              <iframe class="te-frame" id="teFrame" title="Preview of the email"></iframe>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+  <script th:inline="javascript">
+    (function () {
+      var form = document.getElementById('teForm'), frame = document.getElementById('teFrame'), subj = document.getElementById('teSubj');
+      var url = /*[[@{'/settings/email/templates/' + ${t.key} + '/preview'}]]*/ '', last = null, timer;
+      var csrf = document.querySelector('#waveRole') ? document.getElementById('waveRole').dataset.csrf : form.querySelector('[name=_csrf]').value;
+      function refresh() {
+        var data = new URLSearchParams();
+        ['subject', 'title', 'body', 'button'].forEach(function (n) { var el = form.querySelector('[name=' + n + ']'); if (el) data.append(n, el.value); });
+        data.append('_csrf', form.querySelector('[name=_csrf]').value);
+        var key = data.toString(); if (key === last) return; last = key;
+        fetch(url, { method: 'POST', body: data, headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
+          .then(function (r) { return r.text(); }).then(function (html) {
+            var m = html.match(/^<!--subject:([\s\S]*?)-->/); var t = document.createElement('textarea'); t.innerHTML = m ? m[1] : '';
+            subj.textContent = t.value; frame.srcdoc = html;
+          });
+      }
+      form.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(refresh, 350); });
+      refresh();
+      // The message box grows with its text, so the whole email can be read while writing.
+      var bodyBox = form.querySelector('#body');
+      function grow() { bodyBox.style.height = 'auto'; bodyBox.style.height = Math.max(460, bodyBox.scrollHeight + 6) + 'px'; }
+      bodyBox.addEventListener('input', grow); grow();
+      var lastField = form.querySelector('#body');
+      form.querySelectorAll('input[type=text], input:not([type]), textarea').forEach(function (el) { el.addEventListener('focus', function () { lastField = el; }); });
+      document.querySelectorAll('.te-chip').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var el = lastField, ph = b.dataset.ph, s = el.selectionStart || el.value.length, e = el.selectionEnd || s;
+          el.value = el.value.slice(0, s) + ph + el.value.slice(e); el.focus(); el.selectionStart = el.selectionEnd = s + ph.length;
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      });
+      var reset = document.getElementById('teReset');
+      if (reset) reset.addEventListener('click', function () {
+        var go = function () { var h = document.createElement('input'); h.type = 'hidden'; h.name = 'action'; h.value = 'reset'; form.appendChild(h);
+          form.querySelectorAll('[required]').forEach(function (x) { x.removeAttribute('required'); }); form.submit(); };
+        if (window.WaveAsk) WaveAsk('Go back to the original wording?', 'Your changes to this email will be removed.', 'Reset', true, '', go); else if (confirm('Go back to the original wording?')) go();
+      });
+      form.addEventListener('submit', function (e) {
+        var b = e.submitter; if (b && b.value === 'test' && !form.querySelector('[name=testTo]').value.trim()) {
+          e.preventDefault(); window.WaveToast && WaveToast.info('Enter the address to send the test to.'); form.querySelector('[name=testTo]').focus(); }
+      });
+    })();
+  </script>
+</body>
+</html>

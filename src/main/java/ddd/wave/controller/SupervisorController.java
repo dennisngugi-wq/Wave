@@ -1,5 +1,7 @@
 package ddd.wave.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import ddd.wave.config.FormErrors;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -87,6 +89,16 @@ import jakarta.validation.Valid;
 @Controller
 public class SupervisorController {
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.SupervisorScope supervisorScope;
+
+
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.SubtaskTeam subtaskTeam;
+
+	@Autowired
+	private ddd.wave.service.SubtaskSupervisors subtaskSupervisors;
+
 	@Autowired
 	SubtaskRepository subtaskRepository;
 
@@ -138,11 +150,16 @@ public class SupervisorController {
 	@Autowired
 	private BatchEmployeeService batchEmployeeService;
 
+	@Autowired
+	private ddd.wave.service.TeamDashboard teamDashboard;
+
 	@GetMapping("/supervisor/panel")
 	public String viewSupervisorPanel(Authentication authentication, Model model) {
 		String username = authentication.getName();
 		Supervisor supervisor = supervisorRepository.findByUsername(username);
-		Set<Subtask> subtasks = supervisor.getSubtasks();
+		// Someone with the supervisor role on another kind of account (e.g. a project manager) still gets the
+		// team figures for what they oversee; sending them back to /dashboard would go round in a circle.
+		Set<Subtask> subtasks = supervisor == null ? Set.of() : supervisor.getSubtasks();
 
 		// Keys/rows (Java 16+ records; use POJOs if needed)
 		record ProjectKey(String code, String name) {
@@ -182,19 +199,22 @@ public class SupervisorController {
 								java.util.LinkedHashMap::new, java.util.stream.Collectors.toList())));
 
 		model.addAttribute("projectTaskMap", projectTaskMap);
+		model.addAttribute("team", teamDashboard.build(authentication));
 		return "supervisor-panel";
 	}
 
 	@GetMapping("/supervisor/add-employee")
-	public String showAddEmployeeForm(Model model, Principal principal) {
+	public String showAddEmployeeForm(Model model, Principal principal, HttpServletRequest request) {
 
-		String username = principal.getName();
-
-		List<Subtask> subtasks = subtaskRepository.findAllBySupervisorUsername(username);
+		// Admins create employees for any subtask; supervisors only for their own.
+		List<Subtask> subtasks = request.isUserInRole("ADMIN") || request.isUserInRole("SUPERADMIN")
+				? subtaskRepository.findAll()
+				: supervisorScope.subtasksOf(principal.getName());
+		subtasks = subtasks.stream().filter(this::visibleToEmployees).toList();
 
 		if (subtasks.isEmpty()) {
 			model.addAttribute("message",
-					"You must be assigned to atleast one subtask in the system before you can add employees");
+					"An open subtask in an open project must be assigned to you before you can add employees");
 			return "error";
 		}
 
@@ -205,10 +225,10 @@ public class SupervisorController {
 
 	@PostMapping("/supervisor/add-employee")
 	public String handleAddOrUpdateEmployeeForm(@Valid @ModelAttribute("employeeForm") EmployeeForm employeeForm,
-			BindingResult result, Model model) {
+			BindingResult result, Model model, org.springframework.security.core.Authentication auth) {
 
 		if (result.hasErrors()) {
-			return "supervisor-add-employee";
+			return FormErrors.back(result);
 		}
 
 		Employee employee;
@@ -217,20 +237,21 @@ public class SupervisorController {
 		if (employeeForm.getId() != null) {
 			Optional<Employee> employeeOp = employeeRepository.findById(employeeForm.getId());
 			if (employeeOp.isEmpty()) {
-				model.addAttribute("message", "Employee not found.");
-				return "error";
+				return FormErrors.back("Employee not found.");
 			}
 			employee = employeeOp.get();
+			if (!mayHandleEmployee(auth, employee)) {
+				return FormErrors.back("That person is not on a subtask you oversee.");
+			}
 		} else if (employeeForm.getId() == null
 				&& (userRepository.findByUsername(employeeForm.getEmployeeId()).isPresent()
 						|| userRepository.findByEmail(employeeForm.getEmail()).isPresent())) {
 
-			model.addAttribute("message", "employee with the provided Employee ID or email already exists");
-			return "error";
+			return FormErrors.back("employee with the provided Staff ID or email already exists");
 
 		} else {
 			employee = new Employee();
-			employee.setPassword(bCryptPasswordEncoder.encode(startPassword)); // Only for new employee
+			employee.setPassword(bCryptPasswordEncoder.encode(employeeForm.getEmployeeId())); // Only for new employee
 		}
 
 		employee.setFullName(employeeForm.getFullName());
@@ -255,8 +276,20 @@ public class SupervisorController {
 		List<Subtask> selectedSubtasks = subtaskRepository.findAllById(employeeForm.getSubtaskIds());
 
 		if (selectedSubtasks.isEmpty()) {
-			model.addAttribute("message", "You must choose at least one subtask while creating employee");
-			return "error";
+			return FormErrors.back("You must choose at least one subtask while creating employee");
+		}
+
+		List<Subtask> held = employeeForm.getId() == null ? List.of()
+				: subtaskRepository.findByEmployees_Id(employee.getId());
+		for (Subtask subtask : selectedSubtasks) {
+			// A supervisor can only put people on subtasks they oversee (admins and managers: any).
+			if (!held.contains(subtask) && !mayHandleSubtask(auth, subtask.getId())) {
+				return FormErrors.back("You do not oversee \"" + subtask.getSubtaskName() + "\", so you cannot add people to it.");
+			}
+			if (!visibleToEmployees(subtask) && !held.contains(subtask)) {
+				return FormErrors.back("The employee would not see \"" + subtask.getSubtaskName()
+						+ "\": it is closed, or not in an open project.");
+			}
 		}
 
 		// Add default subtasks
@@ -283,12 +316,22 @@ public class SupervisorController {
 		// Save subtasks (updates join table)
 		subtaskRepository.saveAll(selectedSubtasks);
 
+		// Unticked subtasks are removed. Closed ones are not offered on the form, so they stay.
+		for (Subtask subtask : held) {
+			if (!selectedSubtasks.contains(subtask) && visibleToEmployees(subtask)
+					&& !defaultSubtaskNames.contains(subtask.getSubtaskName())) {
+				long employeeId = employee.getId();
+				subtask.getEmployees().removeIf(e -> e.getId() == employeeId);
+				subtaskRepository.save(subtask);
+			}
+		}
+
 		model.addAttribute("message", "Employee saved successfully");
 		return "success";
 	}
 
 	@GetMapping("/supervisor/edit-employee/{employeeId}")
-	public String showEditEmployeeForm(@PathVariable Long employeeId, Model model) {
+	public String showEditEmployeeForm(@PathVariable Long employeeId, Model model, org.springframework.security.core.Authentication auth) {
 		Optional<Employee> employeeOpt = employeeRepository.findById(employeeId);
 		if (employeeOpt.isEmpty()) {
 			model.addAttribute("message", "Could not find that employee");
@@ -296,6 +339,7 @@ public class SupervisorController {
 		}
 
 		Employee employee = employeeOpt.get();
+		if (!mayHandleEmployee(auth, employee)) return FormErrors.to("/dashboard", "That is outside the subtasks you oversee.");
 		EmployeeForm employeeForm = new EmployeeForm();
 		employeeForm.setId(employee.getId()); // Set ID for update reference
 		employeeForm.setFullName(employee.getFullName());
@@ -303,7 +347,8 @@ public class SupervisorController {
 		employeeForm.setEmployeeId(employee.getUsername());
 		employeeForm.setSubtaskIds(employee.getSubtasks().stream().map(Subtask::getId).collect(Collectors.toList()));
 
-		List<Subtask> subtasks = subtaskRepository.findAllBySubtaskNameNotIn(defaultSubtaskNames);
+		List<Subtask> subtasks = subtaskRepository.findAllBySubtaskNameNotIn(defaultSubtaskNames).stream()
+				.filter(this::visibleToEmployees).toList();
 
 		model.addAttribute("employeeForm", employeeForm);
 		model.addAttribute("edit", true);
@@ -311,31 +356,99 @@ public class SupervisorController {
 		return "supervisor-add-employee";
 	}
 
+	@Autowired
+	private ddd.wave.service.WorkRights rights;
+
 	@GetMapping("/supervisor/view-employees/{subtaskId}")
-	public String viewEmployees(@PathVariable Long subtaskId, @RequestParam(defaultValue = "0") int page, Model model) {
+	public String viewEmployees(@PathVariable Long subtaskId, @RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String q,
+			@RequestParam(required = false) String status, Model model, HttpServletRequest request, @RequestParam(name = "range", required = false) String teamRange, org.springframework.security.core.Authentication auth) {
+		if (!mayHandleSubtask(auth, subtaskId)) return FormErrors.to("/dashboard", "That is outside the subtasks you oversee.");
 
 		// Fetch the subtask
 		Subtask subtask = subtaskRepository.findById(subtaskId)
 				.orElseThrow(() -> new IllegalArgumentException("Invalid subtask ID"));
 
-		// Pagination setup: 10 employees per page
-		Pageable pageable = PageRequest.of(page, 10);
-		Page<Employee> employeePage = employeeRepository.findBySubtasksId(subtaskId, pageable);
+		// Search + filter every employee on the subtask, then page the result.
+		String needle = q == null ? "" : q.trim().toLowerCase();
+		String st = status == null ? "" : status;
+		List<Employee> hits = new ArrayList<>();
+		for (Employee e : subtask.getEmployees()) {
+			if (e.isArchived()) continue;
+			if (st.equals("active") && !e.isActive()) continue;
+			if (st.equals("inactive") && e.isActive()) continue;
+			if (!needle.isEmpty()) {
+				String hay = ((e.getFullName() == null ? "" : e.getFullName()) + " " + e.getUsername() + " "
+						+ (e.getEmail() == null ? "" : e.getEmail())).toLowerCase();
+				if (!hay.contains(needle)) continue;
+			}
+			hits.add(e);
+		}
+		hits.sort((a, b) -> String.valueOf(a.getFullName()).compareToIgnoreCase(String.valueOf(b.getFullName())));
 
-		// Add required attributes
-		model.addAttribute("canDelete", false);
+		int pageSize = Math.min(Math.max(size, 10), 100);
+		int totalPages = Math.max(1, (int) Math.ceil(hits.size() / (double) pageSize));
+		int current = Math.min(Math.max(page, 0), totalPages - 1);
+		int fromIdx = current * pageSize;
+
+		model.addAttribute("canDelete", request.isUserInRole("ADMIN") || request.isUserInRole("SUPERADMIN"));
+		boolean canManage = rights.mayOrganise();
+		model.addAttribute("canManage", canManage);
+		model.addAttribute("subtaskOpen", subtask.getSubTaskStatus() != ddd.wave.util.SubTaskStatus.CLOSED);
+		subtaskSupervisors.fill(model, subtaskId, org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication());
+		if (canManage) {
+			java.util.Set<Long> on = subtask.getEmployees().stream().map(Employee::getId).collect(java.util.stream.Collectors.toSet());
+			model.addAttribute("candidates", employeeRepository.findAll().stream()
+					.filter(e -> e.isActive() && !e.isArchived() && !on.contains(e.getId()))
+					.sorted((x, y) -> String.valueOf(x.getFullName()).compareToIgnoreCase(String.valueOf(y.getFullName())))
+					.toList());
+		}
 		model.addAttribute("subtask", subtask);
-		model.addAttribute("employees", employeePage.getContent()); // List of employees for display
-		model.addAttribute("currentPage", page);
-		model.addAttribute("totalPages", employeePage.getTotalPages());
+		model.addAttribute("employees", hits.subList(Math.min(fromIdx, hits.size()), Math.min(fromIdx + pageSize, hits.size())));
+		model.addAttribute("currentPage", current);
+		model.addAttribute("totalPages", totalPages);
+		model.addAttribute("matchCount", hits.size());
+		model.addAttribute("allCount", subtask.getEmployees().stream().filter(e -> !e.isArchived()).count());
+		model.addAttribute("activeCount", subtask.getEmployees().stream().filter(e -> e.isActive() && !e.isArchived()).count());
+		model.addAttribute("fQ", q == null ? "" : q.trim());
+		model.addAttribute("fStatus", st);
+		model.addAttribute("pageSize", pageSize);
 
+		subtaskTeam.fill(model, subtask, teamRange);
 		return "supervisor-view-employees";
 	}
 
-	@GetMapping("/supervisor/batch-employee-upload")
-	public String batchEmployeeUpload() {
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.ReportScope uploadScope;
 
+	public record SubtaskChoice(Long id, String label, String group) {
+	}
+
+	/** The subtasks this person may put new employees on, labelled project > task > subtask. */
+	private List<SubtaskChoice> uploadChoices(org.springframework.security.core.Authentication auth) {
+		Map<Long, SubtaskChoice> out = new java.util.LinkedHashMap<>();
+		uploadScope.layoutFor(auth).work().stream()
+				.filter(w -> !ddd.wave.config.CompanyActivity.isSharedDowntimeTask(w.task().getTaskName()) && visibleToEmployees(w.subtask()))
+				.sorted(java.util.Comparator.comparing((ddd.wave.service.SupervisorScope.Work w) -> String.valueOf(w.project().getProjectCode()))
+						.thenComparing(w -> w.task().getTaskName(), String.CASE_INSENSITIVE_ORDER)
+						.thenComparing(w -> w.subtask().getSubtaskName().trim(), String.CASE_INSENSITIVE_ORDER))
+				.forEach(w -> out.putIfAbsent(w.subtask().getId(), new SubtaskChoice(w.subtask().getId(),
+						w.subtask().getSubtaskName().trim() + "  (" + w.task().getTaskName() + ")",
+						ddd.wave.config.CompanyActivity.projectLabel(w.project()))));
+		return new ArrayList<>(out.values());
+	}
+
+	@GetMapping("/supervisor/batch-employee-upload")
+	public String batchEmployeeUpload(Model model, org.springframework.security.core.Authentication auth) {
+		List<SubtaskChoice> choices = uploadChoices(auth);
+		model.addAttribute("choices", choices);
+		model.addAttribute("choiceGroups", choices.stream().map(SubtaskChoice::group).distinct().toList());
 		return "supervisor-batch-employee-upload";
+	}
+
+	/** "Full Name", "full_name", "FullName" all read the same. */
+	private static String key(String header) {
+		return header == null ? "" : header.toLowerCase().replaceAll("[^a-z]", "");
 	}
 
 //	@PostMapping("/supervisor/batch-employee-upload")
@@ -490,7 +603,9 @@ public class SupervisorController {
 //	}
 
 	@PostMapping("/supervisor/batch-employee-upload")
-	public String handleBatchUpload(@RequestParam("batchFile") MultipartFile file, Model model) {
+	public String handleBatchUpload(@RequestParam("batchFile") MultipartFile file,
+			@RequestParam(name = "subtaskIds", required = false) List<Long> chosen, Model model,
+			org.springframework.security.core.Authentication auth) {
 		if (file.isEmpty()) {
 			model.addAttribute("message", "Please select a file to upload.");
 			return "supervisor-batch-employee-upload";
@@ -499,33 +614,51 @@ public class SupervisorController {
 		try (InputStream is = file.getInputStream(); Workbook workbook = new XSSFWorkbook(is)) {
 			Sheet sheet = workbook.getSheetAt(0);
 			if (sheet == null) {
-				model.addAttribute("message", "Excel file has no sheets.");
-				return "error";
+				return FormErrors.back("Excel file has no sheets.");
 			}
 
 			// 1) Validate header row (unchanged)
 			Row header = sheet.getRow(0);
 			if (header == null) {
-				model.addAttribute("message", "Missing header row.");
-				return "error";
+				return FormErrors.back("Missing header row.");
 			}
-			Map<String, Integer> colIdx = new HashMap<>();
+			Map<String, Integer> byKey = new HashMap<>();
 			for (Cell c : header) {
-				c.setCellType(CellType.STRING);
-				colIdx.put(c.getStringCellValue().trim(), c.getColumnIndex());
+				// read only: changing the cell type blanks text stored inside the cell
+				byKey.put(key(ExcelFileHandler.getCellAsString(c)), c.getColumnIndex());
 			}
-			List<String> required = List.of("FullName", "EmployeeID", "Email", "SubtaskID", "SubtaskName");
-			List<String> missing = required.stream().filter(r -> !colIdx.containsKey(r)).toList();
+			// Full Name, Staff ID and Email are needed. Older files used FullName / EmployeeID and a SubtaskID column.
+			Map<String, Integer> colIdx = new HashMap<>();
+			if (byKey.containsKey("fullname")) colIdx.put("FullName", byKey.get("fullname"));
+			else if (byKey.containsKey("name")) colIdx.put("FullName", byKey.get("name"));
+			for (String k : List.of("staffid", "employeeid", "staffno"))
+				if (byKey.containsKey(k) && !colIdx.containsKey("EmployeeID")) colIdx.put("EmployeeID", byKey.get(k));
+			for (String k : List.of("email", "emailaddress"))
+				if (byKey.containsKey(k) && !colIdx.containsKey("Email")) colIdx.put("Email", byKey.get(k));
+			if (byKey.containsKey("subtaskid")) colIdx.put("SubtaskID", byKey.get("subtaskid"));
+			if (byKey.containsKey("subtaskname")) colIdx.put("SubtaskName", byKey.get("subtaskname"));
+			List<String> missing = new ArrayList<>();
+			if (!colIdx.containsKey("FullName")) missing.add("Full Name");
+			if (!colIdx.containsKey("EmployeeID")) missing.add("Staff ID");
+			if (!colIdx.containsKey("Email")) missing.add("Email");
 			if (!missing.isEmpty()) {
-				model.addAttribute("message", "Missing required column(s): " + String.join(", ", missing));
-				return "error";
+				return FormErrors.back("The first row of the sheet must have the column(s): " + String.join(", ", missing)
+						+ ". Download the template to start from the right layout.");
+			}
+			boolean fromFile = colIdx.containsKey("SubtaskID");
+			java.util.Set<Long> allowed = uploadChoices(auth).stream().map(SubtaskChoice::id).collect(java.util.stream.Collectors.toSet());
+			List<Long> picked = chosen == null ? List.of() : chosen.stream().distinct().toList();
+			if (!fromFile && picked.isEmpty()) {
+				return FormErrors.back("subtaskIds", "Choose the subtask(s) these people will work on.");
+			}
+			if (picked.stream().anyMatch(id -> !allowed.contains(id))) {
+				return FormErrors.back("subtaskIds", "One of the chosen subtasks is not yours to assign.");
 			}
 
 			// 2) Parse rows (unchanged)
 			List<TempEmployeeRow> rows = new ArrayList<>();
 			if (sheet.getLastRowNum() >= 101) {
-				model.addAttribute("message", "You can only upload a max of 100 employees per batch");
-				return "error";
+				return FormErrors.back("You can only upload a max of 100 employees per batch");
 			}
 			for (int i = 1; i <= sheet.getLastRowNum(); i++) {
 				Row row = sheet.getRow(i);
@@ -535,65 +668,92 @@ public class SupervisorController {
 				String fullName = ExcelFileHandler.getCellAsString(row.getCell(colIdx.get("FullName"))).trim();
 				String employeeId = ExcelFileHandler.getCellAsString(row.getCell(colIdx.get("EmployeeID"))).trim();
 				String email = ExcelFileHandler.getCellAsString(row.getCell(colIdx.get("Email"))).trim();
-				String subtaskIdS = ExcelFileHandler.getCellAsString(row.getCell(colIdx.get("SubtaskID"))).trim();
-				String subtaskName = ExcelFileHandler.getCellAsString(row.getCell(colIdx.get("SubtaskName"))).trim();
+				String subtaskIdS = fromFile ? ExcelFileHandler.getCellAsString(row.getCell(colIdx.get("SubtaskID"))).trim() : "";
+				String subtaskName = colIdx.containsKey("SubtaskName")
+						? ExcelFileHandler.getCellAsString(row.getCell(colIdx.get("SubtaskName"))).trim() : "";
 
 				if (fullName.isEmpty() && employeeId.isEmpty() && email.isEmpty() && subtaskIdS.isEmpty()
 						&& subtaskName.isEmpty()) {
 					break;
 				}
 
-				TempEmployeeRow ter = new TempEmployeeRow();
-				ter.setFullName(fullName);
-				ter.setEmployeeId(employeeId);
-				ter.setEmail(email);
-				ter.setSubtaskName(subtaskName);
-				ter.setRowNum(i + 1);
-
-				try {
-					ter.setSubtaskId(Long.parseLong(subtaskIdS));
-				} catch (NumberFormatException nfe) {
-					model.addAttribute("message",
-							"Row " + (i + 1) + ": SubtaskID must be a number (format the column as Text/General).");
-					return "error";
+				if (employeeId.toUpperCase().startsWith("EXAMPLE")) continue;   // the template's sample rows
+				if (fullName.isEmpty() || employeeId.isEmpty() || email.isEmpty()) {
+					return FormErrors.back("Row " + (i + 1) + ": fill in the Full Name, Staff ID and Email.");
 				}
-
-				rows.add(ter);
+				if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
+					return FormErrors.back("Row " + (i + 1) + ": " + email + " does not look like an email address.");
+				}
+				// One line per subtask: from the file (older layout), else the subtasks chosen on the page.
+				List<Long> mine = new ArrayList<>(picked);
+				if (fromFile && !subtaskIdS.isEmpty()) {
+					try {
+						mine.add(Long.parseLong(subtaskIdS));
+					} catch (NumberFormatException nfe) {
+						return FormErrors.back("Row " + (i + 1) + ": SubtaskID must be a number (format the column as Text/General).");
+					}
+				}
+				if (mine.isEmpty()) {
+					return FormErrors.back("Row " + (i + 1) + ": no subtask. Choose the subtask(s) on the upload page.");
+				}
+				for (Long sid : new java.util.LinkedHashSet<>(mine)) {
+					TempEmployeeRow ter = new TempEmployeeRow();
+					ter.setFullName(fullName);
+					ter.setEmployeeId(employeeId);
+					ter.setEmail(email);
+					ter.setSubtaskName(subtaskName);
+					ter.setRowNum(i + 1);
+					ter.setSubtaskId(sid);
+					rows.add(ter);
+				}
 			}
 
+			ddd.wave.config.UploadProgress.set(8);
 			// 3) Your existing row-level validations (unchanged)
 			String validationError = validateBatchRows(rows);
 			if (validationError != null) {
-				model.addAttribute("message", validationError);
-				return "error";
+				return FormErrors.back(validationError);
 			}
 
 			// 4) Batch save via service (fast path)
 			try {
 				batchEmployeeService.saveBatch(rows);
 			} catch (IllegalArgumentException iae) {
-				model.addAttribute("message", iae.getMessage());
-				return "error";
+				return FormErrors.back(iae.getMessage());
 			}
 
+			ddd.wave.config.UploadProgress.set(100);
 			model.addAttribute("message", "Employees uploaded successfully.");
 			return "success";
 
 		} catch (IOException e) {
-			model.addAttribute("message", "Failed to read file: " + e.getMessage());
-			return "error";
+			return FormErrors.back("Failed to read file: " + e.getMessage());
 		}
+	}
+
+	/** The entry form only lists open subtasks that sit under an open project. */
+	private boolean visibleToEmployees(Subtask subtask) {
+		return subtask.getSubTaskStatus() == ddd.wave.util.SubTaskStatus.OPEN && subtask.getTasks().stream()
+				.anyMatch(t -> t.getProjects().stream()
+						// leave is open to everyone, so it is never ticked per person
+						.anyMatch(p -> p.getSubTaskStatus() == ddd.wave.util.SubTaskStatus.OPEN
+								&& !ddd.wave.config.CompanyActivity.PROJECT.equals(p.getProjectName())));
 	}
 
 	private String validateBatchRows(List<TempEmployeeRow> rows) {
 		// Check duplicates within the file
-		Set<String> usernames = new HashSet<>();
-		Set<String> emails = new HashSet<>();
+		// The same person may appear on several rows, one row per subtask.
+		Map<String, TempEmployeeRow> people = new HashMap<>();
+		Map<String, String> emailOwner = new HashMap<>();
 		for (TempEmployeeRow row : rows) {
-			if (!usernames.add(row.getEmployeeId())) {
-				return "Duplicate employee ID in file: " + row.getEmployeeId() + " at row " + row.getRowNum();
+			TempEmployeeRow first = people.putIfAbsent(row.getEmployeeId(), row);
+			if (first != null && !(first.getEmail().equalsIgnoreCase(row.getEmail())
+					&& first.getFullName().equalsIgnoreCase(row.getFullName()))) {
+				return "Staff ID " + row.getEmployeeId() + " has a different name or email at row " + row.getRowNum()
+						+ " than at row " + first.getRowNum() + ".";
 			}
-			if (!emails.add(row.getEmail())) {
+			String owner = emailOwner.putIfAbsent(row.getEmail().toLowerCase(), row.getEmployeeId());
+			if (owner != null && !owner.equals(row.getEmployeeId())) {
 				return "Duplicate email in file: " + row.getEmail() + " at row " + row.getRowNum();
 			}
 		}
@@ -601,7 +761,7 @@ public class SupervisorController {
 		// Check duplicates in DB
 		for (TempEmployeeRow row : rows) {
 			if (userRepository.findByUsername(row.getEmployeeId()).isPresent()) {
-				return "Employee ID already exists in system: " + row.getEmployeeId() + " at row " + row.getRowNum();
+				return "Staff ID already exists in system: " + row.getEmployeeId() + " at row " + row.getRowNum();
 			}
 			if (userRepository.findByEmail(row.getEmail()).isPresent()) {
 				return "Email already exists in system: " + row.getEmail() + " at row " + row.getRowNum();
@@ -615,6 +775,10 @@ public class SupervisorController {
 
 				return "Subtask with Id" + row.getSubtaskId() + " does not exist at row " + row.getRowNum();
 			}
+			if (!visibleToEmployees(subtaskOp.get())) {
+				return "Subtask " + row.getSubtaskId() + " at row " + row.getRowNum()
+						+ " is closed or not in an open project, so the employee would not see it.";
+			}
 		}
 
 		return null; // No errors
@@ -622,9 +786,13 @@ public class SupervisorController {
 
 	@PostMapping("/supervisor/request-subtaskreport/{subtaskId}")
 	public ResponseEntity<Map<String, Object>> requestReport(@PathVariable Long subtaskId,
-			@ModelAttribute("reportForm") ReportForm form) {
+			@ModelAttribute("reportForm") ReportForm form, org.springframework.security.core.Authentication auth) {
 
 		Map<String, Object> response = new HashMap<>();
+		if (!mayHandleSubtask(auth, subtaskId)) {
+			response.put("error", "That subtask is outside the ones you oversee.");
+			return ResponseEntity.status(403).body(response);
+		}
 
 		if (form.getStartDate() == null || form.getEndDate() == null
 				|| form.getStartDate().isAfter(form.getEndDate())) {
@@ -647,32 +815,47 @@ public class SupervisorController {
 	}
 
 	@GetMapping("/supervisor/download-report/{jobId}")
-	public ResponseEntity<Resource> downloadReport(@PathVariable Long jobId) throws IOException {
-		ReportJob job = reportJobRepository.findById(jobId).orElseThrow();
+	public void downloadReport(@PathVariable Long jobId, @RequestParam(defaultValue = "xlsx") String format,
+			HttpServletResponse response, org.springframework.security.core.Authentication auth) throws IOException {
+		ReportJob job = reportJobRepository.findById(jobId).orElse(null);
+		if (job == null || !mayHandleSubtask(auth, job.getSubtaskId())) {
+			response.sendError(HttpServletResponse.SC_NOT_FOUND, "Report not found.");
+			return;
+		}
 
 		if (!"DONE".equals(job.getStatus())) {
-			return ResponseEntity.badRequest().body(null);
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST, "The report is not ready yet.");
+			return;
 		}
 
 		File file = new File(job.getFilePath());
-		if (!file.exists())
-			return ResponseEntity.notFound().build();
+		if (!file.exists()) {
+			response.sendError(HttpServletResponse.SC_NOT_FOUND, "The report file is missing. Generate it again.");
+			return;
+		}
 
-		InputStreamResource resource = new InputStreamResource(new FileInputStream(file));
-
-		return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + file.getName())
-				.contentType(
-						MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-				.contentLength(file.length()).body(resource);
+		String subtaskName = subtaskRepository.findById(job.getSubtaskId()).map(Subtask::getSubtaskName).orElse("");
+		String title = "Employees Summary Report" + (subtaskName.isBlank() ? "" : ": " + subtaskName) + " ("
+				+ job.getStartDate() + " to " + job.getEndDate() + ")";
+		String base = file.getName().replaceFirst("(?i)\\.xlsx$", "");
+		ddd.wave.util.ReportDownloads.stream(file, base, title, format, response);
 	}
 
 	@GetMapping("/supervisor/report-status/{jobId}")
-	public ResponseEntity<ReportJob> getReportStatus(@PathVariable Long jobId) {
-		return reportJobRepository.findById(jobId).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+	public ResponseEntity<Map<String, Object>> getReportStatus(@PathVariable Long jobId, org.springframework.security.core.Authentication auth) {
+		// Only what the page needs: never the server file path.
+		return reportJobRepository.findById(jobId).filter(j -> mayHandleSubtask(auth, j.getSubtaskId())).map(j -> {
+			Map<String, Object> out = new HashMap<>();
+			out.put("id", j.getId());
+			out.put("status", j.getStatus());
+			out.put("errorMessage", j.getErrorMessage());
+			return ResponseEntity.ok(out);
+		}).orElse(ResponseEntity.notFound().build());
 	}
 
 	@GetMapping("/supervisor/pull-subtaskreport/{subtaskId}")
-	public String viewEmployeesReport(@PathVariable Long subtaskId, Model model) {
+	public String viewEmployeesReport(@PathVariable Long subtaskId, Model model, org.springframework.security.core.Authentication auth) {
+		if (!mayHandleSubtask(auth, subtaskId)) return FormErrors.to("/dashboard", "That is outside the subtasks you oversee.");
 
 		ReportForm reportForm = new ReportForm();
 		// Optionally: set default values
@@ -687,9 +870,13 @@ public class SupervisorController {
 
 	@PostMapping("/supervisor/request-raw-subtaskreport/{subtaskId}")
 	public ResponseEntity<Map<String, Object>> requestRawReport(@PathVariable Long subtaskId,
-			@ModelAttribute("reportForm") ReportForm form) {
+			@ModelAttribute("reportForm") ReportForm form, org.springframework.security.core.Authentication auth) {
 
 		Map<String, Object> response = new HashMap<>();
+		if (!mayHandleSubtask(auth, subtaskId)) {
+			response.put("error", "That subtask is outside the ones you oversee.");
+			return ResponseEntity.status(403).body(response);
+		}
 
 		if (form.getStartDate() == null || form.getEndDate() == null
 				|| form.getStartDate().isAfter(form.getEndDate())) {
@@ -712,27 +899,35 @@ public class SupervisorController {
 	}
 
 	@GetMapping("/supervisor/download-raw-report/{jobId}")
-	public ResponseEntity<Resource> downloadRawReport(@PathVariable Long jobId) throws IOException {
-		ReportJob job = reportJobRepository.findById(jobId).orElseThrow();
+	public void downloadRawReport(@PathVariable Long jobId, @RequestParam(defaultValue = "xlsx") String format,
+			HttpServletResponse response, org.springframework.security.core.Authentication auth) throws IOException {
+		ReportJob job = reportJobRepository.findById(jobId).orElse(null);
+		if (job == null || !mayHandleSubtask(auth, job.getSubtaskId())) {
+			response.sendError(HttpServletResponse.SC_NOT_FOUND, "Report not found.");
+			return;
+		}
 
 		if (!"DONE".equals(job.getStatus())) {
-			return ResponseEntity.badRequest().body(null);
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST, "The report is not ready yet.");
+			return;
 		}
 
 		File file = new File(job.getFilePath());
-		if (!file.exists())
-			return ResponseEntity.notFound().build();
+		if (!file.exists()) {
+			response.sendError(HttpServletResponse.SC_NOT_FOUND, "The report file is missing. Generate it again.");
+			return;
+		}
 
-		InputStreamResource resource = new InputStreamResource(new FileInputStream(file));
-
-		return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + file.getName())
-				.contentType(
-						MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-				.contentLength(file.length()).body(resource);
+		String subtaskName = subtaskRepository.findById(job.getSubtaskId()).map(Subtask::getSubtaskName).orElse("");
+		String title = "Employees Full Report" + (subtaskName.isBlank() ? "" : ": " + subtaskName) + " ("
+				+ job.getStartDate() + " to " + job.getEndDate() + ")";
+		String base = file.getName().replaceFirst("(?i)\\.xlsx$", "");
+		ddd.wave.util.ReportDownloads.stream(file, base, title, format, response);
 	}
 
 	@GetMapping("/supervisor/pull-full-subtaskreport/{subtaskId}")
-	public String viewEmployeesFullReport(@PathVariable Long subtaskId, Model model) {
+	public String viewEmployeesFullReport(@PathVariable Long subtaskId, Model model, org.springframework.security.core.Authentication auth) {
+		if (!mayHandleSubtask(auth, subtaskId)) return FormErrors.to("/dashboard", "That is outside the subtasks you oversee.");
 
 		ReportForm reportForm = new ReportForm();
 		// Optionally: set default values
@@ -745,9 +940,17 @@ public class SupervisorController {
 		return "supervisor-pull-full-subtask-report";
 	}
 
+	@Autowired
+	private ddd.wave.service.ProductivityLogView logView;
+
 	@GetMapping("/supervisor/view-productivity-logs/{employeeId}")
 	public String employeeViewProductivityLogs(@PathVariable Long employeeId, Model model, Principal principal,
-			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "5") int size) {
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size,
+			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate from,
+			@RequestParam(required = false) @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) LocalDate to,
+			@RequestParam(required = false) Long project, @RequestParam(required = false) Long subtask,
+			@RequestParam(required = false) String perf, @RequestParam(required = false) String notes,
+			@RequestParam(required = false) String q, @RequestParam(required = false) String sort, org.springframework.security.core.Authentication auth) {
 
 		Optional<Employee> employeeOp = employeeRepository.findById(employeeId);
 
@@ -757,24 +960,27 @@ public class SupervisorController {
 			return "error";
 		}
 		Employee employee = employeeOp.get();
-		Pageable pageable = PageRequest.of(page, size, Sort.by("date").descending());
-		Page<Productivity> logPage = productivityRepository.findByEmployee(employee, pageable);
-
-		model.addAttribute("logPage", logPage);
-		model.addAttribute("currentPage", page);
-		model.addAttribute("totalPages", logPage.getTotalPages());
+		if (!mayHandleEmployee(auth, employee)) return FormErrors.to("/dashboard", "That is outside the subtasks you oversee.");
+		if (from != null && to != null && from.isAfter(to)) {
+			LocalDate t = from; from = to; to = t;
+		}
+		logView.fill(model, employee, "/supervisor/view-productivity-logs/" + employeeId, true, from, to, project,
+				subtask, perf, "1".equals(notes), q, sort, page, size);
+		model.addAttribute("logOwner", employee.getFullName() != null && !employee.getFullName().isBlank()
+				? employee.getFullName() : employee.getUsername());
 		return "employee-productivity-logs";
 	}
 
 	@Transactional
 	@GetMapping("/supervisor/delete-productivity-log/{logId}")
-	public String deleteProductivityLog(@PathVariable Long logId, Model model) {
+	public String deleteProductivityLog(@PathVariable Long logId, Model model, org.springframework.security.core.Authentication auth) {
 		var opt = productivityRepository.findById(logId);
 		if (opt.isEmpty()) {
 			model.addAttribute("message", "Productivity log not found");
 			return "error";
 		}
 		Productivity log = opt.get();
+		if (!mayHandleLog(auth, log)) return FormErrors.to("/dashboard", "That is outside the subtasks you oversee.");
 
 		// 1) detach from employee
 		Employee emp = log.getEmployee();
@@ -795,11 +1001,12 @@ public class SupervisorController {
 
 	@GetMapping("/supervisor/edit-productivity-log/{logId}")
 	public String showEditForm(@PathVariable Long logId, Model model, Principal principal,
-			HttpServletResponse response) {
+			HttpServletResponse response, org.springframework.security.core.Authentication auth) {
 		// (cache headers omitted for brevity)
 
 		Productivity log = productivityRepository.findById(logId)
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Log not found"));
+		if (!mayHandleLog(auth, log)) return FormErrors.to("/dashboard", "That is outside the subtasks you oversee.");
 
 		// 1 Build form
 		ProductivityForm form = new ProductivityForm();
@@ -824,7 +1031,8 @@ public class SupervisorController {
 		form.setSelectedProjectId(parentProj.getId());
 
 		// 3️ Populate dropdown lists
-		List<Project> allProjects = projectRepository.findBySubTaskStatus(SubTaskStatus.OPEN);
+		List<Project> allProjects = projectRepository.findAll().stream()   // closed ones too: old entries can belong to them
+				.filter(x -> !x.isArchived() || x.getId().equals(parentProj.getId())).toList();
 		List<Task> tasksForProject = taskRepository.findByProjectId(parentProj.getId());
 		List<Subtask> subtasksForTask = subtaskRepository.findByTasks_Id(parentTask.getId());
 
@@ -841,17 +1049,34 @@ public class SupervisorController {
 
 	@PostMapping("/supervisor/edit-productivity-log/{logId}")
 	public String processEdit(@PathVariable Long logId, @ModelAttribute ProductivityForm productivityForm, Model model,
-			Principal principal) {
+			Principal principal, org.springframework.security.core.Authentication auth) {
 
 		Optional<Productivity> opt = productivityRepository.findById(logId);
 		if (opt.isEmpty()) {
-			model.addAttribute("message", "Log not found");
-			return "error";
+			return FormErrors.back("Log not found");
 		}
 		Productivity log = opt.get();
+		if (!mayHandleLog(auth, log)) return FormErrors.back("That log is outside the subtasks you oversee.");
 
 		// re-run all your usual validations (times, break, reasonLow, etc.)
 		// (you can extract that into a private validate(...) method)
+
+		// Time off for breaks = what lay between the old start and end but was not worked.
+		long breakMinutes = Math.max(0,
+				Productivity.minutesBetween(log.getStartTime(), log.getEndTime()) - log.workedMinutes());
+		if (productivityForm.getStartTime() == null || productivityForm.getEndTime() == null
+				|| productivityForm.getDate() == null) {
+			return FormErrors.back("Date, start time and end time are all needed.");
+		}
+		Duration now = Duration.between(productivityForm.getStartTime(), productivityForm.getEndTime());
+		if (now.isNegative()) {
+			now = now.plusHours(24);
+		}
+		now = now.minusMinutes(breakMinutes);
+		if (now.isZero() || now.isNegative() || productivityForm.getUnitsCompleted() < 0) {
+			return FormErrors.back(
+					"The time between start and end must be longer than the recorded break, and units cannot be negative.");
+		}
 
 		// apply changes
 		log.setDate(productivityForm.getDate());
@@ -861,11 +1086,7 @@ public class SupervisorController {
 		log.setUnitsCompleted(productivityForm.getUnitsCompleted());
 		log.setNotes(productivityForm.getReasonLow());
 
-		// recalc duration
-		Duration total = Duration.between(log.getStartTime(), log.getEndTime());
-		// Duration breakDur = Duration.between(LocalTime.MIN, log.getBreakTime());
-		// log.setDuration(total.minus(breakDur));
-		log.setDuration(total);
+		log.setDuration(now);
 
 		productivityRepository.save(log);
 
@@ -873,9 +1094,10 @@ public class SupervisorController {
 		return "success";
 	}
 
-	@GetMapping("/supervisor/view-subtask-dashboard/{subtaskId}")
+	@GetMapping("/supervisor/view-subtask-dashboard-classic/{subtaskId}")
 	public String subtaskAnalytics(@PathVariable Long subtaskId, @ModelAttribute("reportForm") ReportForm form,
-			Model model) {
+			Model model, org.springframework.security.core.Authentication auth) {
+		if (!mayHandleSubtask(auth, subtaskId)) return FormErrors.to("/dashboard", "That is outside the subtasks you oversee.");
 
 		Subtask subtask = subtaskRepository.findById(subtaskId)
 				.orElseThrow(() -> new IllegalArgumentException("Invalid subtask ID"));
@@ -909,7 +1131,8 @@ public class SupervisorController {
 						(a, b) -> a, LinkedHashMap::new));
 
 		// IMPORTANT: target is UNITS PER HOUR (hourly target)
-		int hourlyTarget = subtask.getTargetProductivity();
+		int hourlyTarget = subtask.isMeasured(allRecords.stream().mapToLong(Productivity::getUnitsCompleted).sum())
+				? subtask.getTargetProductivity() : 0; // leave/downtime/hours-only: no target
 
 		List<EmployeeDashboardRow> rows = new ArrayList<>();
 		long overallUnits = 0L;
@@ -934,7 +1157,7 @@ public class SupervisorController {
 				if (d != null && !d.isNegative() && !d.isZero())
 					return d;
 				if (p.getStartTime() != null && p.getEndTime() != null) {
-					long mins = ChronoUnit.MINUTES.between(p.getStartTime(), p.getEndTime());
+					long mins = Productivity.minutesBetween(p.getStartTime(), p.getEndTime());
 					return Duration.ofMinutes(Math.max(0, mins));
 				}
 				return Duration.ZERO;
@@ -1007,11 +1230,14 @@ public class SupervisorController {
 	}
 
 	@GetMapping("/supervisor/toggle-employee/{employeeId}")
-	public String enableDisableEmployee(Model model, @PathVariable Long employeeId) {
+	public String enableDisableEmployee(Model model, @PathVariable Long employeeId, org.springframework.security.core.Authentication auth) {
 
 		Optional<Employee> emplyeeOpp = employeeRepository.findById(employeeId);
 		String message = "Could not complete the operation";
 
+		if (emplyeeOpp.isPresent() && !mayHandleEmployee(auth, emplyeeOpp.get())) {
+			return FormErrors.to("/dashboard", "That is outside the subtasks you oversee.");
+		}
 		if (emplyeeOpp.isPresent()) {
 
 			Employee employee = emplyeeOpp.get();
@@ -1031,22 +1257,33 @@ public class SupervisorController {
 	@GetMapping("/supervisor/reset-employee/{employeeId}")
 	public String resetSupervisor(Model model, @PathVariable Long employeeId) {
 
-		Optional<Employee> employeeOpp = employeeRepository.findById(employeeId);
-		String message = "Could not complete the operation";
+		// The new password is generated or typed on the reset page and shown there once.
+		return "redirect:/manage/reset-password?userId=" + employeeId;
+	}
 
-		if (employeeOpp.isPresent()) {
+	// ---- Who may handle whom: admins and managers anyone; a supervisor only what they oversee (as /people/{id} does) ----
 
-			Employee employee = employeeOpp.get();
-			employee.setPassword(bCryptPasswordEncoder.encode(startPassword));
-			userRepository.save(employee);
+	private boolean seesEveryone(org.springframework.security.core.Authentication a) {
+		return a != null && a.getAuthorities().stream().anyMatch(g -> g.getAuthority().equals("ROLE_ADMIN")
+				|| g.getAuthority().equals("ROLE_SUPERADMIN") || g.getAuthority().equals("ROLE_MANAGER"));
+	}
 
-			message = "Operation completed successfully";
-			model.addAttribute("message", message);
-			return "success";
-		}
+	private boolean mayHandleSubtask(org.springframework.security.core.Authentication a, Long subtaskId) {
+		return a != null && subtaskId != null && (seesEveryone(a) || supervisorScope.oversees(a.getName(), subtaskId));
+	}
 
-		model.addAttribute("message", message);
-		return "error";
+	private boolean mayHandleEmployee(org.springframework.security.core.Authentication a, Employee e) {
+		if (a == null || e == null) return false;
+		if (seesEveryone(a)) return true;
+		var mine = supervisorScope.subtasksOf(a.getName()).stream().map(Subtask::getId)
+				.collect(java.util.stream.Collectors.toSet());
+		return e.getSubtasks().stream().anyMatch(sub -> mine.contains(sub.getId()) && sub.getTasks().stream()
+				.anyMatch(t -> !ddd.wave.config.CompanyActivity.isSharedDowntimeTask(t.getTaskName())));
+	}
 
+	private boolean mayHandleLog(org.springframework.security.core.Authentication a, Productivity log) {
+		return mayHandleEmployee(a, log.getEmployee())
+				|| (log.getSubtask() != null && mayHandleSubtask(a, log.getSubtask().getId()) && log.getSubtask().getTasks()
+						.stream().anyMatch(t -> !ddd.wave.config.CompanyActivity.isSharedDowntimeTask(t.getTaskName())));
 	}
 }

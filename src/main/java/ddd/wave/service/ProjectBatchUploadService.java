@@ -100,6 +100,12 @@ public class ProjectBatchUploadService {
 		return c.getStringCellValue().trim();
 	}
 
+	/** "40", "40.0" and " 40 " all read as 40; "40.5" or text is refused. */
+	private static int wholeNumber(String raw) {
+		java.math.BigDecimal d = new java.math.BigDecimal(raw.trim().replace(",", ""));
+		return d.stripTrailingZeros().intValueExact();
+	}
+
 	// safer enum parsing (tolerates case & spaces)
 	private <E extends Enum<E>> E safeEnum(Class<E> enumType, String raw, E fallback) {
 		if (raw == null || raw.isBlank())
@@ -211,9 +217,9 @@ public class ProjectBatchUploadService {
 				// parse numbers
 				int subtaskProd, upperBoundProd;
 				try {
-					subtaskProd = Integer.parseInt(subtaskProductivity);
-					upperBoundProd = Integer.parseInt(subtaskUpperBoundProductivity);
-				} catch (NumberFormatException e) {
+					subtaskProd = wholeNumber(subtaskProductivity);
+					upperBoundProd = wholeNumber(subtaskUpperBoundProductivity);
+				} catch (NumberFormatException | ArithmeticException e) {
 					pr.error = "Row " + (i + 1) + ": Productivity and Upper Bound must be integers.";
 					return pr;
 				}
@@ -351,7 +357,9 @@ public class ProjectBatchUploadService {
 		Map<String, Task> taskByProjAndName = new HashMap<>();
 		Map<String, Subtask> subtaskByProjTaskAndName = new HashMap<>();
 
+		int handled = 0;
 		for (RowPlan r : rows) {
+			ddd.wave.config.UploadProgress.set(10 + handled++ * 85 / rows.size());
 			Client client = clientRepository.findByClientCode(r.clientCode).orElseThrow();
 
 			Project project = projectByCode.computeIfAbsent(r.projectCode,
@@ -428,6 +436,7 @@ public class ProjectBatchUploadService {
 		BatchUploadResult result = new BatchUploadResult();
 
 		// PHASE 1: validate
+		ddd.wave.config.UploadProgress.set(5);
 		ParseResult pr = parseAndValidate(file);
 		if (pr.error != null) {
 			result.getErrors().add(pr.error);

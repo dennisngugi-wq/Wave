@@ -19,7 +19,11 @@ import jakarta.persistence.QueryHint;
 
 public interface ProductivityRepository extends JpaRepository<Productivity, Long> {
 
+	List<Productivity> findByDateOrderByStartTimeAsc(LocalDate date);
+
 	Page<Productivity> findByEmployee(Employee employee, Pageable pageable);
+
+	List<Productivity> findByEmployee_IdAndDateBetweenOrderByDateAscStartTimeAsc(Long employeeId, LocalDate from, LocalDate to);
 
 	boolean existsByEmployeeAndDate(Employee employee, LocalDate date);
 
@@ -47,4 +51,9 @@ public interface ProductivityRepository extends JpaRepository<Productivity, Long
 	List<Productivity> findByEmployeeIdAndAffectedSubtaskIdAndDateBetween(Long employeeId, Long affectedSubtaskId,
 			LocalDate start, LocalDate end);
 
+
+	/** Per project and subtask between two dates: [project_id, subtask_id, entries, duration (ns), units]. */
+	@Query(value = "select project_id, subtask_id, count(*), coalesce(sum(duration), 0), coalesce(sum(units_completed), 0) "
+			+ "from productivity where date between :from and :to group by project_id, subtask_id", nativeQuery = true)
+	List<Object[]> totalsByProjectAndSubtask(@Param("from") LocalDate from, @Param("to") LocalDate to);
 }

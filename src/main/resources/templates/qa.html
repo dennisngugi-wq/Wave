@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | QA</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page">
+          <div class="rpt-head"><div><h2>QA follow-ups</h2>
+            <p th:text="'People below 90% of their target (or the team average), and people with no entries. ' + ${scopeLabel} + '. Give a QA score or a follow-up: it goes to their WAVE Messages, and by email if you tick it.'"></p></div></div>
+          <div class="alert alert-info" role="status" th:if="${qaNotice}" th:text="${qaNotice}"></div>
+          <div class="alert alert-danger" role="alert" th:if="${qaError}" th:text="${qaError}"></div>
+          <section class="rpt-card mb-3"><div class="rpt-body">
+            <form method="get" class="row g-2 align-items-end">
+              <div class="col-md-3"><label class="form-label" for="qaRange">Period</label>
+                <select id="qaRange" name="range" class="form-select" data-no-search onchange="document.getElementById('qaCustom').hidden = this.value !== 'custom'">
+                  <option value="week" th:selected="${range == 'week'}">This week</option>
+                  <option value="month" th:selected="${range == 'month'}">This month</option>
+                  <option value="last-month" th:selected="${range == 'last-month'}">Last month</option>
+                  <option value="custom" th:selected="${range == 'custom'}">Pick dates</option>
+                </select></div>
+              <div class="col-md-3" id="qaCustom" th:hidden="${range != 'custom'}">
+                <label class="form-label">From / to</label>
+                <div class="d-flex gap-1"><input type="date" name="from" class="form-control" th:value="${from}"><input type="date" name="to" class="form-control" th:value="${to}"></div></div>
+              <div class="col-md-3"><label class="form-label" for="qaShow">Show</label>
+                <select id="qaShow" name="show" class="form-select" data-no-search>
+                  <option value="target" th:selected="${show == 'target'}">Below 90% of target</option>
+                  <option value="average" th:selected="${show == 'average'}">Below the team average</option>
+                  <option value="either" th:selected="${show == 'either'}">Below either</option>
+                  <option value="all" th:selected="${show == 'all'}">Everyone measured</option>
+                </select></div>
+              <div class="col-md-2"><label class="form-label" for="qaMin">At least (minutes)</label>
+                <input id="qaMin" type="number" min="0" name="minMinutes" class="form-control" th:value="${minMinutes}"></div>
+              <input type="hidden" name="view" th:value="${view}">
+              <div class="col-md-1 d-grid"><button class="btn btn-primary" type="submit">Show</button></div>
+            </form>
+            <p class="small text-muted mt-2 mb-0" th:text="${from} + ' to ' + ${to} + ': ' + ${rows.size()} + ' shown of ' + ${measured} + ' people measured. Work logged in hours only (no units), leave and downtime are left out.'"></p>
+          </div></section>
+          <nav class="qa-tabs" aria-label="QA views">
+            <a th:href="@{/qa(range=custom, from=${from}, to=${to}, show=${show}, minMinutes=${minMinutes}, view='speed')}" th:classappend="${view == 'speed'} ? 'on'"
+               th:attr="aria-current=${view == 'speed'} ? 'page' : null"><i class="fas fa-gauge-simple"></i> Low speed <span th:text="${rows.size()}">0</span></a>
+            <a th:href="@{/qa(range=custom, from=${from}, to=${to}, show=${show}, minMinutes=${minMinutes}, view='idle')}" th:classappend="${view == 'idle'} ? 'on'"
+               th:attr="aria-current=${view == 'idle'} ? 'page' : null"><i class="fas fa-user-clock"></i> No entries <span th:text="${idle.size()}">0</span></a>
+          </nav>
+          <section class="rpt-card mb-3" th:if="${view == 'idle'}"><div class="rpt-body">
+            <h3 class="h6 mb-1">Assigned but no entries</h3>
+            <p class="small text-muted mb-2" th:text="'People assigned to your subtasks who recorded nothing at all from ' + ${from} + ' to ' + ${to} + ' and were not on leave.'"></p>
+            <p class="text-muted mb-0" th:if="${idle.isEmpty()}">Everyone assigned recorded work in this period.</p>
+            <div class="table-wrapper" th:unless="${idle.isEmpty()}"><div class="table-responsive"><table class="table custom-table align-middle mb-0">
+              <thead><tr><th>Staff ID</th><th>Name</th><th>Project</th><th>Subtask</th><th>Last entry</th><th>Follow-ups</th><th>Respond</th></tr></thead>
+              <tbody><tr th:each="r : ${idle}">
+                <td th:text="${r.staffId}"></td><td><a th:href="@{'/people/' + ${r.employeeId}}"><strong th:text="${r.name}"></strong></a></td>
+                <td th:text="${r.project}"></td>
+                <td th:text="${r.subtask} + (${r.subtasks > 1} ? ' (+' + ${r.subtasks - 1} + ' more)' : '')"></td>
+                <td th:text="${r.lastEntry != null} ? ${#temporals.format(r.lastEntry, 'yyyy-MM-dd')} : 'Never'"></td>
+                <td th:text="${r.followUps == 0} ? 'None' : (${r.followUps} + (${r.open} ? ' (open)' : '') + ': ' + ${r.lastAction})"></td>
+                <td><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#qaModal"
+                      th:attr="data-emp=${r.employeeId}, data-sub=${r.subtaskId}, data-who=${r.name} + ' on ' + ${r.subtask} + ': no entries from ' + ${from} + ' to ' + ${to}">Respond</button></td>
+              </tr></tbody></table></div></div>
+          </div></section>
+          <section class="rpt-card mb-3" th:if="${view == 'speed'}"><div class="rpt-body">
+            <div class="d-flex align-items-center mb-2">
+              <h3 class="h6 mb-0 me-auto">People</h3>
+              <form th:action="@{/qa/send}" method="post" class="m-0">
+                <input type="hidden" name="from" th:value="${from}"><input type="hidden" name="to" th:value="${to}">
+                <button class="btn btn-sm btn-outline-primary" type="submit" th:title="${mailOn} ? 'Emails each subtask\'s supervisors the people below its average' : 'Email is switched off'">Send QA report to supervisors</button></form>
+            </div>
+            <p class="text-muted mb-0" th:if="${rows.isEmpty()}">Nobody to show for this period.</p>
+            <div class="table-responsive" th:unless="${rows.isEmpty()}"><table class="table align-middle mb-0">
+              <thead><tr><th>Staff ID</th><th>Name</th><th>Project</th><th>Subtask</th><th>Time</th><th>Units</th><th>Units / hr</th><th>Average</th><th>Of average</th><th>Target</th><th>Of target</th><th>Follow-ups</th><th>Respond</th></tr></thead>
+              <tbody><tr th:each="r, it : ${rows}">
+                <td th:text="${r.staffId}"></td><td><a th:href="@{'/people/' + ${r.employeeId}}"><strong th:text="${r.name}"></strong></a></td><td th:text="${r.project}"></td><td th:text="${r.subtask}"></td>
+                <td th:text="${r.time()}"></td><td th:text="${r.units}"></td><td th:text="${r.perHour}"></td><td th:text="${r.average}"></td>
+                <td><span class="wv-pill" th:classappend="${r.ofAverage < 80} ? 'text-danger' : ''" th:text="${r.ofAverage} + '%'"></span></td>
+                <td th:text="${r.target}"></td><td th:text="${r.ofTarget}"></td>
+                <td th:text="${r.followUps == 0} ? 'None' : (${r.followUps} + (${r.open} ? ' (open)' : '') + ': ' + ${r.lastAction})"></td>
+                <td><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#qaModal"
+                      th:attr="data-emp=${r.employeeId}, data-sub=${r.subtaskId}, data-who=${r.name} + ' on ' + ${r.subtask} + ': ' + ${r.perHour} + ' units/hr (average ' + ${r.average} + ')'">Respond</button></td>
+              </tr></tbody></table></div>
+          </div></section>
+          <section class="rpt-card"><div class="rpt-body">
+            <h3 class="h6 mb-2">Follow-ups</h3>
+            <p class="text-muted mb-0" th:if="${notes.isEmpty()}">No follow-ups yet.</p>
+            <div class="table-responsive" th:unless="${notes.isEmpty()}"><table class="table align-middle mb-0">
+              <thead><tr><th>When</th><th>Name</th><th>Subtask</th><th>Period</th><th>Units / hr</th><th>Average</th><th>Action</th><th>Comment</th><th>By</th><th>Emailed</th><th>Status</th></tr></thead>
+              <tbody><tr th:each="n : ${notes}">
+                <td th:text="${#temporals.format(n.createdAt, 'dd MMM yyyy HH:mm')}"></td><td th:text="${n.employeeName}"></td><td th:text="${n.subtaskName}"></td>
+                <td th:text="${n.periodFrom} + ' to ' + ${n.periodTo}"></td><td th:text="${n.perHour}"></td><td th:text="${n.averagePerHour}"></td>
+                <td th:text="${n.action}"></td><td th:text="${n.comment} ?: '-'"></td><td th:text="${n.authorName}"></td><td th:text="${n.employeeTold} ? 'Yes' : 'No'"></td>
+                <td><span th:if="${n.status == 'RESOLVED'}" class="wv-pill" th:text="'Resolved' + (${n.resolvedByName} != null ? ' by ' + ${n.resolvedByName} : '')"></span>
+                  <form th:if="${n.status == 'OPEN'}" th:action="@{'/qa/notes/' + ${n.id} + '/resolve'}" method="post" class="m-0">
+                    <button class="btn btn-sm btn-outline-success" type="submit">Mark resolved</button></form></td>
+              </tr></tbody></table></div>
+          </div></section>
+
+          <div class="modal fade" id="qaModal" tabindex="-1" aria-labelledby="qaTitle" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
+            <form th:action="@{/qa/respond}" method="post">
+              <div class="modal-header"><h5 class="modal-title" id="qaTitle">QA score and follow-up</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+              <div class="modal-body">
+                <p class="small text-muted" id="qaWho"></p>
+                <input type="hidden" name="employeeId" id="qaEmp"><input type="hidden" name="subtaskId" id="qaSub">
+                <input type="hidden" name="from" th:value="${from}"><input type="hidden" name="to" th:value="${to}">
+                <input type="hidden" name="back" th:value="'?range=custom&from=' + ${from} + '&to=' + ${to} + '&show=' + ${show} + '&view=' + ${view}">
+                <label class="form-label" for="qaAction">Next step</label>
+                <select id="qaAction" name="action" class="form-select mb-2" data-no-search required>
+                  <option th:each="a : ${actions}" th:value="${a}" th:text="${a}"></option></select>
+                <label class="form-label" for="qaScore">QA score <span class="text-muted fw-normal">(optional, 0 to 100%)</span></label>
+                <div class="input-group mb-2" style="max-width:180px"><input id="qaScore" name="score" type="number" min="0" max="100" step="1" class="form-control" placeholder="e.g. 85"><span class="input-group-text">%</span></div>
+                <label class="form-label" for="qaComment">Message to them</label>
+                <textarea id="qaComment" name="comment" class="form-control mb-2" rows="4" maxlength="1900" placeholder="e.g. Your quality on this subtask is too low: please re-check each label before you submit."></textarea>
+                <p class="small text-muted mb-2"><i class="fas fa-bell me-1"></i> They see this in their WAVE Messages and under the bell.</p>
+                <div class="form-check"><input class="form-check-input" type="checkbox" name="tell" value="true" id="qaTell" checked>
+                  <label class="form-check-label" for="qaTell">Also email it to them</label></div>
+              </div>
+              <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button><button type="submit" class="btn btn-primary">Save and send</button></div>
+            </form></div></div></div>
+          <script>
+            document.getElementById('qaModal').addEventListener('show.bs.modal', function (e) {
+              var b = e.relatedTarget; document.getElementById('qaEmp').value = b.dataset.emp; document.getElementById('qaSub').value = b.dataset.sub;
+              document.getElementById('qaWho').textContent = b.dataset.who;
+              document.getElementById('qaScore').value = ''; document.getElementById('qaComment').value = '';
+            });
+          </script>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script>document.querySelectorAll('select.ts').forEach((el) => { if (window.TomSelect) new TomSelect(el, { maxOptions: 50, dropdownParent: 'body' }); });</script>
+  <style>
+    .qa-tabs { display:flex; gap:.25rem; border-bottom:1px solid #e4e7ec; margin:0 0 1rem; }
+    .qa-tabs a { display:inline-flex; align-items:center; gap:.45rem; padding:.6rem 1rem; color:#475467; text-decoration:none; font-weight:600; font-size:.9rem; border-bottom:2px solid transparent; margin-bottom:-1px; }
+    .qa-tabs a:hover { color:#304675; }
+    .qa-tabs a.on { color:#304675; border-bottom-color:#304675; }
+    .qa-tabs a span { background:#eef2fa; color:#304675; border-radius:999px; padding:0 .5rem; font-size:.75rem; }
+    .qa-tabs a.on span { background:#304675; color:#fff; }
+  </style>
+</body>
+</html>

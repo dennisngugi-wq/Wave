@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Edit Access</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+    <style>
+        .btn-subtask { background-color: #304675; color: white; font-size: 0.8rem; padding: 0.3rem 0.7rem; border-radius: 0.5rem; }
+        .btn-subtask:hover { background-color: #698ea3; color: white; }
+        .disabled-link { pointer-events: none; cursor: not-allowed; opacity: 0.5; text-decoration: none; }
+    </style>
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+
+<body>
+  <div class="container" style="padding: 0;">
+    <!-- Header -->
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+
+    <div class="table-wrapper wt-assign">
+      <h4 class="mb-1" th:text="${person.fullName}">Name</h4>
+      <p class="text-muted" th:text="'Staff ID ' + ${person.username} + ' · current role: ' + ${kind.label}">Details</p>
+      <form method="post" th:action="@{'/admin/users/' + ${person.id}}">
+        <label class="form-label" for="kind">Role</label>
+        <select class="form-select mb-2" id="kind" name="kind" data-no-search>
+          <option th:each="k : ${kinds}" th:value="${k.name()}" th:text="${k.label}" th:selected="${k == kind}">Role</option>
+        </select>
+        <p class="small text-muted">A new role takes effect at once and the person has to sign in again.</p>
+        <label class="form-label">Pages and actions this person may use</label>
+        <div class="wt-perms">
+          <fieldset th:each="area : ${areas}">
+            <legend th:text="${area.key}">Area</legend>
+            <label th:each="p : ${area.value}" th:attr="data-types=${p.types}">
+              <input type="checkbox" class="form-check-input" name="allowed" th:value="${p.name()}"
+                     th:checked="${!off.contains(p.name())}" th:disabled="${locked.contains(p.name())}">
+              <span th:text="${p.label}">Permission</span>
+            </label>
+          </fieldset>
+        </div>
+        <div class="d-flex gap-2 justify-content-end mt-3">
+          <a class="btn wt-ghost" href="/admin/users">Cancel</a>
+          <button type="submit" class="btn btn-custom text-white">Save access</button>
+        </div>
+      </form>
+      <script>
+        (function () {
+          var role = document.getElementById('kind');
+          function show() {
+            document.querySelectorAll('.wt-perms label').forEach(function (l) { l.hidden = l.dataset.types.split(' ').indexOf(role.value) < 0; });
+            document.querySelectorAll('.wt-perms fieldset').forEach(function (f) { f.hidden = !f.querySelector('label:not([hidden])'); });
+          }
+          role.addEventListener('change', show); show();
+        })();
+      </script>
+    </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
+      <div class="row footer">
+        <div class="col-12">
+          Work Analytics Value Evaluation Tool<br />
+          Copyright &copy; 2025 by Digital Divide Data.<br />
+          All Rights Reserved.
+        </div>
+      </div>
+    </div>
+
+    <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+
+</html>

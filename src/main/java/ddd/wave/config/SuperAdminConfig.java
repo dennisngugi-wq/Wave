@@ -35,18 +35,24 @@ public class SuperAdminConfig {
     @Bean
     public CommandLineRunner createSuperAdmin(UserRepository userRepository, BCryptPasswordEncoder bCryptPasswordEncoder) {
         return args -> {
-            if (userRepository.findByUsername("superadmin").isEmpty()) {
+            // The account is stored with the configured email as its username, so look it up
+            // by email (or username) instead of the hard-coded "superadmin" literal.
+            boolean alreadyExists = userRepository.findByEmail(superAdminEmail).isPresent()
+                    || userRepository.findByUsername(superAdminUsername).isPresent()
+                    || userRepository.findByUsername(superAdminEmail).isPresent();
+
+            if (!alreadyExists) {
                 User superAdmin = new SuperAdmin();
                 superAdmin.setUsername(superAdminEmail);
                 superAdmin.setFullName(superAdminFullName);
                 superAdmin.setEmail(superAdminEmail);
                 superAdmin.setPassword(bCryptPasswordEncoder.encode(superAdminPassword));
                 
-        		Role role = new Role();
-        		role.setName("ROLE_SUPERADMIN");
-        		
-        		if(roleRepository.findByName("SUPERADMIN")==null) {
-        			roleRepository.save(role);
+        		Role role = roleRepository.findByName("ROLE_SUPERADMIN");
+        		if (role == null) {
+        			role = new Role();
+        			role.setName("ROLE_SUPERADMIN");
+        			role = roleRepository.save(role);
         		}
         		Set<Role> names = Set.of(role);
     			superAdmin.setRoles(names);

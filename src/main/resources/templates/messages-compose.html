@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Send email</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="mc">
+          <div class="mc-head">
+            <div>
+              <h2>Send an email</h2>
+              <p>Each person gets their own copy, addressed to them by name. Replies come back to you.</p>
+            </div>
+          </div>
+          <div class="mc-off" th:unless="${mailOn}" role="status"><i class="fas fa-circle-info"></i>
+            <span>Email is switched off on this server, so messages are saved but not delivered. An administrator can switch it on under <b>Settings › Email</b>.</span></div>
+
+          <form method="post" th:action="@{/messages/send}" id="mcForm" class="mc-grid">
+            <!-- Message -->
+            <section class="mc-card mc-main">
+              <div class="mc-field mc-to">
+                <label for="mcTo-ts-control">To</label>
+                <div class="mc-box mc-to-box">
+                <div class="mc-groups" id="mcGroups" hidden></div>
+                <div id="mcGroupInputs" hidden></div>
+                <select id="mcTo" name="to" multiple placeholder="Type a name or Staff ID…">
+                  <option th:each="p : ${people}" th:value="${p.id}" th:text="${p.name} + ' · ' + ${p.staffId} + (${p.employee} ? '' : ' · ' + ${p.role})"
+                          th:attr="data-email=${p.email}" th:selected="${preselected.contains(p.id)}"></option>
+                </select>
+                </div>
+              </div>
+              <div class="mc-field mc-subj">
+                <label for="mcSubject">Subject</label>
+                <input id="mcSubject" class="mc-box" name="subject" maxlength="150" required placeholder="e.g. Your performance this month" autocomplete="off">
+              </div>
+              <div class="mc-tpls">
+                <span>Start from</span>
+                <button type="button" data-tpl="message-praise"><i class="fas fa-award"></i> Great work</button>
+                <button type="button" data-tpl="message-below"><i class="fas fa-arrow-trend-down"></i> Below target</button>
+                <button type="button" data-tpl="message-entries"><i class="fas fa-calendar-xmark"></i> Missing entries</button>
+                <a class="mc-tpl-edit" th:if="${currentRoleKey == 'admin' or currentRoleKey == 'superadmin' or currentRoleKey == 'pm'}" th:href="@{/settings/email/templates}"><i class="fas fa-pen"></i> Edit these emails</a>
+              </div>
+              <div class="mc-body mc-box">
+                <div class="mc-greet">Dear <i>(their name)</i>,</div>
+                <textarea id="mcBody" name="body" required aria-label="Message"
+                          placeholder="Write your message as you would to one person."></textarea>
+                <div class="mc-greet mc-sign">Kind regards,<br><span th:text="${currentUserName}">Your name</span></div>
+              </div>
+              <div class="mc-foot">
+                <span class="mc-foot-note"><i class="fas fa-user-check"></i> <b id="mcCount">0</b>&nbsp;recipients</span>
+                <a class="btn btn-outline-secondary" href="javascript:history.back()">Cancel</a>
+                <button class="btn btn-primary mc-send" type="submit" id="mcSend"><i class="fas fa-paper-plane"></i> Send</button>
+              </div>
+            </section>
+
+            <!-- Options -->
+            <aside class="mc-side">
+              <section class="mc-card">
+                <h3>Add a whole team</h3>
+                <p class="mc-hint">Everyone on the project or subtask is added to <b>To</b>.</p>
+                <label class="mc-lbl" for="mcStaff">Admins, supervisors and managers</label>
+                <select id="mcStaff" class="form-select"><option value="">Choose a group…</option></select>
+                <label class="mc-lbl" for="mcProject">Project</label>
+                <select id="mcProject" class="form-select" data-no-search><option value="">Choose a project…</option></select>
+                <label class="mc-lbl" for="mcTask">Task</label>
+                <select id="mcTask" class="form-select"><option value="">Choose a task…</option></select>
+                <label class="mc-lbl" for="mcSubtask">Subtask</label>
+                <select id="mcSubtask" class="form-select" data-no-search><option value="">Choose a subtask…</option></select>
+                <button type="button" class="mc-clear" id="mcClear"><i class="fas fa-xmark"></i> Remove all recipients</button>
+              </section>
+              <section class="mc-card">
+                <h3>Each person's own figures</h3>
+                <p class="mc-hint">Added under your message: days, time, units and units per hour against target, per subtask.</p>
+                <input type="hidden" name="figures" id="mcFigures" value="month">
+                <div class="mc-seg" role="radiogroup" aria-label="Figures to add">
+                  <button type="button" role="radio" data-v="none">None</button>
+                  <button type="button" role="radio" data-v="week">This week</button>
+                  <button type="button" role="radio" data-v="month">This month</button>
+                  <button type="button" role="radio" data-v="last-month">Last month</button>
+                </div>
+              </section>
+              <section class="mc-card mc-opts">
+                <label class="mc-switch" for="mcInApp">
+                  <input type="checkbox" name="inApp" value="true" id="mcInApp" checked>
+                  <span class="mc-knob" aria-hidden="true"></span>
+                  <span><b>Show in their WAVE Messages</b><small>They also see it under the bell when they sign in, even without email.</small></span>
+                </label>
+                <label class="mc-switch" for="mcCopy">
+                  <input type="checkbox" name="copyMe" value="true" id="mcCopy">
+                  <span class="mc-knob" aria-hidden="true"></span>
+                  <span><b>Send me a copy</b><small>A copy of the message and who it went to.</small></span>
+                </label>
+              </section>
+            </aside>
+          </form>
+        </div>
+        <style>
+          .wave-main .mc { width:100%; }
+          .mc-head h2 { font-size:1.35rem; font-weight:700; color:#1d2939; margin:0 0 .2rem; }
+          .mc-head p { color:#667085; margin:0 0 1rem; }
+          .mc-off { display:flex; gap:.6rem; align-items:flex-start; background:#fffaeb; border:1px solid #fedf89; color:#7a4a05; border-radius:10px; padding:.65rem .9rem; font-size:.88rem; margin-bottom:1rem; }
+          .mc-off i { margin-top:.2rem; }
+          .mc-grid { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:1rem; align-items:start; }
+          @media (max-width:1100px) { .mc-grid { grid-template-columns:1fr; } }
+          .mc-card { background:#fff; border:1px solid #e4e7ec; border-radius:16px; box-shadow:0 1px 3px rgba(16,24,40,.05); }
+          .mc-main { display:flex; flex-direction:column; min-height:560px; overflow:hidden; }
+          .mc-field { display:flex; align-items:flex-start; gap:.75rem; padding:.85rem 1.25rem 0; }
+          .mc-field > label { flex:none; width:62px; margin:0; padding-top:.6rem; font-size:.85rem; font-weight:600; color:#344054; }
+          .mc-box { flex:1; min-width:0; background:#fff; border:1px solid #d0d5dd; border-radius:8px; box-shadow:0 1px 2px rgba(16,24,40,.05); transition:border-color .15s, box-shadow .15s; }
+          .mc-box:hover { border-color:#b4bccb; }
+          .mc-box:focus-within, input.mc-box:focus { border-color:#304675; box-shadow:0 0 0 3px rgba(48,70,117,.15); outline:0; }
+          .mc-field > input.mc-box { font-size:.95rem; padding:.55rem .8rem; color:#1d2939; }
+          .mc-to-box { padding:.2rem .5rem; }
+          .mc-to .ts-wrapper { min-width:0; }
+          .mc-to .ts-control { border:0 !important; box-shadow:none !important; padding:.25rem .2rem !important; min-height:36px; background:transparent !important; }
+          .mc-groups { display:flex; flex-wrap:wrap; gap:.35rem; padding:.35rem .2rem 0; }
+          .mc-group { display:inline-flex; align-items:center; gap:.4rem; background:#304675; color:#fff; border-radius:999px; padding:.2rem .3rem .2rem .7rem; font-size:.8rem; font-weight:500; }
+          .mc-group i.fa-users { opacity:.75; }
+          .mc-group button { border:0; background:rgba(255,255,255,.15); color:#fff; width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:.65rem; }
+          .mc-group button:hover { background:rgba(255,255,255,.3); }
+          .mc-busy { display:inline-flex; align-items:center; gap:.45rem; color:#304675; font-size:.82rem; padding:.3rem .2rem; }
+          .mc-to .ts-control .item { background:#eef2fa !important; color:#304675 !important; border:0 !important; border-radius:999px !important; padding:.15rem .3rem .15rem .65rem !important; font-size:.82rem; font-weight:500; }
+          .mc-to .ts-control .item .remove { border-left:0 !important; color:#667085 !important; border-radius:50%; margin-left:.15rem; }
+          .mc-to .ts-control .item .remove:hover { background:#dfe6f4 !important; color:#304675 !important; }
+          .mc-tpls { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; padding:.85rem 1.25rem 0 calc(1.25rem + 62px + .75rem); }
+          .mc-tpls > span { font-size:.8rem; color:#667085; margin-right:.2rem; }
+          .mc-tpls button { border:1px solid #d9dfe8; background:#fff; color:#344054; border-radius:8px; padding:.3rem .7rem; font-size:.82rem; font-weight:500; transition:border-color .15s, color .15s, background-color .15s; }
+          .mc-tpls button i { color:#98a2b3; margin-right:.25rem; }
+          .mc-tpls button:hover { border-color:#304675; color:#304675; } .mc-tpls button:hover i { color:#304675; }
+          .mc-tpl-edit { margin-left:auto; font-size:.8rem; color:#304675; text-decoration:none; } .mc-tpl-edit:hover { text-decoration:underline; }
+          .mc-body { flex:1; display:flex; flex-direction:column; margin:.85rem 1.25rem 1.1rem calc(1.25rem + 62px + .75rem); padding:.8rem 1rem; }
+          .mc-greet { color:#98a2b3; font-size:.9rem; }
+          .mc-sign { margin-top:.4rem; line-height:1.5; }
+          .mc-body textarea { flex:1; min-height:280px; border:0; outline:0; resize:vertical; padding:.5rem 0; font-size:.95rem; line-height:1.6; color:#1d2939; background:transparent; }
+          @media (max-width:700px) { .mc-field { flex-direction:column; gap:.3rem; } .mc-field > label { padding-top:0; } .mc-tpls { padding-left:1.25rem; } .mc-body { margin-left:1.25rem; } }
+          .mc-foot { display:flex; align-items:center; gap:.6rem; padding:.85rem 1.25rem; border-top:1px solid #eef1f5; background:#fafbfd; }
+          .mc-foot-note { margin-right:auto; font-size:.85rem; color:#667085; display:inline-flex; align-items:center; gap:.35rem; }
+          .mc-foot-note b { color:#304675; }
+          .mc-send { min-width:120px; } .mc-send i { margin-right:.35rem; }
+          .mc-side { display:grid; gap:1rem; position:sticky; top:1rem; }
+          .mc-side .mc-card { padding:1rem 1.1rem; }
+          .mc-side h3 { font-size:.92rem; font-weight:700; color:#1d2939; margin:0 0 .2rem; }
+          .mc-hint { font-size:.8rem; color:#667085; margin:0 0 .75rem; }
+          .mc-lbl { display:block; font-size:.78rem; font-weight:600; color:#475467; margin:.55rem 0 .25rem; }
+          .mc-clear { margin-top:.85rem; border:0; background:none; padding:0; color:#b42318; font-size:.8rem; font-weight:500; }
+          .mc-clear:hover { text-decoration:underline; }
+          .mc-seg { display:grid; grid-template-columns:1fr 1fr; gap:.4rem; }
+          .mc-seg button { border:1px solid #d9dfe8; background:#fff; color:#344054; border-radius:8px; padding:.45rem .5rem; font-size:.82rem; font-weight:500; transition:all .15s; }
+          .mc-seg button:hover { border-color:#304675; }
+          .mc-seg button.on { background:#304675; border-color:#304675; color:#fff; }
+          .mc-opts { display:grid; gap:.9rem; }
+          .mc-switch { display:flex; align-items:center; gap:.75rem; margin:0; cursor:pointer; }
+          .mc-switch input { position:absolute; opacity:0; pointer-events:none; }
+          .mc-knob { flex:none; width:38px; height:22px; border-radius:999px; background:#d0d5dd; position:relative; transition:background-color .15s; }
+          .mc-knob::after { content:""; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; box-shadow:0 1px 2px rgba(16,24,40,.2); transition:transform .15s; }
+          .mc-switch input:checked + .mc-knob { background:#304675; }
+          .mc-switch input:checked + .mc-knob::after { transform:translateX(16px); }
+          .mc-switch input:focus-visible + .mc-knob { box-shadow:0 0 0 3px rgba(48,70,117,.25); }
+          .mc-switch b { display:block; font-size:.88rem; color:#1d2939; font-weight:600; }
+          .mc-switch small { display:block; font-size:.78rem; color:#667085; }
+        </style>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script th:inline="javascript">
+    (function () {
+      var groups = JSON.parse(/*[[${groupsJson}]]*/ '{}');
+      var ts = new TomSelect('#mcTo', { plugins: ['remove_button'], dropdownParent: 'body', maxOptions: 2000, hideSelected: true });
+      // Whole teams are kept as one chip each, not hundreds of single names: adding them stays instant.
+      var teams = {}, groupsEl = document.getElementById('mcGroups');
+      function everyone() {
+        var all = new Set(ts.items.map(String));
+        Object.keys(teams).forEach(function (k) { teams[k].ids.forEach(function (id) { all.add(String(id)); }); });
+        return all;
+      }
+      function count() { document.getElementById('mcCount').textContent = everyone().size; }
+      function esc(t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; }
+      function drawTeams() {
+        var keys = Object.keys(teams);
+        groupsEl.hidden = !keys.length;
+        groupsEl.innerHTML = keys.map(function (k) {
+          var n = teams[k].ids.length;
+          return '<span class="mc-group" data-k="' + esc(k) + '"><i class="fas fa-users"></i> ' + esc(teams[k].label) + ' · ' + n + (n === 1 ? ' person' : ' people') +
+            '<button type="button" aria-label="Remove ' + esc(teams[k].label) + '"><i class="fas fa-xmark"></i></button></span>';
+        }).join('');
+        count();
+      }
+      groupsEl.addEventListener('click', function (e) {
+        var b = e.target.closest('button'); if (!b) return;
+        delete teams[b.closest('.mc-group').dataset.k]; drawTeams();
+      });
+      function fill(id, map, kind) {
+        var sel = document.getElementById(id);
+        Object.keys(map).forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = k + ' (' + map[k].length + ')'; sel.appendChild(o); });
+        sel.addEventListener('change', function () {
+          var key = sel.value; if (!key) return;
+          var busy = document.createElement('span'); busy.className = 'mc-busy';
+          busy.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Adding ' + esc(key) + '…';
+          groupsEl.hidden = false; groupsEl.appendChild(busy); sel.disabled = true;
+          setTimeout(function () {   // let "Adding…" show before the work
+            var ids = map[key].filter(function (id) { return ts.options[id]; });
+            teams[kind + ':' + key] = { label: key, ids: ids };
+            drawTeams(); sel.value = ''; sel.disabled = false;
+            if (window.WaveToast) WaveToast.success(ids.length + (ids.length === 1 ? ' person' : ' people') + ' from ' + key + ' added.');
+          }, 30);
+        });
+      }
+      ts.on('change', count);
+      count();
+      fill('mcStaff', groups.staff || {}, 'g'); fill('mcProject', groups.projects || {}, 'p'); fill('mcTask', groups.tasks || {}, 't'); fill('mcSubtask', groups.subtasks || {}, 's');
+      var fig = document.getElementById('mcFigures'), seg = document.querySelectorAll('.mc-seg button');
+      function pick(v) { fig.value = v; seg.forEach(function (b) { var on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }); }
+      seg.forEach(function (b) { b.onclick = function () { pick(b.dataset.v); }; });
+      pick(fig.value);
+      document.getElementById('mcClear').onclick = function () { ts.clear(); teams = {}; drawTeams(); };
+      var tpl = JSON.parse(/*[[${startersJson}]]*/ '{}');
+      document.querySelectorAll('[data-tpl]').forEach(function (b) {
+        b.onclick = function () {
+          var t = tpl[b.dataset.tpl], body = document.getElementById('mcBody'), go = function () {
+            document.getElementById('mcSubject').value = t.subject; body.value = t.body; body.style.height = 'auto'; body.style.height = (body.scrollHeight + 4) + 'px'; };
+          if (body.value.trim() && window.WaveAsk) WaveAsk('Replace your message?', 'The text you have written will be replaced by the "' + t.label + '" email.', 'Replace', false, '', go); else go();
+        };
+      });
+      document.getElementById('mcForm').addEventListener('submit', function (e) {
+        var all = everyone();
+        if (!all.size) { e.preventDefault(); window.WaveToast && WaveToast.info('Choose at least one person.'); ts.focus(); return; }
+        var box = document.getElementById('mcGroupInputs'), own = new Set(ts.items.map(String)); box.innerHTML = '';
+        all.forEach(function (id) { if (own.has(id)) return; var i = document.createElement('input'); i.type = 'hidden'; i.name = 'to'; i.value = id; box.appendChild(i); });
+        var b = document.getElementById('mcSend'); b.disabled = true; b.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Sending…';
+      });
+    })();
+  </script>
+</body>
+</html>

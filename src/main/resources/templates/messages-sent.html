@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Email status</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <style>
+    .st-tabs { display:flex; gap:.4rem; margin-bottom:1rem; flex-wrap:wrap; }
+    .st-tabs a { padding:.45rem .95rem; border-radius:999px; border:1px solid #e4e7ec; background:#fff; color:#344054; text-decoration:none; font-size:.88rem; }
+    .st-tabs a.on { background:#304675; border-color:#304675; color:#fff; }
+    .st-tabs a.soon { color:#98a2b3; pointer-events:none; }
+    .st-state { display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem; border-radius:14px; border:1px solid #e4e7ec; background:#fff; margin-bottom:1rem; }
+    .st-state .ic { width:44px; height:44px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:1.2rem; flex:none; }
+    .st-state.on .ic { background:#e8f6ee; color:#12804a; } .st-state.off .ic { background:#fff5e0; color:#a15c00; }
+    .st-state b { display:block; color:#101828; } .st-state small { color:#667085; }
+    .st-sec { padding:1.25rem 1.5rem; border-bottom:1px solid #f0f2f5; }
+    .st-sec:last-child { border-bottom:0; }
+    .st-sec h6 { color:#304675; font-weight:700; margin-bottom:.2rem; display:flex; align-items:center; gap:.5rem; }
+    .st-sec > p { color:#667085; font-size:.85rem; margin-bottom:1rem; }
+    .st-must { background:#eef2fa; color:#304675; font-size:.7rem; font-weight:700; border-radius:999px; padding:.1rem .5rem; text-transform:uppercase; letter-spacing:.04em; }
+    .st-switch { padding-left:1rem !important; display:flex; align-items:flex-start; gap:.75rem; padding:.8rem 1rem; border:1px solid #e4e7ec; border-radius:12px; }
+    .st-switch .form-check-input { width:2.6em; height:1.35em; margin:0; flex:none; cursor:pointer; }
+    .st-switch .form-check-input:checked { background-color:#304675; border-color:#304675; }
+    .st-switch b { display:block; font-size:.92rem; } .st-switch small { color:#667085; }
+    .st-test { display:flex; gap:.6rem; flex-wrap:wrap; align-items:flex-end; }
+    .st-test .form-control { max-width:340px; }
+    .st-help { font-size:.8rem; color:#667085; margin-top:.3rem; }
+    .st-big { display:inline-flex; align-items:center; gap:.6rem; border:0; border-radius:999px; padding:.55rem 1.1rem .55rem .55rem; background:#304675; color:#fff; font-weight:600; font-size:.9rem; white-space:nowrap; }
+    .st-big .st-knob { width:40px; height:22px; border-radius:999px; background:rgba(255,255,255,.3); position:relative; flex:none; }
+    .st-big .st-knob::after { content:''; position:absolute; top:3px; left:3px; width:16px; height:16px; border-radius:50%; background:#fff; transition:left .2s; }
+    .st-big.is-on { background:#fff; color:#b42318; border:1px solid #f3c7c3; } .st-big.is-on .st-knob { background:#12804a; } .st-big.is-on .st-knob::after { left:21px; }
+    .st-big:disabled { opacity:.55; cursor:not-allowed; }
+    @media (max-width: 640px) { .st-state { flex-wrap:wrap; } }
+    .st-foot { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; padding:1rem 1.5rem; background:#f9fafb; border-radius:0 0 16px 16px; }
+  </style>
+
+  <link rel="stylesheet" th:href="@{/css/wave-dash.css}">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page" style="max-width:1180px">
+          <div class="rpt-head"><div>
+            <h2>Email status</h2>
+            <p><span class="text-muted">Subject:</span> <b th:text="${subject}"></b></p></div>
+            <div class="d-flex gap-2"><a class="btn btn-outline-secondary" th:href="@{/messages/sent/{b}(b=${batch})}"><i class="fas fa-rotate me-1"></i> Refresh</a>
+              <a class="btn btn-primary" th:href="@{/messages/compose}"><i class="fas fa-pen me-1"></i> Write another</a></div></div>
+          <div class="wd-kpis five">
+            <a class="wd-kpi" th:classappend="${status == ''} ? 'on'" th:href="@{/messages/sent/{b}(b=${batch})}">
+              <div><span class="wd-kpi-lbl">Recipients</span><b th:text="${total}">0</b><small>in this send</small></div>
+              <span class="wd-ico navy"><i class="fas fa-users"></i></span></a>
+            <a class="wd-kpi" th:classappend="${status == 'SENT'} ? 'on'" th:href="@{/messages/sent/{b}(b=${batch},status='sent')}">
+              <div><span class="wd-kpi-lbl">Sent</span><b th:text="${sentCount}">0</b><small>accepted by the mail server</small></div>
+              <span class="wd-ico green"><i class="fas fa-circle-check"></i></span></a>
+            <a class="wd-kpi" th:classappend="${status == 'FAILED'} ? 'on'" th:href="@{/messages/sent/{b}(b=${batch},status='failed')}">
+              <div><span class="wd-kpi-lbl">Failed</span><b th:text="${failedCount}">0</b><small>see the reason in the table</small></div>
+              <span class="wd-ico red"><i class="fas fa-circle-xmark"></i></span></a>
+            <a class="wd-kpi" th:classappend="${status == 'OFF'} ? 'on'" th:href="@{/messages/sent/{b}(b=${batch},status='off')}">
+              <div><span class="wd-kpi-lbl">Not sent</span><b th:text="${offCount}">0</b><small>email was switched off</small></div>
+              <span class="wd-ico amber"><i class="fas fa-circle-pause"></i></span></a>
+            <a class="wd-kpi" th:classappend="${status == 'QUEUED'} ? 'on'" th:href="@{/messages/sent/{b}(b=${batch},status='queued')}">
+              <div><span class="wd-kpi-lbl">Still sending</span><b th:text="${queuedCount}">0</b><small>this page refreshes itself</small></div>
+              <span class="wd-ico steel"><i class="fas fa-hourglass-half"></i></span></a>
+          </div>
+          <div class="table-wrapper">
+            <table class="table custom-table">
+              <thead><tr><th>Person</th><th>Email address</th><th>Status</th><th>Reason</th><th>When</th></tr></thead>
+              <tbody><tr th:each="r : ${rows}">
+                <td class="wt-strong" th:text="${r.name}"></td><td th:text="${r.email}"></td>
+                <td><span class="wt-pill" th:classappend="${r.status == 'SENT'} ? 'ok' : (${r.status == 'FAILED'} ? 'off' : 'warn')" th:text="${r.status == 'SENT'} ? 'Sent' : (${r.status == 'FAILED'} ? 'Failed' : (${r.status == 'OFF'} ? 'Not sent' : 'Sending…'))"></span></td>
+                <td th:text="${#strings.isEmpty(r.error)} ? '-' : ${r.error}"></td>
+                <td th:text="${r.when}"></td>
+              </tr></tbody>
+            </table>
+            <p class="small text-muted mt-2 mb-0"><i class="fas fa-circle-info me-1"></i> <b>Sent</b> means the mail server accepted the email for delivery. Emails are sent in the background; this page updates itself while any are still being sent.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+  <script th:inline="javascript">
+    // While emails are still going out, look again every few seconds.
+    if (/*[[${queuedCount}]]*/ 0 > 0) setTimeout(function () { location.reload(); }, 4000);
+  </script>
+</body>
+</html>

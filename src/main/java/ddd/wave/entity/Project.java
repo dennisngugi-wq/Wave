@@ -59,6 +59,35 @@ public class Project {
 	@Column(nullable = false)
 	private boolean archived = false;
 
+
+	/** Null or APPROVED = live. PENDING = waiting for the location admin. DECLINED = turned down. */
+	@jakarta.persistence.Column(name = "approval", length = 16)
+	private String approval;
+
+	/** An admin can switch a project, task or subtask off: it stays in the system but nobody can log work on it. */
+	@jakarta.persistence.Column(name = "enabled", nullable = false, columnDefinition = "boolean default true")
+	private boolean enabled = true;
+
+	public boolean isEnabled() {
+		return enabled;
+	}
+
+	public void setEnabled(boolean enabled) {
+		this.enabled = enabled;
+	}
+
+	public String getApproval() {
+		return approval;
+	}
+
+	public void setApproval(String approval) {
+		this.approval = approval;
+	}
+
+	public boolean isPendingOrDeclined() {
+		return "PENDING".equals(approval) || "DECLINED".equals(approval);
+	}
+
 	// Constructors
 	public Project() {
 	}
@@ -132,6 +161,18 @@ public class Project {
 		this.serviceLine = serviceLine;
 	}
 
+	/** Optional free text about the project. */
+	@jakarta.persistence.Column(length = 1000)
+	private String description;
+
+	public String getDescription() {
+		return description;
+	}
+
+	public void setDescription(String description) {
+		this.description = description;
+	}
+
 	public ProjectForm toProjectForm() {
 
 		ProjectForm projectForm = new ProjectForm();
@@ -139,6 +180,7 @@ public class Project {
 		projectForm.setClientId(client.getId());
 		projectForm.setProjectName(projectName);
 		projectForm.setProjectCode(projectCode);
+		projectForm.setDescription(description);
 		projectForm.setSubTaskStatus(subTaskStatus);
 		projectForm.setOffice(office.toString());
 		projectForm.setServiceLine(serviceLine.toString());

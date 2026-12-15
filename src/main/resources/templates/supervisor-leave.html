@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | On Leave</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page">
+          <div class="rpt-head">
+            <div>
+              <h2>On leave</h2>
+              <p>People on leave now or later. Nothing can be entered for them until their leave is over. Press Resume work to bring someone back early.</p>
+            </div>
+          </div>
+          <div class="alert alert-info" role="status" th:if="${leaveNotice}" th:text="${leaveNotice}"></div>
+          <div class="alert alert-danger" role="alert" th:if="${leaveError}" th:text="${leaveError}"></div>
+          <section class="rpt-card mb-3">
+            <div class="rpt-body">
+              <h3 class="h6 mb-1">Put someone on leave</h3>
+              <p class="text-muted small mb-3">Leave starts today and lasts the number of working days you enter (Saturdays and Sundays are not counted). Until it ends, nothing can be entered for them.</p>
+              <form th:action="@{/supervisor/leave/add}" method="post" class="row g-2 align-items-end" id="addLeaveForm">
+                <div class="col-md-5">
+                  <label for="leaveEmployee" class="form-label">Person</label>
+                  <select id="leaveEmployee" name="employeeId" class="form-select" required>
+                    <option value="">Search by name or Staff ID</option>
+                    <option th:each="m : ${team}" th:value="${m.id}" th:text="${m.fullName} + ' (' + ${m.username} + ')'"></option>
+                  </select>
+                </div>
+                <div class="col-md-3">
+                  <label for="leaveTypeAdd" class="form-label">Type of leave</label>
+                  <select id="leaveTypeAdd" name="leaveType" class="form-select" required>
+                    <option value="">Choose</option>
+                    <option th:each="t : ${leaveTypes}" th:value="${t}" th:text="${t}"></option>
+                  </select>
+                </div>
+                <div class="col-md-2">
+                  <label for="leaveDaysAdd" class="form-label">Working days</label>
+                  <input type="number" id="leaveDaysAdd" name="days" class="form-control" min="1" max="60" value="1" required />
+                </div>
+                <div class="col-md-2 d-grid">
+                  <button type="submit" class="btn text-white" style="background-color: #304675;">Put on leave</button>
+                </div>
+                <div class="col-12"><small class="text-muted" id="leaveAddRead"></small></div>
+              </form>
+            </div>
+          </section>
+          <section class="rpt-card">
+            <div class="rpt-body">
+              <p class="mb-0 text-muted" th:if="${leaves.isEmpty()}">No one in your team is on leave.</p>
+              <div class="table-responsive" th:unless="${leaves.isEmpty()}">
+                <table class="table align-middle mb-0">
+                  <thead><tr><th>Name</th><th>Staff ID</th><th>Type of leave</th><th>From</th><th>Last day</th><th>Back at work on</th><th>Days left</th><th></th></tr></thead>
+                  <tbody>
+                    <tr th:each="l : ${leaves}">
+                      <td th:text="${l.employee.fullName}"></td>
+                      <td th:text="${l.employee.username}"></td>
+                      <td th:text="${l.leaveType}"></td>
+                      <td th:text="${l.fromDate}"></td>
+                      <td th:text="${l.toDate}"></td>
+                      <td th:text="${l.backOn}"></td>
+                      <td th:attr="data-leave-from=${l.fromDate},data-leave-to=${l.toDate}"></td>
+                      <td class="text-end">
+                        <form th:action="@{/supervisor/leave/{id}/return(id=${l.id})}" method="post" class="m-0">
+                          <button type="submit" class="btn btn-sm btn-success"
+                            th:text="${l.fromDate.isAfter(today)} ? 'Cancel leave' : 'Resume work'">Resume work</button>
+                        </form>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <script th:src="@{/js/toast.js}"></script>
+  <script src="/vendor/tom-select/tom-select.complete.min.js"></script>
+  <script>
+    (function () {
+      const who = document.getElementById('leaveEmployee');
+      if (window.TomSelect && who) new TomSelect(who, { maxOptions: 50, dropdownParent: 'body', placeholder: 'Search by name or Staff ID' });
+      // Same count as the server: working days from today, weekends skipped.
+      const days = document.getElementById('leaveDaysAdd'), read = document.getElementById('leaveAddRead');
+      const fmt = (d) => d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+      function show() {
+        let left = Math.min(60, Math.max(1, parseInt(days.value, 10) || 1));
+        const d = new Date(); d.setHours(0, 0, 0, 0); let last = null;
+        for (; left > 0; d.setDate(d.getDate() + 1)) { if (d.getDay() % 6 !== 0) { last = new Date(d); left--; } }
+        const back = new Date(last); do { back.setDate(back.getDate() + 1); } while (back.getDay() % 6 === 0);
+        read.textContent = 'Away today to ' + fmt(last) + '. Back at work on ' + fmt(back) + '.';
+      }
+      days.addEventListener('input', show); show();
+    })();
+  </script>
+</body>
+</html>
