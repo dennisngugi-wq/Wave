@@ -52,6 +52,9 @@ public class ReportScope {
 	private final UserRepository users;
 	private final SupervisorScope supervisorScope;
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private OfficeScope officeScope;
+
 	public ReportScope(ProjectRepository projects, UserRepository users, SupervisorScope supervisorScope) {
 		this.projects = projects;
 		this.users = users;
@@ -67,24 +70,22 @@ public class ReportScope {
 		List<SupervisorScope.Work> work = new ArrayList<>();
 		boolean everyOffice;
 		String label;
-		Office office = users.findByUsername(auth.getName()).map(User::getOffice).orElse(null);
-		if (has(auth, "ROLE_SUPERADMIN") || has(auth, "ROLE_MANAGER") || has(auth, "ROLE_ADMIN")) {
-			boolean superAdmin = has(auth, "ROLE_SUPERADMIN") || has(auth, "ROLE_SOLUTIONS");
-			Office only = superAdmin ? null : (has(auth, "ROLE_ADMIN") ? office : null);
-			everyOffice = only == null;
-			label = everyOffice ? "All offices" : only.name();
+		Office narrowed = officeScope.narrowed(auth.getName());
+		if (has(auth, "ROLE_SUPERADMIN") || has(auth, "ROLE_ADMIN") || (has(auth, "ROLE_MANAGER") && narrowed == null)) {
+			everyOffice = true;
+			label = "All offices";
 			for (Project p : projects.findAll()) {
 				if (p.isArchived()) continue;
 				for (Task t : p.getTasks()) {
 					if (CompanyActivity.isSharedDowntimeTask(t.getTaskName())) continue;
-					if (only != null && t.officeOr(p) != only) continue;
 					for (Subtask s : t.getSubtasks()) work.add(new SupervisorScope.Work(p, t, s));
 				}
 			}
 		} else {
 			var sup = supervisorScope.find(auth.getName());
-			everyOffice = sup != null && sup.isOverallSupervisor();
-			label = sup == null ? "Your work" : sup.isOfficeSupervisor() ? (everyOffice ? "All offices" : sup.getScopeLabel()) : "Your projects";
+			everyOffice = narrowed == null && sup != null && sup.isOverallSupervisor();
+			label = narrowed != null ? "Your projects in " + narrowed.name()
+					: sup == null ? "Your work" : sup.isOfficeSupervisor() ? (everyOffice ? "All offices" : sup.getScopeLabel()) : "Your projects";
 			work.addAll(supervisorScope.workOf(auth.getName()));
 		}
 

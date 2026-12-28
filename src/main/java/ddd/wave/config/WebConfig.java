@@ -9,6 +9,9 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class WebConfig implements WebMvcConfigurer {
 
 	@Autowired
+	private OfficeGuard officeGuard;
+
+	@Autowired
 	private RequiredFieldsInterceptor requiredFieldsInterceptor;
 
 	@Autowired
@@ -39,6 +42,7 @@ public class WebConfig implements WebMvcConfigurer {
 		forgetBadgesAfterChanges(registry);
 		registry.addInterceptor(phoneBlockInterceptor).excludePathPatterns(STATIC);
 		registry.addInterceptor(accessInterceptor).excludePathPatterns(STATIC); // first: nothing else runs for a refused request
+		registry.addInterceptor(officeGuard).excludePathPatterns(STATIC); // other offices: read only or hidden
 		registry.addInterceptor(requiredFieldsInterceptor).excludePathPatterns(STATIC);
 		registry.addInterceptor(backAfterChangeInterceptor).excludePathPatterns(STATIC);
 		registry.addInterceptor(activityInterceptor).excludePathPatterns(STATIC);

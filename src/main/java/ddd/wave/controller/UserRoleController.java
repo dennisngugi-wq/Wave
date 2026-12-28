@@ -98,6 +98,15 @@ public class UserRoleController {
 	}
 
 	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.repo.AdminRoleRightRepository adminRoleRights;
+
+	/** Role and permissions only: an Admin picked by a Super Admin may also change another Admin's. */
+	private boolean mayChangeRole(User actor, User target) {
+		return mayEdit(actor, target) || (actor.getId() != target.getId() && Kind.of(actor) == Kind.ADMIN
+				&& Kind.of(target) == Kind.ADMIN && adminRoleRights.existsById(actor.getId()));
+	}
+
+	@org.springframework.beans.factory.annotation.Autowired
 	private ddd.wave.activity.ActivityLogService activity;
 
 	private User actor(Principal principal) {
@@ -124,7 +133,7 @@ public class UserRoleController {
 						.toLowerCase().contains(needle))
 				.sorted(Comparator.<User, Kind>comparing(Kind::of).thenComparing(User::getFullName, String.CASE_INSENSITIVE_ORDER))
 				.map(u -> new Row(u.getId(), u.getUsername(), u.getFullName(), u.getEmail(), Kind.of(u), u.isActive(),
-						off.getOrDefault(u.getId(), 0L), !readOnly && mayEdit(actor, u),
+						off.getOrDefault(u.getId(), 0L), !readOnly && mayChangeRole(actor, u),
 						String.join(", ", offices.getOrDefault(u.getId(), List.of()))))
 				.toList();
 	}
@@ -187,11 +196,16 @@ public class UserRoleController {
 		if (Kind.of(actor) == Kind.DIRECTOR && actor.getOffice() != null) office = actor.getOffice().name();
 		List<Row> rows = filtered(actor, status, group, office, q, true).stream()
 				.filter(r -> ids == null || ids.isEmpty() || ids.contains(r.id())).toList();
-		StringBuilder sb = new StringBuilder("Id,Staff ID,Name,Email,Group,Office,Status\n");
+		// Where each office came from, so missing ones can be corrected by Staff ID.
+		Set<Long> onProfile = users.findAll().stream().filter(u -> u.getOffice() != null).map(User::getId)
+				.collect(Collectors.toSet());
+		StringBuilder sb = new StringBuilder("Id,Staff ID,Name,Email,Group,Office,Office source,Status\n");
 		for (Row r : rows) {
 			sb.append(r.id()).append(',').append(csv(r.staffId())).append(',').append(csv(r.name())).append(',')
 					.append(csv(r.email())).append(',').append(csv(r.kind().getLabel())).append(',')
-					.append(csv(r.offices())).append(',').append(r.active() ? "Active" : "Inactive").append('\n');
+					.append(csv(r.offices())).append(',')
+					.append(csv(onProfile.contains(r.id()) ? "Profile" : r.offices().isEmpty() ? "Missing" : "From projects"))
+					.append(',').append(r.active() ? "Active" : "Inactive").append('\n');
 		}
 		return org.springframework.http.ResponseEntity.ok()
 				.header("Content-Disposition", "attachment; filename=\"wave-users.csv\"")
@@ -303,7 +317,7 @@ public class UserRoleController {
 				{ "project_assignment", "employee_id" }, { "project_lead", "user_id" }, { "qa_note", "employee_id" },
 				{ "subtask_employee", "employee_id" }, { "supervisor_subtask", "supervisor_id" },
 				{ "project_manager_task", "project_manager_id" }, { "user_notice", "user_id" }, { "approval_link", "user_id" },
-				{ "password_reset_token", "user_id" }, { "user_restriction", "user_id" }, { "user_roles", "user_id" } }) {
+				{ "password_reset_token", "user_id" }, { "user_restriction", "user_id" }, { "admin_role_right", "user_id" }, { "user_roles", "user_id" } }) {
 			jdbc.update("delete from " + t[0] + " where " + t[1] + " in " + in, a);
 		}
 		jdbc.update("update user_notice set from_user_id = null where from_user_id in " + in, a); // what they sent stays
@@ -335,12 +349,12 @@ public class UserRoleController {
 	public String edit(@PathVariable long id, Principal principal, HttpSession session, Model model) {
 		User actor = actor(principal);
 		User target = users.findById(id).orElse(null);
-		if (target == null || !mayEdit(actor, target)) {
+		if (target == null || !mayChangeRole(actor, target)) {
 			return notice(session, "error", "You cannot change that account.", "/admin/users");
 		}
 		List<Kind> kinds = new ArrayList<>(List.of(Kind.values()));
 		kinds.remove(Kind.SUPERADMIN);
-		if (!manages(actor)) kinds.remove(Kind.ADMIN);
+		if (!manages(actor) && Kind.of(target) != Kind.ADMIN) kinds.remove(Kind.ADMIN);
 		model.addAttribute("person", target);
 		model.addAttribute("kind", Kind.of(target));
 		model.addAttribute("kinds", kinds);
@@ -352,6 +366,8 @@ public class UserRoleController {
 		Long linked = jdbc.query("select client_user_client_id from `user` where id = ?",
 				rs -> rs.next() ? (Long) rs.getObject(1) : null, id);
 		model.addAttribute("clientId", linked);
+		model.addAttribute("mayGrantAdminRoles", Kind.of(actor) == Kind.SUPERADMIN && Kind.of(target) == Kind.ADMIN);
+		model.addAttribute("changesAdminRoles", adminRoleRights.existsById(id));
 		model.addAttribute("officeNow", target.getOffice() == null ? "" : target.getOffice().name());
 		return "admin-user-edit";
 	}
@@ -360,11 +376,12 @@ public class UserRoleController {
 	@Transactional
 	public String save(@PathVariable long id, @RequestParam Kind kind,
 			@RequestParam(required = false) List<Permission> allowed, @RequestParam(required = false) Long clientId,
-			@RequestParam(required = false) String office, Principal principal, HttpSession session) {
+			@RequestParam(required = false) String office, @RequestParam(defaultValue = "false") boolean adminRoles,
+			Principal principal, HttpSession session) {
 		User actor = actor(principal);
 		User target = users.findById(id).orElse(null);
-		if (target == null || !mayEdit(actor, target) || kind == Kind.SUPERADMIN
-				|| (kind == Kind.ADMIN && !manages(actor))) {
+		if (target == null || !mayChangeRole(actor, target) || kind == Kind.SUPERADMIN
+				|| (kind == Kind.ADMIN && !manages(actor) && Kind.of(target) != Kind.ADMIN)) {
 			return notice(session, "error", "You cannot make that change.", "/admin/users");
 		}
 		Kind before = Kind.of(target);
@@ -401,6 +418,13 @@ public class UserRoleController {
 				jdbc.update("insert into user_roles (user_id, role_id) select ?, id from role where name = ? limit 1", id, name);
 			}
 			jdbc.update("update `user` set user_type = ? where id = ?", kind.type, id);
+		}
+		// Only a Super Admin gives this, and it goes when the person stops being an Admin.
+		if (kind != Kind.ADMIN) {
+			adminRoleRights.findById(id).ifPresent(adminRoleRights::delete);
+		} else if (Kind.of(actor) == Kind.SUPERADMIN) {
+			if (adminRoles) adminRoleRights.save(new ddd.wave.entity.AdminRoleRight(id));
+			else adminRoleRights.findById(id).ifPresent(adminRoleRights::delete);
 		}
 		if (kind == Kind.CLIENT) {
 			jdbc.update("update `user` set client_user_client_id = ? where id = ?",

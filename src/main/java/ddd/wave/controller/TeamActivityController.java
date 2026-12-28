@@ -36,6 +36,8 @@ public class TeamActivityController {
 
 	@org.springframework.beans.factory.annotation.Autowired
 	private ddd.wave.service.SupervisorScope supervisorScope;
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.OfficeScope officeScope;
 
 
 	/** The browser reports every minute; after this long the timer is shown as out of contact. */
@@ -106,19 +108,20 @@ public class TeamActivityController {
 			Principal principal, HttpServletRequest request, Model model) {
 		LocalDate day = date == null ? LocalDate.now() : date;
 		// Supervisors see the people on their own subtasks; admins and project managers see everyone.
+		var own = officeScope.narrowed(principal.getName());
 		boolean all = request.isUserInRole("ADMIN") || request.isUserInRole("SUPERADMIN")
-				|| request.isUserInRole("MANAGER");
+				|| (request.isUserInRole("MANAGER") && own == null);
 		List<Subtask> mySubtasks = all ? List.of() : supervisorScope.subtasksOf(principal.getName());
 		List<Employee> team = all ? employees.findAll()
 				: mySubtasks.stream().flatMap(s -> s.getEmployees().stream()).distinct().toList();
-		Map<Long, Employee> byId = team.stream().filter(e -> !e.isArchived())
+		Map<Long, Employee> byId = team.stream().filter(e -> !e.isArchived() && ddd.wave.service.OfficeScope.within(own, e))
 				.collect(Collectors.toMap(Employee::getId, e -> e, (a, b) -> a, java.util.HashMap::new));
 		// Someone timing one of these subtasks belongs here too, even when they are not (yet) assigned to it.
 		if (!all) {
 			Set<Long> mine = mySubtasks.stream().map(Subtask::getId).collect(Collectors.toSet());
 			for (LiveSession s : live.findAll()) {
 				if (s.getSubtaskId() != null && mine.contains(s.getSubtaskId()) && !byId.containsKey(s.getEmployeeId()))
-					employees.findById(s.getEmployeeId()).filter(e -> !e.isArchived()).ifPresent(e -> byId.put(e.getId(), e));
+					employees.findById(s.getEmployeeId()).filter(e -> !e.isArchived() && ddd.wave.service.OfficeScope.within(own, e)).ifPresent(e -> byId.put(e.getId(), e));
 			}
 		}
 

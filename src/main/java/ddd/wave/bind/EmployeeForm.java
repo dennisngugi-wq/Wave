@@ -34,6 +34,16 @@ public class EmployeeForm {
         this.limits = limits;
     }
 
+    private String office; // NBO, PNH or VTE
+
+    public String getOffice() {
+        return office;
+    }
+
+    public void setOffice(String office) {
+        this.office = office;
+    }
+
     // Getters and Setters
     
     public String getFullName() {

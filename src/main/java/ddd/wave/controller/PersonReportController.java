@@ -45,9 +45,15 @@ public class PersonReportController {
 				|| g.getAuthority().equals("ROLE_SUPERADMIN") || g.getAuthority().equals("ROLE_MANAGER"));
 	}
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.OfficeScope officeScope;
+
 	/** Admins and managers see everyone; a supervisor the people on the subtasks they oversee. */
 	boolean maySee(Authentication auth, Employee e) {
-		if (seesEveryone(auth)) return true;
+		var own = officeScope.narrowed(auth.getName());
+		if (!ddd.wave.service.OfficeScope.within(own, e)) return false;
+		if (own != null && scope.projectPeople(auth.getName()).contains(e.getId())) return true;
+		if (own == null && seesEveryone(auth)) return true;
 		var mine = scope.subtasksOf(auth.getName()).stream().map(s -> s.getId()).collect(java.util.stream.Collectors.toSet());
 		return e.getSubtasks().stream().anyMatch(s -> mine.contains(s.getId())
 				&& s.getTasks().stream().anyMatch(t -> !ddd.wave.config.CompanyActivity.isSharedDowntimeTask(t.getTaskName())));

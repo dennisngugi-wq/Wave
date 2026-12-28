@@ -65,6 +65,9 @@ public class ProjectBatchUploadService {
 
 	private final TransactionTemplate tx;
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private OfficeScope officeScope;
+
 	@Autowired
 	public ProjectBatchUploadService(PlatformTransactionManager txManager) {
 		this.tx = new TransactionTemplate(txManager);
@@ -228,6 +231,15 @@ public class ProjectBatchUploadService {
 				Office office = safeEnum(Office.class, officeStr, null);
 				if (office == null) {
 					pr.error = where + (i + 1) + ": Invalid Office: " + officeStr;
+					return pr;
+				}
+
+				// An Admin with an office only adds to their own office.
+				var signedIn = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+				Office own = signedIn == null ? null : officeScope.limit(signedIn.getName());
+				if (own != null && (office != own || projectRepository.findByProjectCode(projectCode)
+						.map(p -> p.getOffice() != null && p.getOffice() != own).orElse(false))) {
+					pr.error = where + (i + 1) + ": you can only add to " + own + " projects, your own office.";
 					return pr;
 				}
 

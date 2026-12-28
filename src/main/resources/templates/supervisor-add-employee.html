@@ -51,6 +51,15 @@
                     <input type="email" th:field="*{email}" class="form-control" placeholder="Enter email"/>
                 </div>
 
+                <div class="mb-3" data-section="Person" data-hint="Who they are and how they sign in.">
+                    <label class="form-label" for="office">Location (Office)</label>
+                    <select id="office" name="office" class="form-select" required>
+                        <option value="" th:if="${#lists.size(offices) > 1}">Choose an office</option>
+                        <option th:each="o : ${offices}" th:value="${o}" th:text="${o}"
+                                th:selected="${employeeForm.office == o.name()}"></option>
+                    </select>
+                </div>
+
                 <div class="mb-3 pf-wide" data-section="Work" data-hint="Put them on projects. They then choose their own tasks and subtasks.">
                     <label class="form-label" for="projectIds">Projects</label>
                     <select name="projectIds" id="projectIds" multiple class="form-select" data-placeholder="Search by project code or name">

@@ -42,6 +42,14 @@
         </div>
 
         <div class="mb-3">
+          <label for="office" class="form-label">Location (Office) for everyone in this file</label>
+          <select id="office" name="office" class="form-select" required>
+            <option value="" th:if="${#lists.size(offices) > 1}">Choose an office</option>
+            <option th:each="o : ${offices}" th:value="${o}" th:text="${o}"></option>
+          </select>
+        </div>
+
+        <div class="mb-3">
           <label for="projectIds" class="form-label">Projects for everyone in this file</label>
           <select id="projectIds" name="projectIds" multiple placeholder="Search by project code or name">
             <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.projectName}"></option>

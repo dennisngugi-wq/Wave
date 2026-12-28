@@ -53,6 +53,10 @@
           </select>
           <div class="form-text">An office director sees the projects of this office.</div>
         </div>
+        <div class="form-check mb-2" th:if="${mayGrantAdminRoles}">
+          <input class="form-check-input" type="checkbox" id="adminRoles" name="adminRoles" value="true" th:checked="${changesAdminRoles}">
+          <label class="form-check-label" for="adminRoles">May change other admins' roles</label>
+        </div>
         <label class="form-label">Pages and actions this person may use</label>
         <div class="wt-perms">
           <fieldset th:each="area : ${areas}">

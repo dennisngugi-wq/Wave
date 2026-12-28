@@ -53,6 +53,9 @@ public class LeadsController {
 		if (!admin(r) && !r.isUserInRole("MANAGER")) throw new AccessDeniedException("For admins and managers");
 	}
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.SupervisorScope supervisorScope;
+
 	/** The projects this person may change: all for an admin, otherwise those they manage. */
 	private List<Option> mine(HttpServletRequest rq, Principal who) {
 		java.util.Set<Long> own = admin(rq) ? null : new java.util.HashSet<>(jdbc.queryForList(
@@ -60,7 +63,9 @@ public class LeadsController {
 						+ "union select tp.project_id from project_manager_task pm join task_project tp on tp.task_id = pm.task_id "
 						+ "join task t on t.id = tp.task_id join `user` u on u.id = pm.project_manager_id where u.username = ?",
 				Long.class, who.getName(), who.getName()));
-		return projects.findAll().stream().filter(p -> !p.isArchived() && (own == null || own.contains(p.getId())))
+		java.util.Set<Long> atOffice = admin(rq) ? null : supervisorScope.officeProjects(who.getName());
+		return projects.findAll().stream().filter(p -> !p.isArchived() && (own == null || own.contains(p.getId()))
+				&& (atOffice == null || atOffice.contains(p.getId())))
 				.map(p -> new Option(p.getId(), CompanyActivity.projectLabel(p), String.join(" ", officesOf(p))))
 				.sorted(Comparator.comparing(Option::label, String.CASE_INSENSITIVE_ORDER)).toList();
 	}

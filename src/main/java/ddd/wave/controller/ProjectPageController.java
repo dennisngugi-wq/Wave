@@ -124,6 +124,9 @@ public class ProjectPageController {
 
 	// ---- access ----
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.OfficeScope officeScope;
+
 	private boolean admin(HttpServletRequest r) {
 		return r.isUserInRole("ADMIN") || r.isUserInRole("SUPERADMIN");
 	}
@@ -134,6 +137,8 @@ public class ProjectPageController {
 	 */
 	private boolean mayView(Project p, HttpServletRequest r, Principal who) {
 		if (admin(r) || r.isUserInRole("SOLUTIONS")) return true;
+		var narrowed = officeScope.narrowed(who.getName());
+		if (narrowed != null && p.getOffice() != narrowed && p.getTasks().stream().noneMatch(t -> t.officeOr(p) == narrowed)) return false;
 		if (r.isUserInRole("MANAGER") && p.getTasks().stream()
 				.anyMatch(t -> t.getManagers().stream().anyMatch(m -> m.getUsername().equals(who.getName())))) return true;
 		if (r.isUserInRole("MANAGER") && jdbc.queryForObject("select count(*) from project_lead l join `user` u on u.id = l.user_id "
@@ -152,6 +157,8 @@ public class ProjectPageController {
 
 	/** Admins edit; a project manager only when they hold the task-management role; everyone else reads. */
 	private boolean mayEdit(Project p, HttpServletRequest r, Principal who) {
+		var own = officeScope.limit(who.getName()); // other offices are read only
+		if (own != null && p.getOffice() != own) return false;
 		return admin(r) || (r.isUserInRole("PMTM") && r.isUserInRole("MANAGER") && mayView(p, r, who));
 	}
 

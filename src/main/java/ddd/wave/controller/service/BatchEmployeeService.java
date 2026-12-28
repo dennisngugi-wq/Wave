@@ -47,7 +47,7 @@ public class BatchEmployeeService {
 	}
 
 	@Transactional
-	public List<Employee> saveBatch(List<TempEmployeeRow> rows) {
+	public List<Employee> saveBatch(List<TempEmployeeRow> rows, ddd.wave.util.Office office) {
 		// ---- 0) Load/Create ROLE_EMPLOYEE once ----
 		Role employeeRole = roleRepository.findByName("ROLE_EMPLOYEE");
 		if (employeeRole == null) {
@@ -74,6 +74,7 @@ public class BatchEmployeeService {
 			e.setPassword(accounts.unusablePassword()); // the welcome email sets theirs
 			e.setMustChangePassword(true); // they choose their own at first sign-in
 			e.setActive(true);
+			e.setOffice(office);
 			e.setRoles(Set.of(employeeRole));
 
 			// downtime only: what they work on comes from their projects

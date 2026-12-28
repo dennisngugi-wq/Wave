@@ -83,6 +83,11 @@ public class ProjectManagerController {
 		return "project-manager-panel";
 	}
 
+	@Autowired
+	private ddd.wave.service.SupervisorScope supervisorScope;
+	@Autowired
+	private ddd.wave.service.OfficeScope officeScope;
+
 	@GetMapping("/project-manager/view-tasks")
 	public String viewAllTaks(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size, // override
 			Model model, Principal principal) {
@@ -97,6 +102,15 @@ public class ProjectManagerController {
 
 		Pageable pageable = PageRequest.of(page, size);
 		Page<Task> tasks = taskRepository.findAllByProjectManagerUsername(username, pageable);
+		java.util.Set<Long> atOffice = supervisorScope.officeProjects(username);
+		if (atOffice != null) {
+			var own = officeScope.narrowed(username);
+			List<Task> mine = taskRepository.findAllByProjectManagerUsername(username, Pageable.unpaged()).stream()
+					.filter(t -> t.getProjects().stream().anyMatch(p -> atOffice.contains(p.getId()) && t.officeOr(p) == own))
+					.toList();
+			tasks = new org.springframework.data.domain.PageImpl<>(mine.stream().skip(pageable.getOffset()).limit(size).toList(),
+					pageable, mine.size());
+		}
 
 		model.addAttribute("tasks", tasks);
 

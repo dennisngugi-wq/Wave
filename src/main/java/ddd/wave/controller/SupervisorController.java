@@ -214,8 +214,12 @@ public class SupervisorController {
 	public String showAddEmployeeForm(Model model, Principal principal, HttpServletRequest request) {
 		model.addAttribute("employeeForm", new EmployeeForm());
 		assignChoices(model, principal.getName(), isAdminRole(request));
+		model.addAttribute("offices", officeScope.choices(principal.getName()));
 		return "supervisor-add-employee";
 	}
+
+	@Autowired
+	private ddd.wave.service.OfficeScope officeScope;
 
 	@Autowired
 	private ddd.wave.repo.ProjectAssignmentRepository projectAssignments;
@@ -228,7 +232,9 @@ public class SupervisorController {
 
 	/** Open projects this person may put people on: all of them for admins and organisers, otherwise those they oversee. */
 	private List<ddd.wave.entity.Project> offeredProjects(String username) {
-		java.util.stream.Stream<ddd.wave.entity.Project> source = rights.mayOrganise() ? allProjects.findAll().stream()
+		Set<Long> atOffice = supervisorScope.officeProjects(username);
+		java.util.stream.Stream<ddd.wave.entity.Project> source = atOffice != null ? allProjects.findAllById(atOffice).stream()
+				: rights.mayOrganise() ? allProjects.findAll().stream()
 				: supervisorScope.subtasksOf(username).stream().flatMap(x -> x.getTasks().stream())
 						.flatMap(t -> t.getProjects().stream()).distinct();
 		return source.filter(x -> !x.isArchived() && x.isEnabled() && x.getSubTaskStatus() == ddd.wave.util.SubTaskStatus.OPEN
@@ -272,6 +278,14 @@ public class SupervisorController {
 			return FormErrors.back(result);
 		}
 
+		ddd.wave.util.Office office = officeScope.choices(auth.getName()).stream()
+				.filter(o -> o.name().equals(employeeForm.getOffice())).findFirst().orElse(null);
+		if (office == null) {
+			var own = officeScope.limit(auth.getName());
+			return FormErrors.back(employeeForm.getOffice() == null || employeeForm.getOffice().isBlank()
+					? "Choose the location (office)." : "You can only add people to " + own + ", your own office.");
+		}
+
 		Employee employee;
 
 		// Check if updating
@@ -283,6 +297,10 @@ public class SupervisorController {
 			employee = employeeOp.get();
 			if (!mayHandleEmployee(auth, employee)) {
 				return FormErrors.back("That person is not on a subtask you oversee.");
+			}
+			var own = officeScope.limit(auth.getName());
+			if (own != null && employee.getOffice() != null && employee.getOffice() != own) {
+				return FormErrors.back("That person belongs to " + employee.getOffice() + ". You can only change " + own + " people.");
 			}
 		} else if (employeeForm.getId() == null
 				&& (userRepository.findByUsername(employeeForm.getEmployeeId()).isPresent()
@@ -300,6 +318,7 @@ public class SupervisorController {
 		employee.setEmail(employeeForm.getEmail());
 		employee.setUsername(employeeForm.getEmployeeId());
 		employee.setActive(true);
+		employee.setOffice(office);
 
 		// Set default role if not present
 		if (employee.getRoles() == null || employee.getRoles().isEmpty()) {
@@ -395,6 +414,8 @@ public class SupervisorController {
 		if (!mayHandleEmployee(auth, employee)) return FormErrors.to("/dashboard", "That is outside the subtasks you oversee.");
 		EmployeeForm employeeForm = new EmployeeForm();
 		employeeForm.setId(employee.getId()); // Set ID for update reference
+		employeeForm.setOffice(employee.getOffice() == null ? "" : employee.getOffice().name());
+		model.addAttribute("offices", officeScope.choices(auth.getName()));
 		employeeForm.setFullName(employee.getFullName());
 		employeeForm.setEmail(employee.getEmail());
 		employeeForm.setEmployeeId(employee.getUsername());
@@ -506,6 +527,7 @@ public class SupervisorController {
 	@GetMapping("/supervisor/batch-employee-upload")
 	public String batchEmployeeUpload(Model model, org.springframework.security.core.Authentication auth) {
 		model.addAttribute("projects", offeredProjects(auth.getName()));
+		model.addAttribute("offices", officeScope.choices(auth.getName()));
 		return "supervisor-batch-employee-upload";
 	}
 
@@ -667,7 +689,8 @@ public class SupervisorController {
 
 	@PostMapping("/supervisor/batch-employee-upload")
 	public String handleBatchUpload(@RequestParam("batchFile") MultipartFile file,
-			@RequestParam(name = "projectIds", required = false) List<Long> chosen, Model model,
+			@RequestParam(name = "projectIds", required = false) List<Long> chosen,
+			@RequestParam(required = false) String office, Model model,
 			org.springframework.security.core.Authentication auth) {
 		if (file.isEmpty()) {
 			model.addAttribute("message", "Please select a file to upload.");
@@ -675,6 +698,11 @@ public class SupervisorController {
 		}
 
 		try (InputStream is = file.getInputStream(); Workbook workbook = new XSSFWorkbook(is)) {
+			ddd.wave.util.Office location = officeScope.choices(auth.getName()).stream()
+					.filter(o -> o.name().equals(office)).findFirst().orElse(null);
+			if (location == null) {
+				return FormErrors.back("Choose the location (office) for the people in this file.");
+			}
 			Set<Long> allowed = offeredProjects(auth.getName()).stream().map(ddd.wave.entity.Project::getId).collect(Collectors.toSet());
 			List<Long> picked = chosen == null ? List.of() : chosen.stream().distinct().toList();
 			if (picked.isEmpty()) {
@@ -759,7 +787,7 @@ public class SupervisorController {
 
 			// 4) Batch save via service (fast path)
 			try {
-				for (Employee made : batchEmployeeService.saveBatch(rows)) {
+				for (Employee made : batchEmployeeService.saveBatch(rows, location)) {
 					for (Long pid : picked) {
 						ddd.wave.entity.ProjectAssignment a = new ddd.wave.entity.ProjectAssignment();
 						a.setProjectId(pid);
@@ -1307,12 +1335,14 @@ public class SupervisorController {
 	}
 
 	private boolean mayHandleSubtask(org.springframework.security.core.Authentication a, Long subtaskId) {
-		return a != null && subtaskId != null && (seesEveryone(a) || supervisorScope.oversees(a.getName(), subtaskId));
+		return a != null && subtaskId != null && ((seesEveryone(a) && officeScope.narrowed(a.getName()) == null)
+				|| supervisorScope.oversees(a.getName(), subtaskId));
 	}
 
 	private boolean mayHandleEmployee(org.springframework.security.core.Authentication a, Employee e) {
 		if (a == null || e == null) return false;
-		if (seesEveryone(a)) return true;
+		if (!ddd.wave.service.OfficeScope.within(officeScope.narrowed(a.getName()), e)) return false;
+		if (seesEveryone(a) && officeScope.narrowed(a.getName()) == null) return true;
 		var mine = supervisorScope.subtasksOf(a.getName()).stream().map(Subtask::getId)
 				.collect(java.util.stream.Collectors.toSet());
 		if (supervisorScope.projectPeople(a.getName()).contains(e.getId())) return true;
