@@ -4,15 +4,16 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>WAVE | Supervisor Employees</title>
+    <title>WAVE | Supervisor Associates</title>
     <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
     <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
 
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
     
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
   <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -58,9 +59,10 @@
                 <a class="btn btn-sm btn-outline-secondary" th:href="@{'/supervisor/pull-subtaskreport/' + ${subtask.id}}">Summary report</a>
                 <a class="btn btn-sm btn-outline-secondary" th:href="@{'/supervisor/pull-full-subtaskreport/' + ${subtask.id}}">Full report</a>
               </div>
-              <form th:action="@{'/supervisor/subtask/' + ${subtask.id} + '/members/add'}" method="post" class="row g-2 align-items-end">
+              <p class="text-muted small">People assigned to the project can already pick this subtask. Adding someone here limits them to the subtasks they are given.</p>
+              <form th:if="${canManage}" th:action="@{'/supervisor/subtask/' + ${subtask.id} + '/members/add'}" method="post" class="row g-2 align-items-end">
                 <div class="col-md-9"><label class="form-label" for="addWho">Add people to this subtask</label>
-                  <select id="addWho" name="employeeIds" multiple class="form-select" data-no-search>
+                  <select id="addWho" name="employeeIds" multiple class="form-select" placeholder="Search by name or staff ID">
                     <option th:each="c : ${candidates}" th:value="${c.id}" th:text="${c.fullName} + ' (' + ${c.username} + ')'"></option>
                   </select></div>
                 <div class="col-md-3 d-grid"><button type="submit" class="btn text-white" style="background-color: #304675;">Add</button></div>
@@ -72,7 +74,7 @@
                     <button type="button" class="wv-btn lf-toggle" id="lfToggle" aria-expanded="false"><i class="fas fa-sliders"></i> Filters <span class="lf-badge" th:if="${fStatus != ''}">1</span></button>
                     <a class="wv-btn" th:if="${fQ != '' or fStatus != ''}" th:href="@{/supervisor/view-employees/{id}(id=${subtask.id})}"><i class="fas fa-xmark"></i> Reset</a>
                     <span class="wv-spacer"></span>
-                    <span class="wv-count" th:text="${matchCount} + ' of ' + ${allCount} + ' employees · ' + ${activeCount} + ' active'">0 employees</span>
+                    <span class="wv-count" th:text="${matchCount} + ' of ' + ${allCount} + ' employees · ' + ${activeCount} + ' active'">0 associates</span>
                     <div class="wv-sel lf-size"><label for="szSel">Rows</label>
                         <select id="szSel" name="size" class="form-select" data-no-search onchange="this.form.submit()">
                             <option th:each="n : ${T(java.util.List).of(10,25,50,100)}" th:value="${n}" th:text="${n}" th:selected="${n == pageSize}"></option>
@@ -82,7 +84,7 @@
                     <div class="lf-row">
                         <div class="wv-sel"><label for="stSel">Status</label>
                             <select id="stSel" name="status" class="form-select" data-no-search>
-                                <option value="">All employees</option>
+                                <option value="">All associates</option>
                                 <option value="active" th:selected="${fStatus == 'active'}">Active only</option>
                                 <option value="inactive" th:selected="${fStatus == 'inactive'}">Inactive only</option>
                             </select></div>
@@ -104,21 +106,21 @@
                     <thead>
                         <tr>
                             <th>Staff ID</th>
-                            <th>Employee Name</th>
+                            <th>Associate Name</th>
                             <th>Email</th>
                             <th data-options="Active|Inactive">Status</th>
                             <th>View Logs</th>
                             <th th:if="${canDelete}">Archive</th>
-                            <th>Reset Password</th>
-                            <th>Edit Employee</th>
+                            <th>Login email</th>
+                            <th>Edit Associate</th>
                             <th th:if="${canManage}">Subtask</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr th:each="employee : ${employees}">
-                            <td th:text="${employee.username}">Employee Username</td>
-                            <td><a th:href="@{'/people/' + ${employee.id}}" th:text="${employee.fullName}">Employee Name</a></td>
-                            <td th:text="${employee.email}">Employee Email</td>
+                            <td th:text="${employee.username}">Associate Username</td>
+                            <td><a th:href="@{'/people/' + ${employee.id}}" th:text="${employee.fullName}">Associate Name</a></td>
+                            <td th:text="${employee.email}">Associate Email</td>
                             <td><button type="button" class="wt-status" th:classappend="${employee.active} ? 'ok' : 'off'" th:title="${employee.active} ? 'Click to make inactive' : 'Click to make active'" th:attr="data-wc-title=${employee.active} ? 'Make this account inactive?' : 'Make this account active?', data-wc-text=${employee.active} ? 'They will not be able to sign in until it is active again.' : 'They will be able to sign in again.', data-wc-yes=${employee.active} ? 'Make inactive' : 'Make active'" th:onclick="'window.location.href=\'/supervisor/toggle-employee/' + ${employee.id} + '\''"><span th:text="${employee.active} ? 'Active' : 'Inactive'">Active</span></button></td>
 
                             <td>
@@ -239,7 +241,7 @@
                             aria-label="Close"></button>
                     </div>
                     <div class="modal-body text-center text-dark">
-                        <p>Are you sure you want to delete this Employee?</p>
+                        <p>Are you sure you want to delete this Associate?</p>
                         <p class="fw-bold text-danger">This action cannot be undone.</p>
                     </div>
                     <div class="modal-footer justify-content-center border-0">

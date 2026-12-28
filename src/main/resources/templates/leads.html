@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Supervisors and managers</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+<style>.wave-main .lead-acts .btn { width: 104px !important; height: 34px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; white-space: nowrap; border-radius: 9px; font-size: .8rem; font-weight: 600; background: #fff !important; border: 1px solid !important; }
+.wave-main .lead-acts .btn-outline-primary { color: #304675 !important; border-color: #b9c5de !important; } .wave-main .lead-acts .btn-outline-danger { color: #b3261e !important; border-color: #f1b8b4 !important; }
+.wave-main .lead-acts .btn:hover { background: #f3f5fa !important; }</style>
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+  <style>
+    .lead-over { position: fixed; inset: 0; background: rgba(16,24,40,.55); z-index: 2000; display: flex; align-items: flex-start; justify-content: center; padding: 8vh 1rem 1rem; overflow-y: auto; }
+    .lead-over[hidden] { display: none; }
+    .lead-box { background: #fff; border-radius: 16px; padding: 1.4rem 1.5rem; width: 100%; max-width: 560px; box-shadow: 0 24px 60px rgba(16,24,40,.35); }
+    .lead-box form > div { width: 100%; }
+    body.lead-open .ts-dropdown { z-index: 2100; }
+    /* a short list so it opens under the box instead of flipping up over the dialog */
+    body.lead-open .ts-dropdown .ts-dropdown-content { max-height: min(200px, 28vh); }
+    .lead-kind { display: flex; gap: 4px; padding: 4px; background: #eef1f6; border-radius: 10px; min-height: 42px; }
+    .lead-kind label { flex: 1; display: flex; align-items: center; justify-content: center; border-radius: 7px; font-size: .85rem; font-weight: 600; color: #5b6678; cursor: pointer; }
+    .lead-kind input:checked + label { background: #fff; color: #304675; box-shadow: 0 1px 3px rgba(16,24,40,.16); }
+    .lead-kind input:focus-visible + label { outline: 2px solid #304675; }
+    #lSave, #lCancel { min-height: 42px; padding: 0 1.1rem; border-radius: 10px; font-weight: 600; white-space: nowrap; }
+    .lead-box .lead-foot { justify-content: flex-end; margin-top: 1rem; }
+    .lead-box .lead-foot #lSave { order: 2; }
+  </style>
+</head>
+<body>
+<div class="container-fluid" style="padding: 0;">
+  <div th:replace="~{fragments/topbar :: topbar}"></div>
+  <div class="wave-shell">
+    <div th:replace="~{fragments/sidebar :: menu}"></div>
+    <main class="wave-main">
+      <div class="rpt-page">
+        <h4 class="mb-1">Supervisors &amp; managers</h4>
+        <p class="text-muted small">They see the project's figures and its people's backfill requests. To change someone, press Change, pick another person and save.</p>
+        <p class="alert alert-info" th:if="${projectOptions.isEmpty()}">You are not set as the manager of any project yet. Ask an admin to add you.</p>
+        <div class="rpt-card mb-3" th:unless="${projectOptions.isEmpty()}"><div class="rpt-body">
+          <form method="post" th:action="@{/leads}" id="leadForm" class="row g-2 align-items-end">
+            <div class="col-lg-3"><label class="form-label small mb-1" for="lProject">Project</label>
+              <select id="lProject" name="projectId" class="form-select form-select-sm" required><option value="">Choose a project</option>
+                <option th:each="o : ${projectOptions}" th:value="${o.id}" th:text="${o.label}" th:data-offices="${o.offices}"></option></select></div>
+            <div class="col-lg-2"><span class="form-label small mb-1 d-block" id="lKindLabel">Role</span>
+              <div class="lead-kind" role="radiogroup" aria-labelledby="lKindLabel">
+                <input class="btn-check" type="radio" name="kind" id="kSup" value="SUPERVISOR" checked><label for="kSup">Supervisor</label>
+                <th:block th:if="${isAdmin}"><input class="btn-check" type="radio" name="kind" id="kMan" value="MANAGER"><label for="kMan">Manager</label></th:block>
+              </div></div>
+            <div class="col-lg-2"><label class="form-label small mb-1" for="lLocation">Location</label>
+              <select id="lLocation" name="location" class="form-select form-select-sm" data-no-search required></select></div>
+            <div class="col-lg-3"><label class="form-label small mb-1" for="lPerson">Person</label>
+              <select id="lPerson" name="userId" class="form-select form-select-sm" required></select></div>
+            <div class="col-lg-2 d-flex gap-2 lead-foot"><button class="btn btn-sm btn-primary" type="submit" id="lSave">Add</button>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="lCancel" hidden>Cancel</button></div>
+          </form>
+          <template id="optSUPERVISOR"><option value="">Choose a person</option><option th:each="o : ${supervisorOptions}" th:value="${o.id}" th:text="${o.label}" th:data-office="${o.offices}"></option></template>
+          <template id="optMANAGER"><option value="">Choose a person</option><option th:each="o : ${managerOptions}" th:value="${o.id}" th:text="${o.label}" th:data-office="${o.offices}"></option></template>
+        </div></div>
+
+        <div class="rpt-card"><div class="rpt-body">
+          <p class="text-muted mb-0" th:if="${leads.isEmpty()}">Nobody has been added to a project yet.</p>
+          <div class="table-responsive" th:unless="${leads.isEmpty()}"><table class="table align-middle">
+            <thead><tr><th>Project</th><th>Role</th><th>Name</th><th>Username</th><th>Office</th><th>Actions</th></tr></thead>
+            <tbody><tr th:each="l : ${leads}">
+              <td th:text="${l.project}"></td>
+              <td th:text="${l.kind == 'MANAGER'} ? 'Manager' : 'Supervisor'"></td>
+              <td class="fw-semibold" th:text="${l.name}"></td>
+              <td th:text="${l.staffId}"></td>
+              <td th:text="${l.office} ?: 'All'"></td>
+              <td><div class="d-flex gap-1 lead-acts" th:if="${l.mayChange}">
+                <button type="button" class="btn btn-sm btn-outline-primary js-change" th:data-id="${l.id}" th:data-project="${l.projectId}" th:data-kind="${l.kind}" th:data-name="${l.name}"><i class="fas fa-pen"></i> Change</button>
+                <form method="post" th:action="@{/leads/{id}/remove(id=${l.id})}"><button class="btn btn-sm btn-outline-danger" type="submit"><i class="fas fa-trash-can"></i> Remove</button></form>
+              </div></td>
+            </tr></tbody></table></div>
+        </div></div>
+      </div>
+    </main>
+  </div>
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+</div>
+<div th:replace="~{fragments/form-errors :: formErrors}"></div>
+<script th:src="@{/js/toast.js}"></script>
+<script>
+  (function () {
+    var form = document.getElementById('leadForm'); if (!form) return;
+    var project = form.projectId, person = form.userId, place = form.location;
+    var offices = {};   // read once: the search box rebuilds the project list without its data
+    [].forEach.call(project.options, function (o) { if (o.value) offices[o.value] = (o.dataset.offices || '').split(' '); });
+    function role() { return form.querySelector('[name=kind]:checked').value; }
+    function pick(sel, v) { if (sel.tomselect) sel.tomselect.setValue(v); else sel.value = v; }
+    // Only the project's locations are offered, and only the people at the one chosen.
+    function fillPlaces() {
+      var was = place.value, list = offices[project.value] || [];
+      place.innerHTML = '<option value="">' + (list.length ? 'Choose' : 'Project first') + '</option>' +
+        list.map(function (o) { return '<option value="' + o + '">' + o + '</option>'; }).join('');
+      place.value = list.indexOf(was) > -1 ? was : list.length === 1 ? list[0] : '';
+      fill();
+    }
+    function fill() {
+      var was = person.tomselect ? person.tomselect.getValue() : person.value, at = place.value;
+      var box = document.createElement('select'); box.innerHTML = document.getElementById('opt' + role()).innerHTML;
+      [].slice.call(box.options).forEach(function (o) { if (o.value && (!at || (o.dataset.office && o.dataset.office !== at))) o.remove(); });
+      if (person.tomselect) { person.tomselect.clear(true); person.tomselect.clearOptions(); }
+      person.innerHTML = box.innerHTML;
+      person.value = [].some.call(box.options, function (o) { return o.value === was; }) ? was : '';
+      if (person.tomselect) { person.tomselect.sync(); if (at) person.tomselect.enable(); else person.tomselect.disable(); }
+      else person.disabled = !at;
+    }
+    form.addEventListener('change', function (e) {
+      if (e.target === project) fillPlaces(); else if (e.target.name === 'kind' || e.target === place) fill();
+    });
+    fillPlaces();
+    window.addEventListener('load', fill);
+    function replace(id) {
+      var box = form.replace || form.appendChild(Object.assign(document.createElement('input'), { type: 'hidden', name: 'replace' }));
+      box.value = id; box.disabled = !id;
+      document.getElementById('lSave').textContent = id ? 'Save change' : 'Add';
+      document.getElementById('lCancel').hidden = !id;
+    }
+    document.addEventListener('click', function (e) {
+      var b = e.target.closest('.js-change'); if (!b) return;
+      pick(project, b.dataset.project); var k = form.querySelector('[name=kind][value="' + b.dataset.kind + '"]'); if (k) k.checked = true; fillPlaces(); replace(b.dataset.id);
+      over.querySelector('.lead-now b').textContent = b.dataset.name || '';
+      open();
+    });
+    var home = form.closest('.rpt-card'), over = document.createElement('div');
+    over.className = 'lead-over'; over.hidden = true;
+    over.innerHTML = '<div class="lead-box" role="dialog" aria-modal="true" aria-label="Change the person"><div class="wm-head"><h5>Change the person</h5><button type="button" class="wm-x" aria-label="Close">&times;</button></div><div class="lead-body"><div class="lead-now"><span>Current</span><b></b></div></div></div>';
+    document.body.appendChild(over);
+    function open() { over.querySelector('.lead-body').appendChild(form); over.hidden = false; document.body.classList.add('lead-open'); }
+    function close() { if (over.hidden) return; home.firstElementChild.appendChild(form); over.hidden = true; document.body.classList.remove('lead-open'); replace(''); pick(project, ''); }
+    over.addEventListener('click', function (e) { if (e.target === over || e.target.closest('.wm-x')) close(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
+    document.getElementById('lCancel').onclick = function () { if (over.hidden) { replace(''); pick(project, ''); } else close(); };
+  })();
+</script>
+</body>
+</html>

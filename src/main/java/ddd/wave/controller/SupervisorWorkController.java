@@ -42,6 +42,10 @@ import ddd.wave.util.Office;
 @Controller
 public class SupervisorWorkController {
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.AccountEmails accounts;
+
+
 	private final SupervisorScope scope;
 	private final ProductivityRepository productivity;
 	private final SupervisorRepository supervisors;
@@ -75,7 +79,8 @@ public class SupervisorWorkController {
 
 	@GetMapping("/supervisor/my-subtasks")
 	@Transactional(readOnly = true)
-	public String mySubtasks(@RequestParam(required = false) String range, Principal principal, Model model) {
+	public String mySubtasks(@RequestParam(required = false) String range, @RequestParam(required = false) String q,
+			@RequestParam(defaultValue = "0") int page, Principal principal, Model model) {
 		Supervisor me = scope.find(principal.getName());
 		if (me == null) return "redirect:/dashboard";
 		String r = range == null ? "month" : range;
@@ -110,6 +115,23 @@ public class SupervisorWorkController {
 		rows.sort(Comparator.comparing(Row::project, String.CASE_INSENSITIVE_ORDER)
 				.thenComparing(Row::task, String.CASE_INSENSITIVE_ORDER)
 				.thenComparing(Row::subtask, String.CASE_INSENSITIVE_ORDER));
+		// Hundreds of projects can be in scope: search and page on the server so the page stays small and quick.
+		String needle = q == null ? "" : q.trim().toLowerCase();
+		if (!needle.isEmpty()) {
+			rows = rows.stream().filter(x -> (x.project() + " " + x.task() + " " + x.subtask() + " " + x.supervisors())
+					.toLowerCase().contains(needle)).collect(Collectors.toList());
+		}
+		final int size = 50;
+		int pages = Math.max(1, (rows.size() + size - 1) / size);
+		int current = Math.min(Math.max(page, 0), pages - 1);
+		int fromIdx = current * size;
+		model.addAttribute("total", rows.size());
+		model.addAttribute("pageNo", current);
+		model.addAttribute("pages", pages);
+		model.addAttribute("shownFrom", rows.isEmpty() ? 0 : fromIdx + 1);
+		model.addAttribute("shownTo", Math.min(rows.size(), fromIdx + size));
+		model.addAttribute("q", q == null ? "" : q.trim());
+		rows = rows.subList(fromIdx, Math.min(rows.size(), fromIdx + size));
 		model.addAttribute("rows", rows);
 		model.addAttribute("range", r);
 		model.addAttribute("from", from);
@@ -192,7 +214,7 @@ public class SupervisorWorkController {
 		s.setFullName(name);
 		s.setUsername(id);
 		s.setEmail(mail);
-		s.setPassword(encoder.encode(id)); // same rule as other new accounts: the Staff ID, changed at first sign-in
+		s.setPassword(accounts.unusablePassword()); // the welcome email sets theirs
 		s.setMustChangePassword(true);
 		s.setActive(true);
 		Office where = lead.isOverallSupervisor() ? office : lead.getOffice();
@@ -200,8 +222,8 @@ public class SupervisorWorkController {
 		Role role = roles.findByName("ROLE_SUPERVISOR");
 		s.setRoles(new HashSet<>(List.of(role)));
 		supervisors.save(s);
-		redirect.addFlashAttribute("teamNotice", name + " was added as a project supervisor in " + where
-				+ ". They sign in with Staff ID " + id + " as both username and password. Now give them their subtasks.");
+		redirect.addFlashAttribute("teamNotice", name + " was added as a project supervisor in " + where + ". "
+				+ accounts.welcome(List.of(s), principal.getName()) + " Now give them their subtasks.");
 		return "redirect:/supervisor/project-supervisors/" + s.getId();
 	}
 
@@ -326,7 +348,8 @@ public class SupervisorWorkController {
 
 	private boolean mayManage(Long subtaskId, Principal principal, jakarta.servlet.http.HttpServletRequest request) {
 		// Admins, project managers and office supervisors assign and move people; project supervisors do not.
-		return rights.mayOrganise();
+		// Limiting a person to particular subtasks is for admins; everyone else assigns people to projects.
+		return request.isUserInRole("ADMIN") || request.isUserInRole("SUPERADMIN");
 	}
 
 	@PostMapping("/supervisor/subtask/{subtaskId}/members/add")
@@ -335,7 +358,7 @@ public class SupervisorWorkController {
 			Principal principal, jakarta.servlet.http.HttpServletRequest request, RedirectAttributes redirect) {
 		String back = "redirect:/supervisor/view-employees/" + subtaskId;
 		if (!mayManage(subtaskId, principal, request)) {
-			redirect.addFlashAttribute("memberError", "Only admins, project managers and office supervisors can change who works on a subtask.");
+			redirect.addFlashAttribute("memberError", "Only an admin can give a subtask to particular people. Assign them to the project instead.");
 			return back;
 		}
 		if (employeeIds == null || employeeIds.isEmpty()) {
@@ -430,7 +453,7 @@ public class SupervisorWorkController {
 					"2. Replace the two grey sample rows (Staff ID EXAMPLE1 / EXAMPLE2 are ignored anyway).",
 					"3. Do not rename or move the column headings in row 1.",
 					"4. You choose the subtasks on the upload page, from a list with project and task names, so nobody is put on the wrong one.",
-					"5. Accounts are created for you: the first password is the Staff ID and they choose their own at first sign-in.",
+					"5. Accounts are created for you: each person is emailed their sign-in details and chooses their own password at first sign-in.",
 					"6. Downtime (breaks, leave, training...) is added to everyone automatically.",
 					"7. Up to 200 people per file." };
 			for (int i = 0; i < lines.length; i++) help.createRow(i).createCell(0).setCellValue(lines[i]);

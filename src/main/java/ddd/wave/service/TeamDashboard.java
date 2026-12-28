@@ -44,7 +44,19 @@ public class TeamDashboard {
 	}
 
 	public record Dash(String scope, String today, List<Kpi> kpis, List<Attention> attention, List<Star> stars,
-			List<Star> strugglers, String chartJson, long subtasks, long projects, boolean empty) {
+			List<Star> strugglers, String chartJson, long subtasks, long projects, boolean empty, Filter filter,
+			Choices choices, String period, String trend) {
+	}
+
+	/** What the dashboard is narrowed to; empty fields mean everything, and no dates means this month. */
+	public record Filter(Long project, String task, String office, Long person, LocalDate from, LocalDate to) {
+		public boolean active() {
+			return project != null || task != null || office != null || person != null || from != null || to != null;
+		}
+	}
+
+	/** What can be picked: only what the person looks after. */
+	public record Choices(Map<Long, String> projects, List<String> tasks, List<String> offices, Map<Long, String> people) {
 	}
 
 	private final ReportScope scope;
@@ -81,38 +93,81 @@ public class TeamDashboard {
 	}
 
 	@Transactional(readOnly = true)
-	public Dash build(Authentication auth) {
+	public Dash build(Authentication auth, Filter filter) {
 		var layout = scope.layoutFor(auth);
-		LocalDate today = LocalDate.now(), monthStart = today.withDayOfMonth(1), trendStart = today.minusDays(13);
+		Filter f = new Filter(filter.project(), blank(filter.task()), blank(filter.office()), filter.person(), filter.from(), filter.to());
+		LocalDate today = LocalDate.now();
+		boolean dated = f.from() != null || f.to() != null;
+		// the figures cover monthStart..end; the chart covers trendStart..end
+		LocalDate end = f.to() == null || f.to().isAfter(today) ? today : f.to();
+		LocalDate monthStart = f.from() == null ? end.withDayOfMonth(1) : f.from().isAfter(end) ? end : f.from();
+		LocalDate trendStart = !dated ? end.minusDays(13) : monthStart.isBefore(end.minusDays(61)) ? end.minusDays(61) : monthStart;
 		LocalDate from = monthStart.isBefore(trendStart) ? monthStart : trendStart;
+		LocalDate last = today; // today's figures are always needed for "working today"
+		String period = dated ? "in the period" : "this month";
+		String trend = dated ? "From " + trendStart + " to " + end : "Last 14 days";
 
 		Map<Long, Subtask> subtasks = new LinkedHashMap<>();
 		Map<Long, String> projectOf = new HashMap<>();
 		Set<Long> projects = new HashSet<>();
+		Map<Long, String> projectChoices = new HashMap<>();
+		Set<String> taskChoices = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER), officeChoices = new java.util.TreeSet<>();
+		Map<Long, String> peopleChoices = new HashMap<>();
+		Set<String> pairs = new HashSet<>(); // project/task in view
 		for (Work w : layout.work()) {
 			if (CompanyActivity.isSharedDowntimeTask(w.task().getTaskName())) continue;
+			String task = String.valueOf(w.task().getTaskName()).trim();
+			var office = w.task().officeOr(w.project());
+			projectChoices.putIfAbsent(w.project().getId(), CompanyActivity.projectLabel(w.project()));
+			taskChoices.add(task);
+			if (office != null) officeChoices.add(office.name());
+			w.subtask().getEmployees().stream().filter(e -> e.isActive() && !e.isArchived())
+					.forEach(e -> peopleChoices.put(e.getId(), e.getFullName()));
+			if (f.project() != null && !f.project().equals(w.project().getId())) continue;
+			if (f.task() != null && !f.task().equalsIgnoreCase(task)) continue;
+			if (f.office() != null && (office == null || !f.office().equals(office.name()))) continue;
+			pairs.add(w.project().getId() + "/" + w.task().getId());
 			subtasks.putIfAbsent(w.subtask().getId(), w.subtask());
 			projectOf.putIfAbsent(w.subtask().getId(), CompanyActivity.projectLabel(w.project()));
 			projects.add(w.project().getId());
 		}
 		Set<Long> assigned = new HashSet<>();
-		Map<Long, String> names = new HashMap<>();
-		for (Subtask s : subtasks.values()) {
-			s.getEmployees().stream().filter(e -> e.isActive() && !e.isArchived()).forEach(e -> {
-				assigned.add(e.getId());
-				names.put(e.getId(), e.getFullName());
-			});
+		Map<Long, String> names = new HashMap<>(peopleChoices);
+		// people put on a whole project count for it too
+		jdbc.query("select distinct pa.project_id, u.id, u.full_name from project_assignment pa join `user` u on u.id = pa.employee_id "
+				+ "where u.is_active = 1 and u.archived = 0", rs -> {
+					if (!projectChoices.containsKey(rs.getLong(1))) return;
+					peopleChoices.put(rs.getLong(2), rs.getString(3));
+					names.put(rs.getLong(2), rs.getString(3));
+					if (projects.contains(rs.getLong(1))) assigned.add(rs.getLong(2));
+				});
+		// subtasks are shared between projects, so their people only count when the view is not narrowed to some
+		if (f.project() == null && f.task() == null && f.office() == null) {
+			for (Subtask s : subtasks.values()) {
+				s.getEmployees().stream().filter(e -> e.isActive() && !e.isArchived()).forEach(e -> assigned.add(e.getId()));
+			}
 		}
+		Choices choices = new Choices(sorted(projectChoices), List.copyOf(taskChoices), List.copyOf(officeChoices), sorted(peopleChoices));
 
 		String scopeLabel = layout.scopeLabel();
 		String day = today.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.ENGLISH));
 		if (subtasks.isEmpty()) {
-			return new Dash(scopeLabel, day, List.of(), List.of(), List.of(), List.of(), "{}", 0, 0, true);
+			return new Dash(scopeLabel, day, List.of(), List.of(), List.of(), List.of(), "{}", 0, 0, true, f, choices, period, trend);
 		}
 
 		String in = subtasks.keySet().stream().map(String::valueOf).collect(Collectors.joining(","));
-		var rows = jdbc.queryForList("select employee_id e, subtask_id s, date d, coalesce(duration,0) dur, coalesce(units_completed,0) u "
-				+ "from productivity where subtask_id in (" + in + ") and date between ? and ?", from, today);
+		var rows = jdbc.queryForList("select employee_id e, subtask_id s, date d, coalesce(duration,0) dur, coalesce(units_completed,0) u, "
+				+ "project_id p, affected_task_id t from productivity where subtask_id in (" + in + ") and date between ? and ?", from, last);
+		rows.removeIf(r -> !pairs.contains(r.get("p") + "/" + r.get("t")));
+		// when narrowed, whoever logged time on it counts as one of its people
+		if (f.project() != null || f.task() != null || f.office() != null) {
+			rows.forEach(r -> assigned.add(((Number) r.get("e")).longValue()));
+		}
+		if (f.person() != null) {
+			rows.removeIf(r -> ((Number) r.get("e")).longValue() != f.person());
+			assigned.clear();
+			assigned.add(f.person());
+		}
 
 		Set<Long> workingToday = new HashSet<>(), workedThisWeek = new HashSet<>();
 		long todayMinutes = 0;
@@ -120,7 +175,7 @@ public class TeamDashboard {
 		Map<Long, Acc> bySubtask = new HashMap<>();
 		Map<String, Acc> byPerson = new HashMap<>(); // employee/subtask
 		Map<LocalDate, Acc> byDay = new LinkedHashMap<>();
-		for (LocalDate d = trendStart; !d.isAfter(today); d = d.plusDays(1)) byDay.put(d, new Acc());
+		for (LocalDate d = trendStart; !d.isAfter(end); d = d.plusDays(1)) byDay.put(d, new Acc());
 		LocalDate weekAgo = today.minusDays(6);
 
 		for (var r : rows) {
@@ -133,7 +188,7 @@ public class TeamDashboard {
 			if (!d.isBefore(weekAgo)) workedThisWeek.add(emp);
 			Acc dayAcc = byDay.get(d);
 			if (dayAcc != null) { dayAcc.minutes += min; dayAcc.units += u; dayAcc.people.add(emp); add(dayAcc, measured, min, u, s); }
-			if (d.isBefore(monthStart)) continue;
+			if (d.isBefore(monthStart) || d.isAfter(end)) continue;
 			for (Acc a : List.of(month, bySubtask.computeIfAbsent(sid, k -> new Acc()), byPerson.computeIfAbsent(emp + "/" + sid, k -> new Acc()))) {
 				a.minutes += min;
 				a.units += u;
@@ -174,7 +229,7 @@ public class TeamDashboard {
 				}).sorted(Comparator.comparing(Attention::percent)).limit(6).toList();
 
 		Integer teamPct = month.percent();
-		int days = (int) java.time.temporal.ChronoUnit.DAYS.between(monthStart, today) + 1;
+		int days = (int) java.time.temporal.ChronoUnit.DAYS.between(monthStart, end) + 1;
 		List<Kpi> kpis = new ArrayList<>();
 		kpis.add(new Kpi("Working today", workingToday.size() + " / " + assigned.size(), hm(todayMinutes) + " logged so far",
 				"fa-user-clock", "", assigned.isEmpty() ? null : (int) (workingToday.size() * 100 / assigned.size()), null));
@@ -182,12 +237,12 @@ public class TeamDashboard {
 				missing == 0 ? "good" : "", null, null));
 		kpis.add(new Kpi("On leave today", String.valueOf(onLeave.size()), "of " + assigned.size() + " assigned", "fa-umbrella-beach", "", null,
 				"/supervisor/leave"));
-		kpis.add(new Kpi("Time this month", hm(month.minutes), month.people.size() + " people · " + days + " days", "fa-clock", "", null, null));
-		kpis.add(new Kpi("Units this month", String.format(Locale.ENGLISH, "%,d", month.units), "from " + entries(month) + " entries",
+		kpis.add(new Kpi("Time " + period, hm(month.minutes), month.people.size() + " people · " + days + " days", "fa-clock", "", null, null));
+		kpis.add(new Kpi("Units " + period, String.format(Locale.ENGLISH, "%,d", month.units), "from " + entries(month) + " entries",
 				"fa-cubes", "", null, null));
-		kpis.add(new Kpi("Team vs target", teamPct == null ? "-" : teamPct + "%", "measured subtasks, this month", "fa-bullseye",
+		kpis.add(new Kpi("Team vs target", teamPct == null ? "-" : teamPct + "%", "measured subtasks, " + period, "fa-bullseye",
 				tone(teamPct), teamPct == null ? null : Math.min(100, teamPct), "/supervisor/performance"));
-		kpis.add(new Kpi("Below " + QaService.BELOW + "% of target", String.valueOf(below), "people this month", "fa-arrow-trend-down",
+		kpis.add(new Kpi("Below " + QaService.BELOW + "% of target", String.valueOf(below), "people " + period, "fa-arrow-trend-down",
 				below == 0 ? "good" : "bad", null, "/qa"));
 		kpis.add(new Kpi("Idle 7 days", String.valueOf(idleWeek), "assigned, no entry this week", "fa-bed", idleWeek == 0 ? "good" : "warn",
 				null, null));
@@ -204,7 +259,19 @@ public class TeamDashboard {
 		} catch (Exception e) {
 			chartJson = "{}";
 		}
-		return new Dash(scopeLabel, day, kpis, attention, stars, strugglers, chartJson, subtasks.size(), projects.size(), false);
+		return new Dash(scopeLabel, day, kpis, attention, stars, strugglers, chartJson, subtasks.size(), projects.size(), false, f, choices,
+				period, trend);
+	}
+
+	private static String blank(String s) {
+		return s == null || s.isBlank() ? null : s.trim();
+	}
+
+	private static Map<Long, String> sorted(Map<Long, String> m) {
+		Map<Long, String> out = new LinkedHashMap<>();
+		m.entrySet().stream().sorted(Map.Entry.comparingByValue(String.CASE_INSENSITIVE_ORDER))
+				.forEach(e -> out.put(e.getKey(), e.getValue()));
+		return out;
 	}
 
 	private static String entries(Acc a) {

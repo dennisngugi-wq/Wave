@@ -115,7 +115,9 @@ public class SettingsController {
 			@RequestParam(required = false) String baseUrl, @RequestParam(defaultValue = "false") boolean enabled,
 			@RequestParam(defaultValue = "false") boolean monthlyOn, @RequestParam(required = false) String testTo,
 			@RequestParam(defaultValue = "save") String action, Authentication auth, RedirectAttributes ra) {
-		var c = fromForm(host, port, security, username, password, fromAddress, fromName, redirectTo, baseUrl, enabled);
+		boolean owner = has(auth, "SUPERADMIN");
+		if (!owner && !"test".equals(action)) throw new org.springframework.security.access.AccessDeniedException("Only a Super Admin changes the mail account");
+		var c = owner ? fromForm(host, port, security, username, password, fromAddress, fromName, redirectTo, baseUrl, enabled) : mail.config();
 		String problem = null;
 		if (!blank(c.username()) && !c.username().matches(EMAIL)) problem = "The email account must be an email address.";
 		else if (!blank(c.fromAddress()) && !c.fromAddress().matches(EMAIL)) problem = "\"Send as\" must be an email address, or left empty.";
@@ -135,7 +137,7 @@ public class SettingsController {
 				ra.addFlashAttribute("testResult", err == null ? "ok" : err);
 			}
 			ra.addFlashAttribute("testTo", testTo);
-			ra.addFlashAttribute("draft", c);
+			if (owner) ra.addFlashAttribute("draft", c);
 			return "redirect:/settings/email";
 		}
 		if (problem != null) {

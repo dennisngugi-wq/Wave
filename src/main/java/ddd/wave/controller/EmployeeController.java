@@ -126,7 +126,13 @@ public class EmployeeController {
 	@PostMapping("/employee/fill-productivity")
 	public String submitProductivity(@ModelAttribute("productivityForm") ProductivityForm productivityForm,
 			BindingResult result, Model model, @ModelAttribute("currentUser") String username,
-			org.springframework.web.servlet.mvc.support.RedirectAttributes redirect) {
+			org.springframework.web.servlet.mvc.support.RedirectAttributes redirect, jakarta.servlet.http.HttpServletRequest request) {
+		return saveEntry(productivityForm, result, model, username, redirect, request.isUserInRole("ADMIN") || request.isUserInRole("SUPERADMIN"));
+	}
+
+	/** {@code manualAllowed}: admins, and supervisors entering time for their team, may type the times in. */
+	private String saveEntry(ProductivityForm productivityForm, BindingResult result, Model model, String username,
+			org.springframework.web.servlet.mvc.support.RedirectAttributes redirect, boolean manualAllowed) {
 
 		// Binding problems (e.g. text in a number field) are reported on the field itself.
 		if (result.hasErrors()) {
@@ -220,9 +226,21 @@ public class EmployeeController {
 			}
 			if (!result.hasErrors() && !segments.isEmpty()) breakTime = LocalTime.MIN.plusMinutes(total);
 			LocalDate day = productivityForm.getDate(), today = LocalDate.now();
-			// one day of slack either way, because the person's clock can differ from the server's
-			if (day == null || day.isAfter(today.plusDays(1)) || day.isBefore(today.minusDays(31))) {
-				result.rejectValue("startTime", "date", "Pick a date from the last 31 days.");
+			String pickedTask = productivityForm.getSelectedTaskId() == null ? ""
+					: taskRepository.findById(productivityForm.getSelectedTaskId()).map(Task::getTaskName).orElse("");
+			String pickedSub = productivityForm.getSelectedSubtaskId() == null ? ""
+					: subtaskRepository.findById(productivityForm.getSelectedSubtaskId()).map(Subtask::getSubtaskName).orElse("");
+			boolean leaveDaysPicked = ddd.wave.config.CompanyActivity.isLeave(pickedSub);
+			boolean planned = ddd.wave.config.CompanyActivity.PLANNED.equalsIgnoreCase(pickedTask.trim())
+					|| (ddd.wave.service.SharedDowntime.COMPANY_TASK.equalsIgnoreCase(pickedTask.trim()) && ddd.wave.config.CompanyActivity.isDayOff(pickedSub));
+			// Planned leave is booked ahead (today to a year on); leave days may start a month back to a year on;
+			// everything else is for the last 31 days. One day of slack, because the person's clock can differ from the server's.
+			LocalDate from = planned && !leaveDaysPicked ? today.minusDays(1) : today.minusDays(31);
+			LocalDate to = planned || leaveDaysPicked ? today.plusDays(366) : today.plusDays(1);
+			if (day == null || day.isBefore(from) || day.isAfter(to)) {
+				result.rejectValue("startTime", "date", planned ? "Planned leave is booked for today or a later date, up to a year ahead."
+						: day != null && day.isAfter(to) ? "Work cannot be entered for a future date. Only planned leave can be booked ahead."
+						: "Pick a date from the last 31 days.");
 			}
 		}
 
@@ -266,9 +284,13 @@ public class EmployeeController {
 					"This project is switched off by an admin, so you cannot log productivity for it.");
 			return formWithErrors(model);
 		}
-		if (!"MANUAL".equals(productivityForm.getEntryMode())
-				&& ddd.wave.config.CompanyActivity.PROJECT.equals(project.getProjectName())) {
-			result.rejectValue("selectedProjectId", "timer", "Company Downtime is not timed. Use Manual entry.");
+		// A holiday or leave picked under the Company Downtime task.
+		boolean dayOff = ddd.wave.service.SharedDowntime.COMPANY_TASK.equalsIgnoreCase(
+				taskRepository.findById(productivityForm.getSelectedTaskId()).map(t -> t.getTaskName().trim()).orElse(""))
+				&& ddd.wave.config.CompanyActivity.isDayOff(subtaskRepository.findById(productivityForm.getSelectedSubtaskId())
+						.map(Subtask::getSubtaskName).orElse(""));
+		if (!"MANUAL".equals(productivityForm.getEntryMode()) && dayOff) {
+			result.rejectValue("selectedSubtaskId", "timer", "A holiday or leave is not timed.");
 			return formWithErrors(model);
 		}
 
@@ -298,10 +320,16 @@ public class EmployeeController {
 		}
 
 		boolean isEmployeeAssigned = subtask.getEmployees().stream().anyMatch(e -> e.getUsername().equals(username));
+		// Assigned to the whole project: any open subtask of it is theirs to pick.
+		boolean viaProject = !isEmployeeAssigned && productivityForm.getSelectedProjectId() != null
+				&& employeeRepository.findByUsername(username) != null
+				&& projectAssignments.existsByProjectIdAndEmployeeId(productivityForm.getSelectedProjectId(),
+						employeeRepository.findByUsername(username).getId())
+				&& subtasksOfAssignedProjects(employeeRepository.findByUsername(username).getId()).contains(subtask.getId());
 		// Someone with no assigned work yet may enter time on any open subtask for the time being.
 		boolean noAssignedWork = !isEmployeeAssigned && subtask.getSubTaskStatus() == SubTaskStatus.OPEN
 				&& !subtask.isPendingOrDeclined() && hasNoAssignedWork(employeeRepository.findByUsername(username));
-		if (!isEmployeeAssigned && !noAssignedWork && !openToAll().contains(subtask.getId())) {
+		if (!isEmployeeAssigned && !viaProject && !noAssignedWork && !openToAll().contains(subtask.getId())) {
 			result.rejectValue("selectedSubtaskId", "unassigned",
 					"You are not assigned to this subtask. Ask your supervisor to assign you, or pick another.");
 			return formWithErrors(model);
@@ -372,6 +400,18 @@ public class EmployeeController {
 
 		// Leave is the "Leave Days" subtask: it starts today and lasts the number of working days given.
 		boolean leave = ddd.wave.config.CompanyActivity.isLeave(subtask.getSubtaskName());
+		// Staff log their time with the automatic timer. Typing the times in by hand is for office admins and super admins
+		// (booking leave is the one thing a person still does by date).
+		// Holidays and leave under Company Downtime are also entered by date: today or ahead. Passed days are backfilled.
+		boolean companyEntry = dayOff;
+		if (manual && companyEntry && !manualAllowed && productivityForm.getDate().isBefore(LocalDate.now())) {
+			result.rejectValue("startTime", "passed", "That day has passed. Send it from Backfill Requests for approval.");
+			return formWithErrors(model);
+		}
+		if (manual && !leave && !companyEntry && !manualAllowed) {
+			result.rejectValue("startTime", "manual", "Manual entry is only available to admins. Use the automatic timer, or ask your supervisor or an admin to enter the time.");
+			return formWithErrors(model);
+		}
 		LocalDate today = LocalDate.now();
 		String leaveType = productivityForm.getLeaveType() == null ? "" : productivityForm.getLeaveType().trim();
 		int daysAway = leave && productivityForm.getLeaveDays() != null ? productivityForm.getLeaveDays() : 1;
@@ -391,19 +431,21 @@ public class EmployeeController {
 			productivityForm.setNightShift(false);
 			productivityForm.setContinuesPrev(false);
 		}
-		List<LocalDate> days = leave ? ddd.wave.config.CompanyActivity.leaveDays(today, daysAway, employee.getOffice())
+		// Leave starts on the date picked: up to a month back (a day more than two days old goes for approval) or a year ahead.
+		final LocalDate leaveStart = leave && productivityForm.getDate() != null ? productivityForm.getDate() : today;
+		if (leave && (leaveStart.isBefore(today.minusDays(31)) || leaveStart.isAfter(today.plusDays(366)))) {
+			result.rejectValue("startTime", "date", "Leave can start from a month back to a year ahead.");
+			return formWithErrors(model);
+		}
+		List<LocalDate> days = leave ? ddd.wave.config.CompanyActivity.leaveDays(leaveStart, daysAway, employee.getOffice())
 				: List.of(productivityForm.getDate());
 		if (leave) productivityForm.setDate(days.get(0));
-		// While someone is on leave nothing at all can be entered for them, and no day of a new leave may overlap one.
-		var clash = leavePeriods.findByEmployee(employee).stream()
-				.filter(l -> l.covers(today) || days.stream().anyMatch(l::covers)).findFirst();
+		// Booked leave does not stop anyone from recording work on those days; only two leaves may not overlap.
+		var clash = !leave ? java.util.Optional.<ddd.wave.entity.LeavePeriod>empty() : leavePeriods.findByEmployee(employee).stream()
+				.filter(l -> days.stream().anyMatch(l::covers)).findFirst();
 		if (clash.isPresent()) {
 			var l = clash.get();
-			result.rejectValue("startTime", "onleave",
-					(l.covers(today) ? "You are on " + l.getLeaveType() + " until " + l.getToDate()
-							+ ". You will be able to work once your leave is over, from " + l.getBackOn() + "."
-							: "This overlaps " + l.getLeaveType() + " from " + l.getFromDate() + " to " + l.getToDate() + ".")
-							+ " A supervisor or admin can resume you earlier.");
+			result.rejectValue("startTime", "onleave", "This overlaps " + l.getLeaveType() + " from " + l.getFromDate() + " to " + l.getToDate() + ".");
 			return formWithErrors(model);
 		}
 
@@ -412,6 +454,14 @@ public class EmployeeController {
 				.filter(s -> System.currentTimeMillis() - s.getStartedAt() < Duration.ofHours(16).toMillis()).isPresent()) {
 			result.rejectValue("startTime", "timer", "A timer is still running. Press End day first, then enter the leave.");
 			return formWithErrors(model);
+		}
+
+		// "Night shift" ticked on the timer: time started after midnight counts under the day the shift began.
+		// A timer started before noon is taken as after midnight; an evening start already has the right date.
+		final boolean carried = !manual && !leave && productivityForm.isSameShift() && productivityForm.getDate() != null
+				&& productivityForm.getStartTime() != null && productivityForm.getStartTime().getHour() < 12;
+		if (carried) {
+			productivityForm.setDate(productivityForm.getDate().minusDays(1));
 		}
 
 		// The same timed day must not be saved twice, e.g. from two computers.
@@ -449,6 +499,35 @@ public class EmployeeController {
 			}
 		}
 
+		// More than two days past: not saved now. It is sent for approval, and only then reaches the logs.
+		boolean backfillDay = manual && ddd.wave.service.BackfillService.needsApproval(leave ? leaveStart : productivityForm.getDate(), today);
+		if (backfillDay && !isDefaultSubtask && breakTime != null) {
+			if (lateReason.length() < 5) {
+				result.rejectValue("lateReason", "required",
+						"This day is more than 2 days ago, so it needs approval. Say briefly why it was not entered on the day.");
+				return formWithErrors(model);
+			}
+			var req = new ddd.wave.entity.BackfillRequest();
+			req.setKind(leave ? ddd.wave.entity.BackfillRequest.LEAVE : ddd.wave.entity.BackfillRequest.WORK);
+			req.setForDate(leave ? leaveStart : productivityForm.getDate());
+			req.setDays(leave ? daysAway : 1);
+			req.setLeaveType(leave ? leaveType : null);
+			req.setProjectId(project.getId());
+			req.setTaskId(productivityForm.getSelectedTaskId());
+			req.setSubtaskId(subtask.getId());
+			req.setStartTime(productivityForm.getStartTime());
+			req.setEndTime(productivityForm.getEndTime());
+			req.setBreakMinutes((int) breakDuration.toMinutes());
+			req.setUnitsCompleted(leave ? 0 : productivityForm.getUnitsCompleted());
+			req.setNightShift(!leave && (productivityForm.isNightShift() || productivityForm.isContinuesPrev()));
+			req.setNotes(productivityForm.getReasonLow());
+			req.setReason(lateReason);
+			backfills.submit(req, employee);
+			redirect.addFlashAttribute("waveNotice", "Sent for approval. It is more than 2 days ago, so your supervisor (or project manager, or an admin) must approve it before it appears in your logs.");
+			redirect.addFlashAttribute("waveNoticeType", "success");
+			return "redirect:/backfill";
+		}
+
 		if (!isDefaultSubtask && breakTime != null) {
 
 			// saving productivity
@@ -462,7 +541,7 @@ public class EmployeeController {
 			entry.setStartTime(productivityForm.getStartTime());
 			entry.setEndTime(productivityForm.getEndTime());
 			entry.setBreaks(breakText(segments));
-			entry.setNightShift(manual && (productivityForm.isNightShift() || productivityForm.isContinuesPrev()) ? true : null);
+			entry.setNightShift(carried || manual && (productivityForm.isNightShift() || productivityForm.isContinuesPrev()) ? true : null);
 			entry.setTypingPracticeMinutes(practice == 0 ? null : practice);
 			entry.setEntryMode(manual ? "MANUAL" : "AUTO");
 			entry.setUnitsCompleted(productivityForm.getUnitsCompleted());
@@ -492,9 +571,9 @@ public class EmployeeController {
 					next.setRecordedAt(recordedAt);
 					productivityRepository.save(next);
 				}
-				leavePeriods.save(new ddd.wave.entity.LeavePeriod(employee, subtask.getId(), leaveType, today,
+				leavePeriods.save(new ddd.wave.entity.LeavePeriod(employee, subtask.getId(), leaveType, days.get(0),
 						days.get(days.size() - 1)));
-				noticeService.leaveStarted(employee.getId(), leaveType, today, days.get(days.size() - 1), days.size(), null);
+				noticeService.leaveStarted(employee.getId(), leaveType, days.get(0), days.get(days.size() - 1), days.size(), null);
 			}
 			// Reports list the people on a subtask, so the first leave of a type links the person to it.
 			if (!isEmployeeAssigned) {
@@ -607,7 +686,7 @@ public class EmployeeController {
 			defTasks.setStartTime(productivityForm.getStartTime());
 			defTasks.setEndTime(productivityForm.getEndTime());
 			defTasks.setEntryMode(manual ? "MANUAL" : "AUTO");
-			defTasks.setNightShift(manual && (productivityForm.isNightShift() || productivityForm.isContinuesPrev()) ? true : null);
+			defTasks.setNightShift(carried || manual && (productivityForm.isNightShift() || productivityForm.isContinuesPrev()) ? true : null);
 			defTasks.setTypingPracticeMinutes(practice == 0 ? null : practice);
 			defTasks.setUnitsCompleted(productivityForm.getUnitsCompleted());
 			defTasks.setDuration(adjusted);
@@ -801,7 +880,7 @@ public class EmployeeController {
 		}
 		if (last == null || !"AUTO".equals(last.getEntryMode()) || last.getSubtask() == null
 				|| !last.getSubtask().getId().equals(last.getAffectedSubtaskId())) return null; // downtime is not reopened
-		boolean overnight = last.getEndTime().isBefore(last.getStartTime());
+		boolean overnight = last.isNightShift();
 		if (!last.getDate().equals(today) && !(overnight && last.getDate().equals(today.minusDays(1)))) return null;
 		return last;
 	}
@@ -838,12 +917,40 @@ public class EmployeeController {
 				entry.getNotes() == null ? "" : entry.getNotes()));
 	}
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.repo.ProjectAssignmentRepository projectAssignments;
+
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.BackfillService backfills;
+
+	/** Open, approved, switched-on subtasks of every project this person is assigned to as a whole. */
+	private java.util.Set<Long> subtasksOfAssignedProjects(Long employeeId) {
+		java.util.Set<Long> out = new java.util.HashSet<>();
+		if (employeeId == null) return out;
+		for (var pa : projectAssignments.findByEmployeeId(employeeId)) {
+			projectRepository.findById(pa.getProjectId()).ifPresent(p -> {
+				if (p.isArchived() || !p.isEnabled() || p.getSubTaskStatus() != SubTaskStatus.OPEN) return;
+				for (Task t : p.getTasks()) {
+					if (!t.isEnabled() || t.isPendingOrDeclined()) continue;
+					for (Subtask st : t.getSubtasks()) {
+						if (st.isEnabled() && st.getSubTaskStatus() == SubTaskStatus.OPEN && !st.isPendingOrDeclined()) out.add(st.getId());
+					}
+				}
+			});
+		}
+		return out;
+	}
+
+	@Autowired
+	private ddd.wave.service.SharedDowntime sharedDowntime;
+
 	@ResponseBody
 	@GetMapping("/fetch-tasks/{projectId}")
 	public List<TaskDTO> fetchTasks(@PathVariable Long projectId,
 			@RequestParam(name = "for", required = false) Long forEmployee, Principal principal) {
 		java.util.Set<Long> mine = assignedSubtasks(forEmployee, principal);
 		// The project's own tasks first, then the downtime every project shares.
+		sharedDowntime.link(projectId);
 		return taskRepository.findByProjectId(projectId).stream().filter(t -> mine == null || (t.isEnabled() && hasAny(t.getId(), mine)))
 				.sorted(java.util.Comparator.comparing((Task t) -> isShared(t)).thenComparing(Task::getTaskName,
 						String.CASE_INSENSITIVE_ORDER))
@@ -873,10 +980,20 @@ public class EmployeeController {
 				: mine.stream().filter(i -> !shared.contains(i)).collect(java.util.stream.Collectors.toSet());
 		boolean everything = admin && counted == null;
 		boolean showAll = counted != null && hasNoAssignedWork(targetEmployee(forEmployee, principal));
+		// Assigned to projects: those projects only (plus company downtime). Not assigned to any: as before.
+		Employee who = targetEmployee(forEmployee, principal);
+		java.util.Set<Long> assignedProjects = who == null || counted == null ? java.util.Set.of()
+				: projectAssignments.findByEmployeeId(who.getId()).stream().map(ddd.wave.entity.ProjectAssignment::getProjectId)
+						.collect(java.util.stream.Collectors.toSet());
 		return (everything ? projectRepository.findAll() : projectRepository.findBySubTaskStatus(SubTaskStatus.OPEN)).stream()
 				.filter(p -> !p.isArchived())
+				// company downtime is a task under every project, not a project to pick
+				.filter(p -> !ddd.wave.config.CompanyActivity.PROJECT.equals(p.getProjectName()))
 				.filter(p -> everything || p.isEnabled())
+				.filter(p -> assignedProjects.isEmpty() || assignedProjects.contains(p.getId())
+						|| ddd.wave.config.CompanyActivity.PROJECT.equals(p.getProjectName()))
 				.filter(p -> counted == null || showAll || ddd.wave.config.CompanyActivity.PROJECT.equals(p.getProjectName())
+						|| (!assignedProjects.isEmpty() && (who == null || limitedTo(who.getId()).isEmpty()))
 						|| taskRepository.findByProjectId(p.getId()).stream().anyMatch(t -> hasAny(t.getId(), counted)))
 				// As in PRS: the project code, then the name ("101806 Bovitz - CS"), in code order.
 				.sorted(java.util.Comparator.comparing(p -> String.valueOf(p.getProjectCode()), String.CASE_INSENSITIVE_ORDER))
@@ -890,14 +1007,18 @@ public class EmployeeController {
 		Employee self = principal == null ? null : employeeRepository.findByUsername(principal.getName());
 		// An employee is always limited to their own work, whatever the address asks for.
 		if (forEmployee == null && self == null) return null;
-		java.util.Set<Long> ids = subtaskRepository
-				.findByEmployees_IdAndSubTaskStatus(self != null ? self.getId() : forEmployee, SubTaskStatus.OPEN)
-				.stream().map(Subtask::getId).collect(java.util.stream.Collectors.toSet());
+		Long id = self != null ? self.getId() : forEmployee;
+		// Limited by an admin to particular subtasks: those only. Otherwise every subtask of the projects they are on.
+		java.util.Set<Long> ids = limitedTo(id);
+		boolean limited = !ids.isEmpty();
 		ids.addAll(openToAll());
-		// No assigned work yet: every open subtask is offered so time can be entered by hand meanwhile.
-		if (hasNoAssignedWork(targetEmployee(forEmployee, principal)))
-			subtaskRepository.findAll().stream().filter(x -> x.getSubTaskStatus() == SubTaskStatus.OPEN)
-					.forEach(x -> ids.add(x.getId()));
+		if (!limited) {
+			ids.addAll(subtasksOfAssignedProjects(id));
+			// No assigned work yet: every open subtask is offered so time can be entered by hand meanwhile.
+			if (hasNoAssignedWork(targetEmployee(forEmployee, principal)))
+				subtaskRepository.findAll().stream().filter(x -> x.getSubTaskStatus() == SubTaskStatus.OPEN)
+						.forEach(x -> ids.add(x.getId()));
+		}
 		// A task still waiting for approval (or declined) is not offered yet; nor is anything an admin switched off.
 		subtaskRepository.findAllById(ids).forEach(st -> {
 			if (!st.isEnabled() || (!st.getTasks().isEmpty() && st.getTasks().stream().noneMatch(Task::isEnabled))) {
@@ -909,6 +1030,15 @@ public class EmployeeController {
 		return ids;
 	}
 
+	/** The subtasks this person was given by name (downtime and leave aside). Any at all means: these only. */
+	private java.util.Set<Long> limitedTo(Long employeeId) {
+		if (employeeId == null) return new java.util.HashSet<>();
+		java.util.Set<Long> everyones = openToAll();
+		return subtaskRepository.findByEmployees_IdAndSubTaskStatus(employeeId, SubTaskStatus.OPEN).stream()
+				.filter(x -> !everyones.contains(x.getId()) && !x.isPendingOrDeclined()).map(Subtask::getId)
+				.collect(java.util.stream.Collectors.toCollection(java.util.HashSet::new));
+	}
+
 	private Employee targetEmployee(Long forEmployee, Principal principal) {
 		Employee self = principal == null ? null : employeeRepository.findByUsername(principal.getName());
 		return self != null ? self : forEmployee == null ? null : employeeRepository.findById(forEmployee).orElse(null);
@@ -918,6 +1048,7 @@ public class EmployeeController {
 	private boolean hasNoAssignedWork(Employee e) {
 		if (e == null) return false;
 		java.util.Set<Long> everyones = openToAll();
+		if (!subtasksOfAssignedProjects(e.getId()).isEmpty()) return false;
 		return subtaskRepository.findByEmployees_IdAndSubTaskStatus(e.getId(), SubTaskStatus.OPEN).stream()
 				.noneMatch(x -> !everyones.contains(x.getId()) && !x.isPendingOrDeclined());
 	}
@@ -960,8 +1091,10 @@ public class EmployeeController {
 		boolean all = request.isUserInRole("ADMIN") || request.isUserInRole("SUPERADMIN")
 				|| request.isUserInRole("MANAGER");
 		List<Employee> team = all ? employeeRepository.findAll()
-				: supervisorScope.subtasksOf(principal.getName()).stream()
-						.flatMap(s -> s.getEmployees().stream()).distinct().toList();
+				: java.util.stream.Stream.concat(
+						supervisorScope.subtasksOf(principal.getName()).stream().flatMap(s -> s.getEmployees().stream()),
+						employeeRepository.findAllById(supervisorScope.projectPeople(principal.getName())).stream())
+						.distinct().toList();
 		return team.stream().filter(e -> !e.isArchived())
 				.sorted(java.util.Comparator.comparing(Employee::getFullName, String.CASE_INSENSITIVE_ORDER)).toList();
 	}
@@ -976,44 +1109,56 @@ public class EmployeeController {
 		return "supervisor-leave";
 	}
 
-	/** A supervisor or admin puts a team member on leave: from today, for a number of working days. */
+	/** A supervisor or admin puts one or several team members on leave: from today, for a number of working days. */
 	@org.springframework.transaction.annotation.Transactional
 	@PostMapping("/supervisor/leave/add")
-	public String addLeave(@RequestParam(required = false) Long employeeId, @RequestParam(required = false) String leaveType,
-			@RequestParam(required = false) Integer days, Principal principal, jakarta.servlet.http.HttpServletRequest request,
+	public String addLeave(@RequestParam(name = "employeeId", required = false) List<Long> employeeIds,
+			@RequestParam(required = false) String leaveType, @RequestParam(required = false) Integer days, Principal principal,
+			jakarta.servlet.http.HttpServletRequest request,
 			org.springframework.web.servlet.mvc.support.RedirectAttributes redirect) {
-		Employee member = employeeId == null ? null : teamOf(principal, request).stream()
-				.filter(e -> Long.valueOf(e.getId()).equals(employeeId)).findFirst().orElse(null);
-		String problem = member == null ? "Pick the person to put on leave."
+		java.util.Set<Long> wanted = employeeIds == null ? java.util.Set.of() : new java.util.HashSet<>(employeeIds);
+		List<Employee> members = teamOf(principal, request).stream().filter(e -> wanted.contains(e.getId())).toList();
+		String problem = members.isEmpty() ? "Pick who to put on leave."
 				: leaveType == null || !ddd.wave.config.CompanyActivity.LEAVE_TYPES.contains(leaveType) ? "Pick the type of leave."
 				: days == null || days < 1 || days > 60 ? "Number of leave days must be between 1 and 60." : null;
-		Subtask leaveSubtask = subtaskRepository.findAll().stream()
-				.filter(x -> ddd.wave.config.CompanyActivity.isLeave(x.getSubtaskName())).findFirst().orElse(null);
-		if (problem == null && leaveSubtask == null) problem = "There is no \"Leave Days\" subtask to record leave on.";
-		LocalDate today = LocalDate.now();
-		List<LocalDate> away = problem == null ? ddd.wave.config.CompanyActivity.leaveDays(today, days, member.getOffice()) : List.of();
-		if (problem == null) {
-			var clash = leavePeriods.findByEmployee(member).stream()
-					.filter(l -> l.covers(today) || away.stream().anyMatch(l::covers)).findFirst();
-			if (clash.isPresent()) problem = member.getFullName() + " is already on " + clash.get().getLeaveType() + " from "
-					+ clash.get().getFromDate() + " to " + clash.get().getToDate() + ".";
-		}
-		if (problem == null && liveSessions.findById(member.getId())
-				.filter(x -> System.currentTimeMillis() - x.getStartedAt() < Duration.ofHours(16).toMillis()).isPresent()) {
-			problem = member.getFullName() + " has a timer running. Ask them to press End day first, so today's work is saved.";
-		}
 		if (problem != null) {
 			redirect.addFlashAttribute("leaveError", problem);
 			return "redirect:/supervisor/leave";
 		}
+		Subtask leaveSubtask = subtaskRepository.findAll().stream()
+				.filter(x -> ddd.wave.config.CompanyActivity.isLeave(x.getSubtaskName())).findFirst().orElse(null);
+		List<String> done = new java.util.ArrayList<>(), refused = new java.util.ArrayList<>();
+		for (Employee member : members) {
+			String why = putOnLeave(member, leaveSubtask, leaveType, days, principal, done);
+			if (why != null) refused.add(why);
+		}
+		if (!done.isEmpty()) redirect.addFlashAttribute("leaveNotice", done.size() == 1 ? done.get(0)
+				: done.size() + " people are now on " + leaveType + ".");
+		if (!refused.isEmpty()) redirect.addFlashAttribute("leaveError", (done.isEmpty() ? "" : "Not added: ") + String.join(" ", refused));
+		return "redirect:/supervisor/leave";
+	}
+
+	/** One person's leave. Answers why it was refused, or null after adding a line to done. */
+	private String putOnLeave(Employee member, Subtask leaveSubtask, String leaveType, int days, Principal principal, List<String> done) {
+		LocalDate today = LocalDate.now();
+		List<LocalDate> away = ddd.wave.config.CompanyActivity.leaveDays(today, days, member.getOffice());
+		var clash = leavePeriods.findByEmployee(member).stream()
+				.filter(l -> l.covers(today) || away.stream().anyMatch(l::covers)).findFirst();
+		if (clash.isPresent()) return member.getFullName() + " is already on " + clash.get().getLeaveType() + " from "
+				+ clash.get().getFromDate() + " to " + clash.get().getToDate() + ".";
+		if (liveSessions.findById(member.getId())
+				.filter(x -> System.currentTimeMillis() - x.getStartedAt() < Duration.ofHours(16).toMillis()).isPresent()) {
+			return member.getFullName() + " has a timer running. Ask them to press End day first, so today's work is saved.";
+		}
 		// The entries go under the person's own project, so reports show the leave where they work.
-		Task task = leaveSubtask.getTasks().stream().findFirst().orElse(null);
+		Task task = leaveSubtask == null ? null : leaveSubtask.getTasks().stream().findFirst().orElse(null);
 		java.util.Set<Long> theirs = subtaskRepository.findByEmployees_IdAndSubTaskStatus(member.getId(), SubTaskStatus.OPEN)
 				.stream().flatMap(x -> x.getTasks().stream()).filter(t -> !isShared(t))
 				.flatMap(t -> t.getProjects().stream()).map(Project::getId).collect(java.util.stream.Collectors.toSet());
 		Project project = task == null ? null : task.getProjects().stream().filter(p -> theirs.contains(p.getId())).findFirst()
 				.orElse(task.getProjects().stream().findFirst().orElse(null));
-		for (LocalDate day : away) {
+		// Without a "Leave Days" subtask the days away are still recorded; there is just no log row to put hours on.
+		for (LocalDate day : leaveSubtask == null ? List.<LocalDate>of() : away) {
 			Productivity entry = new Productivity();
 			entry.setDate(day);
 			entry.setEmployee(member);
@@ -1030,12 +1175,12 @@ public class EmployeeController {
 			productivityRepository.save(entry);
 		}
 		LocalDate last = away.get(away.size() - 1);
-		leavePeriods.save(new ddd.wave.entity.LeavePeriod(member, leaveSubtask.getId(), leaveType, today, last));
+		leavePeriods.save(new ddd.wave.entity.LeavePeriod(member, leaveSubtask == null ? null : leaveSubtask.getId(), leaveType, today, last));
 		noticeService.leaveStarted(member.getId(), leaveType, today, last, away.size(),
 				waveUsers.findByUsername(principal.getName()).map(ddd.wave.entity.User::getFullName).orElse(principal.getName()));
-		redirect.addFlashAttribute("leaveNotice", member.getFullName() + " is on " + leaveType + " until " + last
+		done.add(member.getFullName() + " is on " + leaveType + " until " + last
 				+ ". Back at work on " + ddd.wave.config.CompanyActivity.nextWorkingDay(last, member.getOffice()) + ".");
-		return "redirect:/supervisor/leave";
+		return null;
 	}
 
 	@org.springframework.transaction.annotation.Transactional
@@ -1050,7 +1195,7 @@ public class EmployeeController {
 		}
 		LocalDate back = today(deviceDay);
 		LocalDate from = back.isAfter(leave.getFromDate()) ? back : leave.getFromDate();
-		if (!from.isAfter(leave.getToDate())) {
+		if (!from.isAfter(leave.getToDate()) && leave.getSubtaskId() != null) {
 			// the days not taken are removed, so reports do not show them as leave
 			productivityRepository.deleteAll(productivityRepository.findByEmployeeIdAndAffectedSubtaskIdAndDateBetween(
 					leave.getEmployee().getId(), leave.getSubtaskId(), from, leave.getToDate()));
@@ -1106,7 +1251,7 @@ public class EmployeeController {
 	@PostMapping("/supervisor/team-entry/assign")
 	public org.springframework.http.ResponseEntity<Void> assignWork(@RequestParam Long employeeId,
 			@RequestParam Long subtaskId, Principal principal, jakarta.servlet.http.HttpServletRequest request) {
-		if (!rights.mayOrganise()) return org.springframework.http.ResponseEntity.status(403).build();
+		if (!request.isUserInRole("ADMIN") && !request.isUserInRole("SUPERADMIN")) return org.springframework.http.ResponseEntity.status(403).build();
 		Employee member = teamOf(principal, request).stream()
 				.filter(e -> Long.valueOf(e.getId()).equals(employeeId)).findFirst().orElse(null);
 		Subtask subtask = assignable(principal, request).stream().filter(s -> s.getId().equals(subtaskId)).findFirst()
@@ -1147,7 +1292,7 @@ public class EmployeeController {
 			return formWithErrors(model);
 		}
 		form.setEntryMode("MANUAL");
-		String view = submitProductivity(form, result, model, member.getUsername(), redirect);
+		String view = saveEntry(form, result, model, member.getUsername(), redirect, true);
 		return view.startsWith("redirect:") ? "redirect:/supervisor/view-productivity-logs/" + member.getId() : view;
 	}
 } 

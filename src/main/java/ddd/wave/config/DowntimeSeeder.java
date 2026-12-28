@@ -55,7 +55,7 @@ public class DowntimeSeeder {
 	@EventListener(ApplicationReadyEvent.class)
 	@Transactional
 	public void seedOnStartup() {
-		// Off unless wave.seed.downtime=true: live data has its own downtime tasks and must not get these added.
+		// Off unless wave.seed.downtime=true. The two shared downtime tasks come from SharedDowntime.
 		if (!seedAtStartup) return;
 		if (projects.findAll().stream().noneMatch(p -> CompanyActivity.PROJECT.equals(p.getProjectName()))) {
 			System.out.println("[DowntimeSeeder] " + seed());

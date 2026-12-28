@@ -11,7 +11,8 @@
 
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -25,7 +26,7 @@
     <main class="rpt-page rpt-narrow">
       <div class="rpt-head">
         <div>
-          <h2>Employees Full Report</h2>
+          <h2>Associates Full Report</h2>
           <p>Every individual productivity entry for the period you pick.</p>
         </div>
         <a href="/supervisor/panel" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-2"></i>Back to dashboard</a>

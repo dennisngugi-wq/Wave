@@ -14,7 +14,8 @@
         .disabled-link { pointer-events: none; cursor: not-allowed; opacity: 0.5; text-decoration: none; }
     </style>
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -61,7 +62,7 @@
       <a th:href="@{'/admin/edit-subtask/' + ${sub.id}}" th:title="'Edit ' + ${sub.subtaskName}"><span th:text="${sub.subtaskName}">Subtask</span><small th:if="${sub.targetProductivity > 0}" th:text="' · ' + ${sub.targetProductivity} + '/h'"></small></a>
       <a class="wt-chip-ppl" th:href="@{'/admin/assign-employees/' + ${sub.id}}" th:title="'Assign employees to ' + ${sub.subtaskName}" th:aria-label="'Assign employees to ' + ${sub.subtaskName}"><i class="fas fa-user-plus"></i> <span th:text="${#lists.size(sub.employees)}">0</span></a>
     </span>
-    <a class="wt-chip wt-chip-add" th:href="@{/admin/add-subtask(taskId=${task.id})}">+ Subtask</a>
+    <a class="wt-chip wt-chip-add" th:href="@{/admin/add-subtask(taskId=${task.id},add=true)}">+ Subtask</a>
   </div></td>
   <td><div class="wt-names"><span th:each="m : ${task.managers}" th:if="${!m.archived and m.username != 'DddDefaultProjectManager'}" th:text="${m.fullName}" th:title="${m.email}">Manager</span></div></td>
   <td class="wt-acts"><div class="row-links" th:if="${task.taskName != 'Project Down Time'}">

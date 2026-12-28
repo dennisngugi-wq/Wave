@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Projects</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+</head>
+<body>
+<div class="container-fluid" style="padding: 0;">
+  <div th:replace="~{fragments/topbar :: topbar}"></div>
+  <div class="wave-shell">
+    <div th:replace="~{fragments/sidebar :: menu}"></div>
+    <main class="wave-main">
+      <div class="rpt-page">
+        <div class="rpt-head"><div><h2>Projects</h2><p>The projects you can open. Pick one to see its tasks, people, pricing and forecast.</p></div></div>
+        <section class="rpt-card"><div class="rpt-body">
+          <form method="get" th:action="@{/my-projects}" class="d-flex gap-2 mb-3" role="search">
+            <input type="search" name="q" class="form-control form-control-sm" th:value="${q}" maxlength="80" placeholder="Search project, code or client" aria-label="Search projects"/>
+            <button type="submit" class="btn btn-sm btn-primary">Search</button>
+            <a class="btn btn-sm btn-outline-secondary" th:if="${!q.isEmpty()}" th:href="@{/my-projects}">Clear</a>
+          </form>
+          <p class="text-muted mb-0" th:if="${list.isEmpty()}">No projects to show. If you expected some, ask an admin to check your access.</p>
+          <div class="table-responsive" th:unless="${list.isEmpty()}"><table class="table align-middle">
+            <thead><tr><th>Project</th><th>Client</th><th>Office</th><th>Status</th><th></th></tr></thead>
+            <tbody><tr th:each="p : ${list}"><td class="fw-semibold" th:text="${p.projectName}">n</td>
+              <td th:text="${p.client != null} ? ${p.client.clientName} : '-'">c</td><td th:text="${p.office}">o</td>
+              <td th:text="${p.enabled} ? ${p.subTaskStatus} : 'Disabled'">s</td>
+              <td><a class="btn btn-sm btn-primary" th:href="@{/project-page/{id}(id=${p.id})}">Open</a></td>
+            </tr></tbody></table></div>
+          <div class="d-flex justify-content-between align-items-center mt-3" th:unless="${list.isEmpty()}">
+            <span class="small text-muted" th:text="'Showing ' + ${shownFrom} + ' to ' + ${shownTo} + ' of ' + ${total}"></span>
+            <nav th:if="${pages > 1}" aria-label="Pages">
+              <a class="btn btn-sm btn-outline-secondary" th:classappend="${pageNo == 0} ? 'disabled'" th:href="@{/my-projects(q=${q},page=${pageNo - 1})}">Previous</a>
+              <span class="small mx-2" th:text="'Page ' + ${pageNo + 1} + ' of ' + ${pages}"></span>
+              <a class="btn btn-sm btn-outline-secondary" th:classappend="${pageNo + 1 >= pages} ? 'disabled'" th:href="@{/my-projects(q=${q},page=${pageNo + 1})}">Next</a>
+            </nav>
+          </div>
+        </div></section>
+      </div>
+    </main>
+  </div>
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+</div>
+<div th:replace="~{fragments/form-errors :: formErrors}"></div>
+<script th:src="@{/js/toast.js}"></script>
+</body>
+</html>

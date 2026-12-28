@@ -28,6 +28,16 @@ public class WorkCatalogue {
 	private String guidance;
 	private String decision;
 
+	/** Typed or corrected in WAVE: loading the workbook again leaves it alone. */
+	@Column(columnDefinition = "boolean default false")
+	private Boolean manual;
+
+	public boolean isManual() { return Boolean.TRUE.equals(manual); }
+	public void setManual(boolean v) { manual = v; }
+	public void setSource(String v) { source = v; }
+	public void setTaskName(String v) { taskName = v; }
+	public void setSubtaskName(String v) { subtaskName = v; }
+
 	public WorkCatalogue() {
 	}
 

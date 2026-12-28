@@ -9,7 +9,8 @@
   <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -80,8 +81,10 @@
           </li>
 
           <!-- Middle page numbers (current -2 to current +2) -->
+          <!-- sequence() counts down when the end is below the start, so the range is checked too -->
           <li class="page-item" th:each="i : ${#numbers.sequence(T(java.lang.Math).max(1, admins.number - 2), 
                                          T(java.lang.Math).min(admins.totalPages - 2, admins.number + 2))}"
+            th:if="${i >= 1 and i <= admins.totalPages - 2}"
             th:classappend="${i} == ${admins.number} ? 'active'">
             <a class="page-link" th:href="@{/superadmin/view-admins(page=${i})}">[[${i + 1}]]</a>
           </li>
@@ -92,7 +95,7 @@
           </li>
 
           <!-- Always show last page -->
-          <li class="page-item" th:classappend="${admins.number == admins.totalPages - 1} ? 'active'">
+          <li class="page-item" th:if="${admins.totalPages > 1}" th:classappend="${admins.number == admins.totalPages - 1} ? 'active'">
             <a class="page-link" th:href="@{/superadmin/view-admins(page=${admins.totalPages - 1})}">
               [[${admins.totalPages}]]
             </a>

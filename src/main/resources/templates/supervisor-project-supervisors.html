@@ -9,7 +9,8 @@
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
   <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">
@@ -29,13 +30,13 @@
           <section class="rpt-card mb-3">
             <div class="rpt-body">
               <h3 class="h6 mb-1">Add a project supervisor</h3>
-              <p class="text-muted small mb-3">They join your office and sign in with their Staff ID as username and first password.</p>
+              <p class="text-muted small mb-3">They join your office and are emailed their sign-in details.</p>
               <form th:action="@{/supervisor/project-supervisors/add}" method="post" class="row g-2 align-items-end">
                 <div class="col-md-4"><label class="form-label" for="psName">Full name</label><input id="psName" name="fullName" class="form-control" required></div>
                 <div class="col-md-2"><label class="form-label" for="psId">Staff ID</label><input id="psId" name="staffId" class="form-control" required></div>
-                <div th:class="${overall} ? 'col-md-3' : 'col-md-4'"><label class="form-label" for="psMail">Email</label><input id="psMail" name="email" type="email" class="form-control" required></div>
-                <div class="col-md-1" th:if="${overall}"><label class="form-label" for="psOffice">Office</label>
-                  <select id="psOffice" name="office" class="form-select" required><option value="">-</option>
+                <div th:class="${overall} ? 'col-md-2' : 'col-md-4'"><label class="form-label" for="psMail">Email</label><input id="psMail" name="email" type="email" class="form-control" required></div>
+                <div class="col-md-2" th:if="${overall}"><label class="form-label" for="psOffice">Office</label>
+                  <select id="psOffice" name="office" class="form-select" required><option value="">Select office</option>
                     <option th:each="o : ${offices}" th:value="${o}" th:text="${o}"></option></select></div>
                 <div class="col-md-2 d-grid"><button type="submit" class="btn text-white" style="background-color: #304675;">Add supervisor</button></div>
               </form>

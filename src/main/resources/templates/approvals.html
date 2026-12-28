@@ -9,8 +9,9 @@
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
   <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
   <link rel="stylesheet" th:href="@{/css/wave-dash.css}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">
@@ -19,7 +20,7 @@
       <div th:replace="~{fragments/sidebar :: menu}"></div>
       <main class="wave-main">
         <div class="rpt-page" style="max-width:1400px">
-          <div class="rpt-head" th:with="adm=${currentRoleKey == 'admin' or currentRoleKey == 'superadmin'}"><div><h2 th:text="${adm} ? 'Approvals' : 'My requests'">Approvals</h2>
+          <div class="rpt-head" th:with="adm=${currentRoleKey == 'admin' or currentRoleKey == 'superadmin' or !decidable.isEmpty()}"><div><h2 th:text="${adm} ? 'Approvals' : 'My requests'">Approvals</h2>
             <p th:text="${adm} ? 'New projects, tasks and subtasks wait here until the location admin of their office approves them. Employees cannot use them before that.' : 'Projects, tasks and subtasks you created. Each one stays hidden from employees until an admin approves it.'"></p></div>
             <div class="d-flex gap-2 flex-wrap" th:unless="${adm}">
               <a class="btn btn-primary btn-sm" href="/admin/add-project"><i class="fas fa-plus me-1"></i> New project</a>
@@ -30,7 +31,7 @@
           <div class="alert alert-danger" role="alert" th:if="${approvalError}" th:text="${approvalError}"></div>
 
           <div class="wd-kpis five" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr))">
-            <a class="wd-kpi" th:if="${currentRoleKey == 'admin' or currentRoleKey == 'superadmin'}" th:classappend="${show == 'MINE'} ? 'on'" th:href="@{/approvals(show='mine')}">
+            <a class="wd-kpi" th:if="${currentRoleKey == 'admin' or currentRoleKey == 'superadmin' or !decidable.isEmpty()}" th:classappend="${show == 'MINE'} ? 'on'" th:href="@{/approvals(show='mine')}">
               <div><span class="wd-kpi-lbl">Waiting for you</span><b th:text="${pending.size()}">0</b><small>you can approve these</small></div>
               <span class="wd-ico amber"><i class="fas fa-inbox"></i></span></a>
             <a class="wd-kpi" th:classappend="${show == 'PENDING'} ? 'on'" th:href="@{/approvals(show='pending')}">

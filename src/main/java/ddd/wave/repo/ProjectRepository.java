@@ -27,7 +27,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 			      FROM Project p
 			     WHERE p.client.id = :clientId
 			       AND (
-			              LOWER(p.projectName)   LIKE LOWER(CONCAT('%', :term, '%'))
+			              LOWER(CONCAT(p.projectCode, ' ', p.projectName))   LIKE LOWER(CONCAT('%', :term, '%'))
 			           OR CAST(p.projectCode AS string) LIKE CONCAT('%', :term, '%')
 			           OR LOWER(p.office)        LIKE LOWER(CONCAT('%', :term, '%'))
 			       )
@@ -38,7 +38,7 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 	@Query("""
 			   SELECT p
 			     FROM Project p
-			    WHERE LOWER(p.projectName)   LIKE LOWER(CONCAT('%', :term, '%'))
+			    WHERE LOWER(CONCAT(p.projectCode, ' ', p.projectName))   LIKE LOWER(CONCAT('%', :term, '%'))
 			       OR CAST(p.projectCode AS string) LIKE CONCAT('%', :term, '%')
 			       OR LOWER(p.office)        LIKE LOWER(CONCAT('%', :term, '%'))
 			""")

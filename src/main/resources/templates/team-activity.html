@@ -8,7 +8,7 @@
   <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
   <style>
     .ta-title h4 { margin: 0; font-weight: 700; color: #1f2a44; }
     .ta-title p { margin: .1rem 0 .9rem; color: #6b7280; font-size: .9rem; }
@@ -39,6 +39,7 @@
     .ta-people li[hidden] { display: none; }
     .ta-people li span:first-child { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #eef2f9; color: #304675; font-weight: 700; font-size: .75rem; display: flex; align-items: center; justify-content: center; }
   </style>
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">

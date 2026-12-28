@@ -123,8 +123,32 @@ public class EmailTemplates {
 						p("decision", "approved or declined", "approved"), p("decidedBy", "Who decided", "Mary Wanjiku"),
 						p("nextStep", "What happens now (filled in by WAVE)", "Employees can now see it and start using it."))));
 
+		// ---- Account ----
+		add(new Template("password-reset", "Account", "Reset your password", "Anyone who asks to reset their password",
+				"When someone enters their email or staff ID on \"Forgot password?\"",
+				"Reset your WAVE password",
+				"Reset your password",
+				"""
+				We received a request to reset the password for your WAVE account (staff ID **{username}**).
+
+				Use the button below to set a new password. This link expires in **30 minutes** and can only be used once.
+
+				If you did not request a password reset, please ignore this email. Your password will remain unchanged.""",
+				"Reset password",
+				List.of(NAME, p("username", "Their staff ID", "10431"), p("minutes", "How long the link works", "30"))));
+		add(new Template("password-changed", "Account", "Your password was changed", "The person whose password changed",
+				"After a password is reset with the emailed link",
+				"Your WAVE password was changed",
+				"Your password was changed",
+				"""
+				The password for your WAVE account (staff ID **{username}**) was just changed.
+
+				If this was you, there is nothing more to do. If it was not, contact your supervisor or an admin straight away so they can secure your account.""",
+				"Open WAVE",
+				List.of(NAME, p("username", "Their staff ID", "10431"))));
+
 		// ---- Performance ----
-		add(new Template("qa-followup", "Performance", "QA follow-up", "The employee",
+		add(new Template("qa-followup", "Performance", "Productivity target follow-up", "The employee",
 				"When a supervisor records a follow-up and ticks \"tell them by email\"",
 				"Follow-up on your work on {subtask}",
 				"A follow-up on your recent work",
@@ -141,9 +165,9 @@ public class EmailTemplates {
 						p("perHour", "Their units per hour", "6.2"), p("average", "Team average", "8.4"), p("target", "Target per hour", "10"),
 						p("action", "Next step chosen", "Coaching session"), p("comment", "The supervisor's note (may be empty)", ""),
 						p("supervisor", "Supervisor's name", "Mary Wanjiku"))));
-		add(new Template("qa-report", "Performance", "QA report to supervisors", "The supervisors of a subtask",
-				"When someone presses \"Email supervisors\" on QA Follow-ups",
-				"QA report: {count} below average on {subtask}",
+		add(new Template("qa-report", "Performance", "Productivity target list to supervisors", "The supervisors of a subtask",
+				"When someone presses \"Email supervisors\" on Productivity Target",
+				"Productivity target: {count} not met on {subtask}",
 				"People who may need support",
 				"""
 				The people listed below were below the team average on **{subtask}** between {from} and {to}.

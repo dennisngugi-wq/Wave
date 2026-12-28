@@ -106,7 +106,7 @@ public class InboxController {
 			UserNotice last = rows.get(0);
 			boolean lastMine = Long.valueOf(me.getId()).equals(last.getFromUserId());
 			int unread = (int) rows.stream().filter(r -> r.getUserId().equals(me.getId()) && r.isUnread()).count();
-			String preview = last.isQa() || last.getBody() == null || last.getBody().isBlank() ? last.getTitle() : last.getBody();
+			String preview = last.isQa() || UserNotice.SCORE.equals(last.getKind()) || last.getBody() == null || last.getBody().isBlank() ? last.getTitle() : last.getBody();
 			if (other == 0) {
 				list.add(new Conversation(0, "WAVE updates", "", "Automatic", last.getTitle(), false, when(last.getCreatedAt()), unread, false, null));
 				return;

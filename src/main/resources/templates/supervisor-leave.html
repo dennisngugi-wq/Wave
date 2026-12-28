@@ -9,7 +9,8 @@
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
   <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">
@@ -24,17 +25,16 @@
               <p>People on leave now or later. Nothing can be entered for them until their leave is over. Press Resume work to bring someone back early.</p>
             </div>
           </div>
-          <div class="alert alert-info" role="status" th:if="${leaveNotice}" th:text="${leaveNotice}"></div>
-          <div class="alert alert-danger" role="alert" th:if="${leaveError}" th:text="${leaveError}"></div>
+          <div th:if="${leaveNotice}" data-wave-toast="success" th:attr="data-message=${leaveNotice}"></div>
+          <div th:if="${leaveError}" data-wave-toast="error" th:attr="data-message=${leaveError}"></div>
           <section class="rpt-card mb-3">
             <div class="rpt-body">
-              <h3 class="h6 mb-1">Put someone on leave</h3>
+              <h3 class="h6 mb-1">Put people on leave</h3>
               <p class="text-muted small mb-3">Leave starts today and lasts the number of working days you enter (Saturdays and Sundays are not counted). Until it ends, nothing can be entered for them.</p>
               <form th:action="@{/supervisor/leave/add}" method="post" class="row g-2 align-items-end" id="addLeaveForm">
                 <div class="col-md-5">
-                  <label for="leaveEmployee" class="form-label">Person</label>
-                  <select id="leaveEmployee" name="employeeId" class="form-select" required>
-                    <option value="">Search by name or Staff ID</option>
+                  <label for="leaveEmployee" class="form-label">People <span class="text-muted small">(choose one or several)</span></label>
+                  <select id="leaveEmployee" name="employeeId" class="form-select" multiple required>
                     <option th:each="m : ${team}" th:value="${m.id}" th:text="${m.fullName} + ' (' + ${m.username} + ')'"></option>
                   </select>
                 </div>
@@ -94,7 +94,7 @@
   <script>
     (function () {
       const who = document.getElementById('leaveEmployee');
-      if (window.TomSelect && who) new TomSelect(who, { maxOptions: 50, dropdownParent: 'body', placeholder: 'Search by name or Staff ID' });
+      if (window.TomSelect && who) new TomSelect(who, { maxOptions: 50, dropdownParent: 'body', plugins: ['remove_button'], closeAfterSelect: false, placeholder: 'Search by name or Staff ID' });
       // Same count as the server: working days from today, weekends skipped.
       const days = document.getElementById('leaveDaysAdd'), read = document.getElementById('leaveAddRead');
       const fmt = (d) => d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });

@@ -50,7 +50,7 @@ public interface SubtaskRepository extends JpaRepository<Subtask, Long> {
 			    JOIN t.projects p
 			    WHERE LOWER(s.subtaskName) LIKE LOWER(CONCAT('%', :term, '%'))
 			       OR LOWER(t.taskName) LIKE LOWER(CONCAT('%', :term, '%'))
-			       OR LOWER(p.projectName) LIKE LOWER(CONCAT('%', :term, '%'))
+			       OR LOWER(CONCAT(p.projectCode, ' ', p.projectName)) LIKE LOWER(CONCAT('%', :term, '%'))
 			       OR LOWER(p.office) LIKE LOWER(CONCAT('%', :term, '%'))
 			""")
 	Page<Subtask> searchBySubTaskNameProjectNameTaskNameOrOffice(@Param("term") String term, Pageable pageable);

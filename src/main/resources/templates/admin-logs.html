@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Activity log</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <link rel="stylesheet" th:href="@{/css/wave-dash.css}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+</head>
+<body>
+  <div class="container-fluid" style="padding: 0;">
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+        <div class="rpt-page" style="max-width:1400px">
+          <div class="rpt-head"><div><h2>Activity log</h2>
+            <p th:text="${allOffices ? '' : (ownOffice == null ? 'Your account has no office set, so there is nothing to show. ' : 'Showing the ' + ownOffice + ' office only. ')} + 'Sign-ins and changes. Records are deleted automatically after ' + ${retention} + ' days.'"></p></div></div>
+
+          <form method="get" th:action="@{/admin/logs}" id="logFilters" class="log-bar">
+            <div class="log-find"><i class="fas fa-magnifying-glass"></i><input class="form-control" type="search" name="q" th:value="${f.q}" placeholder="Search user, action, page, IP or computer" aria-label="Search the log" autocomplete="off"></div>
+            <button type="button" class="wv-btn lf-toggle" id="logMore"><i class="fas fa-sliders"></i> Filters <span class="lf-badge" th:if="${active > 0}" th:text="${active}">1</span></button>
+            <a class="wv-btn" th:href="@{/admin/logs}" th:if="${active > 0 or f.q != ''}"><i class="fas fa-xmark"></i> Clear</a>
+            <span class="log-space"></span>
+            <a class="wv-btn" data-no-loader download th:href="@{/admin/logs/export(format='xlsx',days=${f.days},q=${f.q},user=${f.user},action=${f.action},result=${f.result},from=${f.from},to=${f.to},ip=${f.ip},role=${f.role},office=${f.office})}"><i class="fas fa-file-excel"></i> Excel</a>
+            <a class="wv-btn" data-no-loader download th:href="@{/admin/logs/export(format='pdf',days=${f.days},q=${f.q},user=${f.user},action=${f.action},result=${f.result},from=${f.from},to=${f.to},ip=${f.ip},role=${f.role},office=${f.office})}"><i class="fas fa-file-pdf"></i> PDF</a>
+            <div class="log-adv" id="logAdv" th:attr="hidden=${active == 0} ? 'hidden'">
+              <label>Period<select class="form-select" name="days" data-no-search>
+                <option th:each="d : ${ {1, 7, 30, 90, 365} }" th:value="${d}" th:selected="${d == f.days}" th:text="${d == 1} ? 'Last 24 hours' : 'Last ' + ${d} + ' days'"></option></select></label>
+              <label>User<select class="form-select" name="user"><option value="">All</option>
+                <option th:each="u : ${users}" th:value="${u}" th:text="${u}" th:selected="${u == f.user}"></option></select></label>
+              <label>User type<select class="form-select" name="role" data-no-search><option value="">All</option>
+                <option th:each="t : ${types}" th:value="${t.key}" th:text="${t.value}" th:selected="${t.key == f.role}"></option></select></label>
+              <label th:if="${allOffices}">Office<select class="form-select" name="office" data-no-search><option value="">All offices</option>
+                <option th:each="o : ${offices}" th:value="${o.name()}" th:text="${o.name()}" th:selected="${o.name() == f.office}"></option>
+                <option value="NONE" th:selected="${f.office == 'NONE'}">No office set</option></select></label>
+              <label>IP address<select class="form-select" name="ip"><option value="">All</option>
+                <option th:each="a : ${addresses}" th:value="${a}" th:text="${a}" th:selected="${a == f.ip}"></option></select></label>
+              <label>Action<select class="form-select" name="action" data-no-search><option value="">All</option>
+                <option th:each="x : ${actions}" th:value="${x}" th:text="${x}" th:selected="${x == f.action}"></option></select></label>
+              <label>Result<select class="form-select" name="result" data-no-search><option value="">All</option>
+                <option value="ok" th:selected="${f.result == 'ok'}">OK</option><option value="failed" th:selected="${f.result == 'failed'}">Failed or blocked</option></select></label>
+              <label>From<input type="date" class="form-control" name="from" th:value="${f.from}"></label>
+              <label>To<input type="date" class="form-control" name="to" th:value="${f.to}"></label>
+            </div>
+          </form>
+
+          <div class="table-wrapper">
+            <table class="table custom-table" data-wv-tools-off>
+              <thead><tr><th>When</th><th>User</th><th>User type</th><th>Office</th><th>Action</th><th>Detail</th><th>Result</th><th>IP address</th><th>Computer</th></tr></thead>
+              <tbody>
+                <tr th:each="r : ${rows.content}">
+                  <td class="text-nowrap" th:text="${#temporals.format(r.at, 'd MMM yyyy, HH:mm:ss')}"></td>
+                  <td class="wt-strong" th:text="${r.username}"></td>
+                  <td th:text="${r.username != null ? typeOf.get(r.username) : null} ?: '-'"></td>
+                  <td th:text="${r.username != null ? officeOf.get(r.username) : null} ?: '-'"></td>
+                  <td th:text="${r.action}"></td>
+                  <td th:text="${r.detail} ?: '-'"></td>
+                  <td><span class="wt-pill" th:classappend="${r.ok} ? 'ok' : 'off'" th:text="${r.ok} ? 'OK' : 'Failed'"></span></td>
+                  <td th:text="${r.ip} ?: '-'"></td>
+                  <td th:text="${r.computer}"></td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="small text-muted" th:if="${rows.totalElements == 0}">No records match.</p>
+            <div class="d-flex gap-3 justify-content-end align-items-center small p-3 border-top" th:if="${rows.totalPages > 1}">
+              <a th:if="${rows.hasPrevious()}" th:href="@{/admin/logs(q=${f.q},days=${f.days},user=${f.user},action=${f.action},result=${f.result},from=${f.from},to=${f.to},ip=${f.ip},role=${f.role},office=${f.office},page=${rows.number - 1})}" class="btn btn-sm btn-outline-secondary">Newer</a>
+              <span th:text="'Page ' + ${rows.number + 1} + ' of ' + ${rows.totalPages} + ' (' + ${rows.totalElements} + ' records)'"></span>
+              <a th:if="${rows.hasNext()}" th:href="@{/admin/logs(q=${f.q},days=${f.days},user=${f.user},action=${f.action},result=${f.result},from=${f.from},to=${f.to},ip=${f.ip},role=${f.role},office=${f.office},page=${rows.number + 1})}" class="btn btn-sm btn-outline-secondary">Older</a>
+            </div>
+          </div>
+
+          <style>
+            .log-bar { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; background: #fff; border: 1px solid #e4e7ec; border-radius: 14px; padding: .8rem 1rem; margin-bottom: 1rem; }
+            .log-find { position: relative; flex: 1 1 260px; } .log-find i { position: absolute; left: .85rem; top: 50%; transform: translateY(-50%); color: #98a2b3; } .log-find input { padding-left: 2.3rem !important; }
+            .log-space { flex: 1 0 0; } .log-adv { display: flex; flex-wrap: wrap; gap: .75rem; width: 100%; } .log-adv[hidden] { display: none; }
+            .log-adv label { flex: 1 1 160px; font-size: .75rem; font-weight: 700; color: #667085; text-transform: uppercase; } .log-adv .form-select, .log-adv .form-control { margin-top: .25rem; text-transform: none; font-weight: 400; }
+          </style>
+          <script>
+            (function () {
+              var f = document.getElementById('logFilters'), q = f.q, timer;
+              document.getElementById('logMore').addEventListener('click', function () { var a = document.getElementById('logAdv'); a.hidden = !a.hidden; });
+              f.addEventListener('change', function (e) { if (e.target !== q) f.submit(); });
+              q.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { f.submit(); }, 600); });
+              if (q.value) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+            })();
+          </script>
+          <div class="table-wrapper mt-3 p-3" th:if="${canDelete}">
+            <h6>Keeping and deleting logs</h6>
+            <form method="post" th:action="@{/superadmin/logs/retention}" class="row g-2 align-items-center mb-2">
+              <div class="col-auto small">Delete automatically after</div>
+              <div class="col-auto"><input class="form-control form-control-sm" type="number" name="days" min="30" max="3650" th:value="${retention}" aria-label="Days to keep logs"></div>
+              <div class="col-auto small">days</div>
+              <div class="col-auto"><button class="btn btn-sm btn-outline-primary" type="submit">Save</button></div>
+            </form>
+            <form method="post" th:action="@{/superadmin/logs/purge}" class="row g-2 align-items-center"
+                  onsubmit="return confirm('Permanently delete the older log records? This cannot be undone.')">
+              <div class="col-auto small">Delete now everything older than</div>
+              <div class="col-auto"><input class="form-control form-control-sm" type="number" name="olderThan" min="30" max="3650" th:value="${retention}" aria-label="Delete records older than this many days"></div>
+              <div class="col-auto small">days</div>
+              <div class="col-auto"><button class="btn btn-sm btn-outline-danger" type="submit">Delete</button></div>
+            </form>
+            <p class="small text-muted mt-2 mb-0">Sent-email records follow the same period. The last 30 days can never be deleted.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+  </div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+</html>

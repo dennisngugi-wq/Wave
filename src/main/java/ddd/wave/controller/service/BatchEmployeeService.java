@@ -22,6 +22,10 @@ import ddd.wave.repo.SubtaskRepository;
 @Service
 public class BatchEmployeeService {
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.AccountEmails accounts;
+
+
 	private final EmployeeRepository employeeRepository;
 	private final RoleRepository roleRepository;
 	private final SubtaskRepository subtaskRepository;
@@ -43,33 +47,13 @@ public class BatchEmployeeService {
 	}
 
 	@Transactional
-	public void saveBatch(List<TempEmployeeRow> rows) {
+	public List<Employee> saveBatch(List<TempEmployeeRow> rows) {
 		// ---- 0) Load/Create ROLE_EMPLOYEE once ----
 		Role employeeRole = roleRepository.findByName("ROLE_EMPLOYEE");
 		if (employeeRole == null) {
 			employeeRole = new Role();
 			employeeRole.setName("ROLE_EMPLOYEE");
 			employeeRole = roleRepository.save(employeeRole);
-		}
-
-		// ---- 1) Prefetch all subtasks by IDs referenced in the sheet ----
-		Set<Long> ids = rows.stream().map(TempEmployeeRow::getSubtaskId).collect(Collectors.toSet());
-		Map<Long, Subtask> subtasksById = subtaskRepository.findAllById(ids).stream()
-				.collect(Collectors.toMap(Subtask::getId, s -> s));
-
-		// Validate ID presence and name match (keeps your behavior)
-		for (TempEmployeeRow r : rows) {
-			Subtask s = subtasksById.get(r.getSubtaskId());
-			if (s == null) {
-				throw new IllegalArgumentException(
-						"Row " + r.getRowNum() + ": No subtask found with ID " + r.getSubtaskId());
-			}
-			String providedName = r.getSubtaskName();
-			// Only older files carry a SubtaskName column as a check; subtasks picked on the page need none.
-			if (providedName != null && !providedName.isBlank() && !providedName.trim().equalsIgnoreCase(s.getSubtaskName().trim())) {
-				throw new IllegalArgumentException("Row " + r.getRowNum() + ": SubtaskName \"" + providedName
-						+ "\" does not match subtask \"" + s.getSubtaskName() + "\" for ID " + r.getSubtaskId());
-			}
 		}
 
 		// ---- 2) Prefetch default subtasks once ----
@@ -87,17 +71,13 @@ public class BatchEmployeeService {
 			e.setFullName(r.getFullName());
 			e.setUsername(r.getEmployeeId());
 			e.setEmail(r.getEmail());
-			e.setPassword(bCryptPasswordEncoder.encode(r.getEmployeeId())); // first password is the Staff ID
+			e.setPassword(accounts.unusablePassword()); // the welcome email sets theirs
 			e.setMustChangePassword(true); // they choose their own at first sign-in
 			e.setActive(true);
 			e.setRoles(Set.of(employeeRole));
 
-			// attach default + specific subtask
+			// downtime only: what they work on comes from their projects
 			List<Subtask> assigned = new ArrayList<>(defaultSubtasks);
-			for (TempEmployeeRow o : own) {
-				Subtask s = subtasksById.get(o.getSubtaskId());
-				if (!assigned.contains(s)) assigned.add(s);
-			}
 			e.setSubtasks(assigned);
 
 			// if you maintain the bidirectional side, do it once here without saving
@@ -120,6 +100,8 @@ public class BatchEmployeeService {
 			// entityManager.flush();
 			// entityManager.clear();
 		}
-		// No need to save subtasks or call saveAndFlush per row.
+
+		accounts.welcome(toSave, org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName());
+		return toSave;
 	}
 }

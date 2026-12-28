@@ -13,10 +13,12 @@
       function values() { return multi ? [].map.call(sel.selectedOptions, function (o) { return o.value; }) : sel.value; }
       function build() {
         var first = sel.options[0];
+        // "Choose a project" only names the empty box; "All projects" and the like are real choices and stay listed.
+        var prompt = !!first && first.value === '' && /^\s*(-+\s*)?(choose|select|pick)\b/i.test(first.text);
         var ts = new TomSelect(sel, {
-          allowEmptyOption: true, create: sel.hasAttribute('data-create'), score: skipBlank, maxOptions: null, dropdownParent: 'body',
+          allowEmptyOption: !prompt, create: sel.hasAttribute('data-create'), score: skipBlank, maxOptions: null, dropdownParent: 'body',
           plugins: multi ? ['remove_button'] : ['dropdown_input'], sortField: null,
-          placeholder: (first && first.value === '' ? first.text : 'Select\u2026'),
+          placeholder: sel.getAttribute('data-placeholder') || (first && first.value === '' ? first.text : 'Select\u2026'),
           render: { no_results: function () { return '<div class="no-results">No matches</div>'; } }
         });
         if (sel.disabled) ts.disable();
@@ -28,6 +30,22 @@
           foot.textContent = shown + ' of ' + all + ' \u00b7 \u2191\u2193 to move, Enter to choose';
         }
         ts.on('dropdown_open', count); ts.on('type', function () { setTimeout(count, 0); });
+        // Near the bottom of the window the list opens upwards, so none of it is cut off.
+        var placeDown = ts.positionDropdown.bind(ts), up = false;
+        ts.positionDropdown = function () {
+          placeDown();
+          var box = ts.control.getBoundingClientRect(), tall = ts.dropdown.offsetHeight;
+          if (up) ts.dropdown.style.top = (box.top + window.scrollY - tall - 4) + 'px';
+        };
+        ts.on('dropdown_open', function () {
+          var box = ts.control.getBoundingClientRect(), tall = ts.dropdown.offsetHeight, below = window.innerHeight - box.bottom;
+          up = tall + 8 > below && box.top > below;
+          if (!up) return;
+          // the list keeps its height while typing, so the search box does not jump about
+          ts.dropdown_content.style.minHeight = ts.dropdown_content.offsetHeight + 'px';
+          ts.positionDropdown();
+        });
+        ts.on('dropdown_close', function () { up = false; ts.dropdown_content.style.minHeight = ''; });
         return ts;
       }
       var ts = build();
@@ -95,7 +113,8 @@
     if (!pager || !table || !table.tBodies[0] || table.hasAttribute('data-wv-tools-off') || main.querySelectorAll('table').length !== 1) return;
     var last = 0;
     pager.querySelectorAll('a[href]').forEach(function (a) { var p = +new URL(a.href, location.href).searchParams.get('page'); if (p > last) last = p; });
-    if (last < 1 || last > 199 || +new URL(location.href).searchParams.get('page') > 0) return;
+    // Only when someone is searching the whole list: fetching every page on each visit made lists slow to open.
+    if (!new URL(location.href).searchParams.get('q') || last < 1 || last > 999 || +new URL(location.href).searchParams.get('page') > 0) return;
     var body = table.tBodies[0], extra = [], per = body.rows.length || 10;
     function rowsOf(html) {
       var t = new DOMParser().parseFromString(html, 'text/html').querySelector('main table');
@@ -137,6 +156,27 @@
       own.click();
       names.forEach(function (n, i) { own.setAttribute(n, before[i]); });
     });
+  }
+
+  // Every page of a paged list, as a detached copy laid out like the one on screen, for exports.
+  async function everyPage(main) {
+    async function load(page) {
+      var url = new URL(location.href); url.searchParams.set('page', page); url.searchParams.set('size', '2000');
+      var res = await fetch(url, { credentials: 'same-origin' });
+      if (!res.ok) throw new Error(res.status);
+      return new DOMParser().parseFromString(await res.text(), 'text/html').querySelector('.wave-main') ||
+        Promise.reject(new Error('no list'));
+    }
+    var first = await load(0), table = first.querySelector('table'), last = 0;
+    first.querySelectorAll('.pagination a[href]').forEach(function (a) { var p = +new URL(a.getAttribute('href'), location.href).searchParams.get('page'); if (p > last) last = p; });
+    for (var p = 1; p <= last; p++) {
+      var more = (await load(p)).querySelector('table');
+      [].slice.call(more.tBodies[0].rows).forEach(function (r) { table.tBodies[0].appendChild(document.importNode(r, true)); });
+    }
+    var box = document.createElement('div'); box.className = 'wave-main'; box.appendChild(table);
+    peopleColumns(box);
+    groupActions(box);
+    return table;
   }
 
   // A row action becomes a coloured icon square; its words stay as the tooltip and screen-reader name.
@@ -464,12 +504,19 @@
         });
       }
 
+      // Whether a row passes the search and filters; "at" says where a column sits in that row's table.
+      function matches(r, at) {
+        var q = state.q.toLowerCase();
+        var hit = !q || r.textContent.toLowerCase().indexOf(q) > -1;
+        if (hit) selCols.forEach(function (c) { var v = state.sel[c.i]; if (v && valuesOf(r.cells[at(c.i)]).indexOf(v) < 0) hit = false; });
+        if (hit) dateCols.forEach(function (c) { var v = textOf(r.cells[at(c.i)]), f = state.from[c.i], to = state.to[c.i]; if ((f && v < f) || (to && v > to)) hit = false; });
+        return hit;
+      }
+
       function apply() {
-        var q = state.q.toLowerCase(), shown = 0;
+        var shown = 0;
         rows.forEach(function (r) {
-          var hit = !q || r.textContent.toLowerCase().indexOf(q) > -1;
-          if (hit) selCols.forEach(function (c) { var v = state.sel[c.i]; if (v && valuesOf(r.cells[c.i]).indexOf(v) < 0) hit = false; });
-          if (hit) dateCols.forEach(function (c) { var v = textOf(r.cells[c.i]), f = state.from[c.i], to = state.to[c.i]; if ((f && v < f) || (to && v > to)) hit = false; });
+          var hit = matches(r, function (i) { return i; });
           r.style.display = hit ? '' : 'none'; if (hit) shown++;
         });
         empty.style.display = shown ? 'none' : '';
@@ -495,10 +542,25 @@
         pickers.forEach(function (p) { p.setValue('', true); });
         apply();
       });
-      if (exp) exp.addEventListener('click', function (e) {
+      if (exp) exp.addEventListener('click', async function (e) {
         var item = e.target.closest('[data-f]'); if (!item || !window.WaveExport) return;
         var keep = cols.filter(function (c) { return !c.action; });
-        window.WaveExport(t, keep.map(function (c) { return c.i; }), keep.map(function (c) { return c.head; }), item.dataset.f);
+        var table = t, index = keep.map(function (c) { return c.i; });
+        if (paged) {
+          item.disabled = true;
+          try {
+            table = await everyPage(main);
+            var names = [].map.call(table.tHead.rows[0].cells, function (c) { return c.textContent.trim(); });
+            var at = function (i) { return names.indexOf(cols[i].head); };
+            index = keep.map(function (c) { return at(c.i); });
+            [].forEach.call(table.tBodies[0].rows, function (r) { r.style.display = matches(r, at) ? '' : 'none'; });
+          } catch (err) {
+            console.error(err);
+            if (window.WaveToast) WaveToast.error('The export could not be created. Please try again.');
+            return;
+          } finally { item.disabled = false; }
+        }
+        window.WaveExport(table, index, keep.map(function (c) { return c.head; }), item.dataset.f);
       });
       t.addEventListener('wv:sorted', function () { paginate(); });
       var q = new URL(location.href).searchParams.get('q');
@@ -528,7 +590,7 @@
   // The subtask form behaves the same on its own page and in the pop-up.
   function subtaskForm(root) {
     var managed = root.querySelector('#isTargetsManaged'), task = root.querySelector('#taskSelect'), project = root.querySelector('#projectPick');
-    if (!managed || !task || !project) return;
+    if (!managed) return;
     var form = managed.form;
     function targets() {
       var on = managed.checked;
@@ -547,6 +609,7 @@
       }
     }, true);
     // Top-down choice: the task list only offers the chosen project's tasks.
+    if (!task || !project) return; // opened from a task: nothing to choose
     var all = [].filter.call(task.options, function (o) { return o.value; }).map(function (o) {
       return { value: o.value, text: o.textContent.trim(), selected: o.hasAttribute('selected'), projects: (o.dataset.projects || '').split('||').filter(Boolean).map(function (p) { return p.split('::'); }) };
     });
@@ -568,8 +631,44 @@
     project.addEventListener('change', function () { fill(); });
   }
 
+  // "Set up a task": subtasks are filled in on the same form, one block each.
+  function taskRows(main) {
+    var box = main.querySelector('#subtaskRows');
+    if (!box) return;
+    var list = box.querySelector('.st-list'), tpl = box.querySelector('template'), next = 0;
+    function add(i) {
+      var holder = document.createElement('div');
+      holder.innerHTML = tpl.innerHTML.replace(/__i__/g, i);
+      var row = holder.firstElementChild;
+      list.appendChild(row);
+      next = Math.max(next, i + 1);
+      enhanceSelects(row);
+      return row;
+    }
+    box.querySelector('.st-add').addEventListener('click', function () { add(next); });
+    list.addEventListener('click', function (e) { var b = e.target.closest('.st-remove'); if (b) b.closest('.st-row').remove(); });
+    // After a refused save, bring the rows back with what was typed.
+    var state = document.querySelector('[data-values]'), values = {};
+    try { values = JSON.parse((state && state.dataset.values) || '{}'); } catch (e) { values = {}; }
+    var used = Object.keys(values).map(function (n) { var m = n.match(/^subtasks\[(\d+)\]/); return m ? +m[1] : -1; })
+      .filter(function (i, at, all) { return i >= 0 && all.indexOf(i) === at; }).sort(function (a, b) { return a - b; });
+    used.forEach(function (i) {
+      var row = add(i);
+      row.querySelectorAll('[name]').forEach(function (f) {
+        var v = values[f.name];
+        if (!v) return;
+        if (f.tagName !== 'SELECT') { f.value = v[0]; return; }
+        if (f.tomselect) {
+          v.forEach(function (x) { if (x && !f.tomselect.options[x]) f.tomselect.addOption({ value: x, text: x }); });
+          f.tomselect.setValue(f.multiple ? v : v[0], true);
+        }
+      });
+    });
+    if (!used.length) add(0);
+  }
+
   // Small add / edit forms open over the list instead of leaving the page.
-  var MODAL_URL = /^\/admin\/((add|edit)-(task|subtask)-name|add-task|edit-task)(\/\d+)?(\?.*)?$/;
+  var MODAL_URL = /^\/admin\/((add|edit)-(task|subtask)-name|edit-task)(\/\d+)?(\?.*)?$/;
   function openForm(url) {
     var idle = window.WaveBusy(document.body.querySelector('.wave-main'));
     fetch(url, { credentials: 'same-origin' }).then(function (res) { return res.text(); }).then(function (html) {
@@ -580,7 +679,10 @@
       wrap.querySelectorAll('a.btn').forEach(function (a) { a.remove(); });
       function close() { back.remove(); document.removeEventListener('keydown', esc_); }
       function esc_(e) { if (e.key === 'Escape') close(); }
-      win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true'); win.appendChild(wrap); back.appendChild(win); document.body.appendChild(back);
+      win.setAttribute('role', 'dialog'); win.setAttribute('aria-modal', 'true');
+      var head = el('div', 'wm-head'), title = el('h5'), x = el('button', 'wm-x', '&times;');
+      title.textContent = (page.title.split('|').pop() || '').trim(); x.type = 'button'; x.setAttribute('aria-label', 'Close'); x.onclick = close;
+      head.appendChild(title); head.appendChild(x); win.appendChild(head); win.appendChild(wrap); back.appendChild(win); document.body.appendChild(back);
       subtaskForm(win); proForms(win); enhanceSelects(win);
       var cancel = wrap.querySelector('.pf-cancel'); if (cancel) cancel.onclick = close;
       back.addEventListener('mousedown', function (e) { if (e.target === back) close(); });
@@ -591,9 +693,37 @@
   document.addEventListener('click', function (e) {
     var n = e.target.closest('a[href], [onclick]'); if (!n) return;
     var m = (n.getAttribute('href') || n.getAttribute('onclick') || '').match(/\/admin\/[A-Za-z0-9\/?=&-]+/);
+    // Sidebar links open their page.
     if (!m || !MODAL_URL.test(m[0]) || n.closest('.wave-sidebar')) return;
     e.preventDefault(); e.stopPropagation(); openForm(m[0]);
   }, true);
+
+  // On a paged list, typing a search opens it with ?q=, which loads the whole list once and searches it.
+  function searchWholeList(main) {
+    var box = main.querySelector('.wv-tools .wv-filter input'), table = main.querySelector('table');
+    if (!box || !table) return;
+    if (table.dataset.wvAll) { if (box.value) box.focus(); return; }
+    if (!main.querySelector('.pagination')) return;
+    var url = new URL(location.href), timer;
+    box.placeholder = 'Search all records\u2026';
+    box.addEventListener('input', function () {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        var v = box.value.trim(); if (v.length < 2) return;
+        url.searchParams.set('q', v); url.searchParams.delete('page');
+        location.assign(url);
+      }, 700);
+    });
+  }
+
+  // The page numbers sit at the foot of the table's own card, not loose below it.
+  function pagerInCard(main) {
+    var pager = main.querySelector('.pagination'), table = main.querySelector('table');
+    if (!pager || !table || table.dataset.wvAll) return;
+    var nav = pager.closest('nav') || pager, card = table.closest('.wt-card') || table.closest('.table-wrapper');
+    if (!card) return;
+    nav.classList.add('wt-foot'); card.appendChild(nav);
+  }
 
   async function init() {
     var main = document.querySelector('.wave-main');
@@ -623,6 +753,8 @@
     actionsFirst(main);
     enhanceTables(main);
     dressCells(main);
+    searchWholeList(main);
+    pagerInCard(main);
     subtaskForm(main);
     proForms(main);
     main.querySelectorAll('.edit-icon, i.fa-edit[onclick], i.fa-pen-to-square[onclick]').forEach(function (i) {
@@ -630,7 +762,8 @@
       i.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); i.click(); } });
     });
     // Run after the page's own scripts have set things up
-    setTimeout(function () { enhanceSelects(main); }, 0);
+    setTimeout(function () { enhanceSelects(main);
+    taskRows(main); }, 0);
     // Server-filtered tables skip the toolbar above, but still need to stack into cards on phones.
     main.querySelectorAll('table[data-wv-tools-off]').forEach(function (t) {
       if (!t.tHead || !t.tBodies[0]) return;

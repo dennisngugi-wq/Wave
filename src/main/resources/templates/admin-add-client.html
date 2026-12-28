@@ -9,7 +9,8 @@
   <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -27,16 +28,11 @@
 
         <input type="hidden" th:field="*{id}" />
 
-        <div class="mb-3">
-          <label for="clientCode" class="form-label">Client ID</label>
-          <input type="text" class="form-control" id="clientCode" th:field="*{clientCode}"
-            placeholder="Enter client's ID"/>
-        </div>
-
+        <input type="hidden" th:field="*{clientCode}" />
         <div class="mb-3">
           <label for="clientName" class="form-label">Client Name</label>
           <input type="text" class="form-control" id="clientName" th:field="*{clientName}"
-            placeholder="Enter client's full name" />
+            placeholder="Number and name, e.g. 504 Innovative Document Imaging" />
         </div>
 
         <button type="submit" class="btn btn-custom text-white">

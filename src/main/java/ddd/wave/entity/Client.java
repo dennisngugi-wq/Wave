@@ -31,6 +31,18 @@ public class Client {
 	@Column(nullable = false)
 	private boolean archived = false;
 
+	/** On the Adaptive Client List: only these are offered for new projects. */
+	@Column(nullable = false, columnDefinition = "boolean default false")
+	private boolean listed = false;
+
+	public boolean isListed() {
+		return listed;
+	}
+
+	public void setListed(boolean listed) {
+		this.listed = listed;
+	}
+
 	@Column(name = "approval", length = 16)
 	private String approval;
 
@@ -62,7 +74,12 @@ public class Client {
 		this.clientName = clientName;
 	}
 
+	/** The number and the name, as shown everywhere. Use getBareName() to match names. */
 	public String getClientName() {
+		return ddd.wave.util.Numbered.label(clientCode, clientName);
+	}
+
+	public String getBareName() {
 		return clientName;
 	}
 
@@ -89,7 +106,7 @@ public class Client {
 	public ClientForm toClientForm() {
 
 		ClientForm clientForm = new ClientForm();
-		clientForm.setClientName(this.clientName);
+		clientForm.setClientName(getClientName());
 		clientForm.setId(getId());
 		clientForm.setClientCode(clientCode);
 		return clientForm;

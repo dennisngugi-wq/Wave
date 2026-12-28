@@ -57,6 +57,7 @@ public class Supervisor extends User {
 		supervisorForm.setEmail(getEmail());
 		supervisorForm.setUsername(getUsername());
 		supervisorForm.setId(getId());
+		supervisorForm.setOffice(getOffice() == null ? "" : getOffice().name());
 		return supervisorForm;
 	}
 

@@ -9,7 +9,8 @@
   <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -60,7 +61,6 @@
         <table class="table custom-table">
           <thead>
             <tr>
-              <th>Project ID</th>
                <th>Project Name</th>
                <th>Client</th>
               <th>Office</th>
@@ -73,7 +73,6 @@
           </thead>
           <tbody>
             <tr th:each="project : ${projects}">
-              <td th:text="${project.projectCode}">Project ID</td>
               <td th:text="${project.projectName}">Project Name</td>
               <td th:text="${project.client.clientName}">Client</td>
               <td th:text="${project.office}">Project Office</td>

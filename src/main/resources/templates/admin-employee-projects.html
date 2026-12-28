@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Projects for a person</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+</head>
+<body>
+<div class="container-fluid" style="padding: 0;">
+  <div th:replace="~{fragments/topbar :: topbar}"></div>
+  <div class="wave-shell">
+    <div th:replace="~{fragments/sidebar :: menu}"></div>
+    <main class="wave-main">
+      <div class="rpt-page">
+        <div class="rpt-head"><div>
+          <h2 th:text="'Projects for ' + ${employee.fullName}">Projects</h2>
+          <p>Staff ID <b th:text="${employee.username}">0</b>. They only see the projects assigned to them, and choose their own tasks and subtasks inside them. With no project assigned they can pick from every project.</p>
+        </div><a class="btn btn-sm btn-outline-secondary" href="/admin/view-all-employees"><i class="fas fa-arrow-left me-1"></i>Back to people</a></div>
+
+        <section class="rpt-card mb-3"><div class="rpt-body">
+          <h5>Assigned projects</h5>
+          <p class="text-muted mb-0" th:if="${assigned.isEmpty()}">No project assigned yet, so they can see every project.</p>
+          <div class="table-responsive" th:unless="${assigned.isEmpty()}"><table data-wv-tools-off class="table align-middle mb-0">
+            <thead><tr><th>Project</th><th>Office</th><th></th></tr></thead>
+            <tbody><tr th:each="p : ${assigned}">
+              <td class="fw-semibold" th:text="${p.name}">Project</td><td th:text="${p.office}">NBO</td>
+              <td class="text-end"><form method="post" th:action="@{/admin/employee-projects/{id}/remove/{pid}(id=${employee.id},pid=${p.id})}" class="d-inline">
+                <button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form></td>
+            </tr></tbody></table></div>
+        </div></section>
+
+        <section class="rpt-card"><div class="rpt-body">
+          <h5>Add projects</h5>
+          <form method="get" class="d-flex gap-2 mb-2" role="search">
+            <input type="search" name="q" class="form-control form-control-sm" th:value="${q}" maxlength="80" placeholder="Search by project code or name" aria-label="Search projects"/>
+            <button class="btn btn-sm btn-primary" type="submit">Search</button>
+          </form>
+          <p class="text-muted small" th:if="${q != '' and found.isEmpty()}">No open project matches, or they already have it.</p>
+          <form method="post" th:if="${!found.isEmpty()}" th:action="@{/admin/employee-projects/{id}/add(id=${employee.id})}">
+            <div class="form-check" th:each="p : ${found}">
+              <input class="form-check-input" type="checkbox" name="projectIds" th:value="${p.id}" th:id="'p' + ${p.id}"/>
+              <label class="form-check-label" th:for="'p' + ${p.id}" th:text="${p.name + (p.office != '' ? ' (' + p.office + ')' : '')}">Project</label>
+            </div>
+            <button class="btn btn-sm btn-primary mt-2" type="submit">Assign selected projects</button>
+          </form>
+        </div></section>
+      </div>
+    </main>
+  </div>
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+</div>
+<div th:replace="~{fragments/form-errors :: formErrors}"></div>
+<script th:src="@{/js/toast.js}"></script>
+</body>
+</html>

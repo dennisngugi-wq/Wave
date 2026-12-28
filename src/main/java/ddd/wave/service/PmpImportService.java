@@ -92,6 +92,22 @@ public class PmpImportService {
 		}
 	}
 
+	/** Reloads the work catalogue from the workbook's catalogue tabs, if it has any. Returns how many rows changed. */
+	public int refreshCatalogue(Workbook wb) {
+		java.util.Set<String> before = catalogueRows();
+		if (loadCatalogue(wb, new LinkedHashMap<>(), new LinkedHashMap<>()) == 0) return 0;
+		java.util.Set<String> after = catalogueRows();
+		java.util.Set<String> changed = new java.util.HashSet<>(after);
+		changed.removeAll(before);
+		return changed.size() + (int) Math.max(0, before.size() - after.size());
+	}
+
+	private java.util.Set<String> catalogueRows() {
+		return catalogue.findAll().stream().map(c -> String.join("|", String.valueOf(c.getSource()), c.getTaskName(), c.getSubtaskName(),
+				String.valueOf(c.getClassification()), String.valueOf(c.getWorkState()), String.valueOf(c.getDecision())))
+				.collect(java.util.stream.Collectors.toSet());
+	}
+
 	// ---- reading ----
 
 	/** Rows under the header row that has the given column; each row as column title -> text. */
@@ -175,8 +191,11 @@ public class PmpImportService {
 			}
 		}
 		if (!found.isEmpty()) { // the workbook is the master copy of the catalogue
-			catalogue.deleteAllInBatch();
-			catalogue.saveAll(found.values());
+			var all = catalogue.findAll();
+			var kept = all.stream().filter(WorkCatalogue::isManual).map(c -> key(c.getSource(), c.getTaskName(), c.getSubtaskName()))
+					.collect(java.util.stream.Collectors.toSet());
+			catalogue.deleteAllInBatch(all.stream().filter(c -> !c.isManual()).toList());
+			catalogue.saveAll(found.entrySet().stream().filter(e -> !kept.contains(e.getKey())).map(Map.Entry::getValue).toList());
 		}
 		return found.size();
 	}
@@ -245,7 +264,7 @@ public class PmpImportService {
 				// Two PMP projects may share a code; the later one gets its PMP id added.
 				String use = projectCode;
 				Project there = byCode.get(use.toLowerCase(Locale.ROOT));
-				if (there != null && !there.getProjectName().equalsIgnoreCase(projectName)) {
+				if (there != null && !there.getBareName().equalsIgnoreCase(projectName)) {
 					use = projectCode + "-" + pmpId;
 					there = byCode.get(use.toLowerCase(Locale.ROOT));
 				}

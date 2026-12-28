@@ -17,7 +17,8 @@
     </style>
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
   <link rel="stylesheet" th:href="@{/css/sidebar.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body class="wave-dash">
@@ -31,11 +32,11 @@
         <section th:replace="~{fragments/team-dash :: dash}"></section>
         <div class="dash-h">Shortcuts</div>
         <div class="dash-short">
-        <a href="/supervisor/add-employee"><i class="fas fa-user-plus"></i>Add Single Employee</a>
-        <a href="/supervisor/batch-employee-upload"><i class="fas fa-file-arrow-up"></i>Batch Employee Upload</a>
+        <a href="/supervisor/add-employee"><i class="fas fa-user-plus"></i>Add Single Associate</a>
+        <a href="/supervisor/batch-employee-upload"><i class="fas fa-file-arrow-up"></i>Batch Associate Upload</a>
         <a href="/supervisor/my-subtasks"><i class="fas fa-list-check"></i>My Subtasks</a>
         <a href="/supervisor/performance"><i class="fas fa-chart-line"></i>Performance</a>
-        <a href="/qa"><i class="fas fa-user-check"></i>QA Follow-ups</a>
+        <a href="/qa"><i class="fas fa-bullseye"></i>Productivity Target</a>
         <a href="/messages/compose"><i class="fas fa-envelope"></i>Send Email</a>
         </div>
       </main>

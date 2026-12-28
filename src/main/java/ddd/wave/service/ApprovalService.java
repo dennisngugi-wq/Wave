@@ -92,6 +92,25 @@ public class ApprovalService {
 		return users.findAll().stream().filter(u -> type(u).equals("Admin") && live(u) && u.getOffice() == office).toList();
 	}
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.repo.ApprovalRightRepository rights;
+
+	/** Managers and supervisors an admin has let approve work of this office (one with no office covers them all). */
+	public List<User> delegates(Office office) {
+		var ids = rights.findAll().stream().filter(ddd.wave.entity.ApprovalRight::isWork).map(ddd.wave.entity.ApprovalRight::getUserId)
+				.collect(java.util.stream.Collectors.toSet());
+		return ids.isEmpty() ? List.of() : users.findAllById(ids).stream()
+				.filter(u -> live(u) && (u.getOffice() == null || u.getOffice() == office)).toList();
+	}
+
+	/** Everyone asked about an item of this office: its admins and the people they delegated to. */
+	private List<User> askable(List<User> admins, Office office) {
+		var all = new java.util.LinkedHashMap<Long, User>();
+		admins.forEach(u -> all.put((long) u.getId(), u));
+		delegates(office).forEach(u -> all.put((long) u.getId(), u));
+		return List.copyOf(all.values());
+	}
+
 	/** Who approves for this office: its location admins, else the super admin. */
 	public List<User> approvers(Office office) {
 		List<User> l = locationAdmins(office);
@@ -104,13 +123,16 @@ public class ApprovalService {
 		User u = users.findByUsername(username).orElse(null);
 		if (u == null || !live(u)) return false;
 		if (type(u).equals("SuperAdmin")) return true;
+		if (delegates(office).stream().anyMatch(a -> a.getId() == u.getId())) return true;
 		return type(u).equals("Admin") && approvers(office).stream().anyMatch(a -> a.getId() == u.getId());
 	}
 
 	/** Everyone who can be asked to approve: admins, managers and the people above them. */
 	public List<User> eligibleApprovers() {
-		return users.findAll().stream().filter(u -> java.util.Set.of("Admin", "SuperAdmin", "ProjectManager", "SolutionsManager").contains(type(u))
-				&& live(u) && !u.getUsername().startsWith("DddDefault"))
+		var granted = rights.findAll().stream().filter(ddd.wave.entity.ApprovalRight::isWork).map(ddd.wave.entity.ApprovalRight::getUserId)
+				.collect(java.util.stream.Collectors.toSet());
+		return users.findAll().stream().filter(u -> (java.util.Set.of("Admin", "SuperAdmin", "ProjectManager", "SolutionsManager").contains(type(u))
+				|| granted.contains((long) u.getId())) && live(u) && !u.getUsername().startsWith("DddDefault"))
 				.sorted(java.util.Comparator.comparing(User::getFullName, String.CASE_INSENSITIVE_ORDER)).toList();
 	}
 
@@ -126,6 +148,7 @@ public class ApprovalService {
 		if (u == null || !live(u)) return false;
 		if (type(u).equals("SuperAdmin")) return true;
 		if (r.getApproverId() != null) return r.getApproverId() == u.getId();
+		if (!type(u).equals("Admin") && username.equals(r.getRequestedBy())) return false;
 		return mayApprove(username, r.getOffice());
 	}
 
@@ -133,6 +156,7 @@ public class ApprovalService {
 	private boolean selfApproved(User creator, Office office) {
 		String t = type(creator);
 		if (t.equals("SuperAdmin")) return true;
+		if (delegates(office).stream().anyMatch(d -> d.getId() == creator.getId())) return true;
 		if (!t.equals("Admin")) return false;
 		if (locationAdmins(office).isEmpty()) return true; // no location admin for this office yet: as before
 		return creator.getOffice() == office;
@@ -203,7 +227,7 @@ public class ApprovalService {
 		requests.save(r);
 		setState(kind, itemId, PENDING);
 
-		List<User> to = pick != null ? List.of(pick) : approvers(office);
+		List<User> to = pick != null ? List.of(pick) : askable(approvers(office), office);
 		for (User a : to) {
 			String tok = HexFormat.of().formatHex(bytes());
 			links.save(new ddd.wave.entity.ApprovalLink(r.getId(), a.getId(), tok, LocalDateTime.now().plusDays(14)));
@@ -275,7 +299,7 @@ public class ApprovalService {
 		for (ApprovalRequest r : requests.findAll()) {
 			if (!PENDING.equals(r.getStatus()) || r.getEscalatedAt() != null || r.getRequestedAt().isAfter(cutoff)) continue;
 			List<User> office = r.getApproverId() != null ? users.findById(r.getApproverId()).filter(ApprovalService::live).map(List::of).orElse(List.of())
-					: locationAdmins(r.getOffice());
+					: askable(locationAdmins(r.getOffice()), r.getOffice());
 			List<User> supers = users.findAll().stream().filter(u -> type(u).equals("SuperAdmin") && live(u)
 					&& office.stream().noneMatch(o -> o.getId() == u.getId())).toList();
 			for (User a : office) askToReview(a, r, true, false); // a reminder by email too

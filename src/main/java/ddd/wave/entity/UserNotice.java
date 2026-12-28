@@ -17,7 +17,7 @@ import jakarta.persistence.Table;
 @Entity
 @Table(name = "user_notice", indexes = @Index(name = "ix_user_notice_user", columnList = "user_id, read_at"))
 public class UserNotice {
-	public static final String QA = "QA", MESSAGE = "MESSAGE", UPDATE = "UPDATE"; // UPDATE: written by WAVE itself
+	public static final String QA = "QA", MESSAGE = "MESSAGE", UPDATE = "UPDATE", SCORE = "SCORE"; // UPDATE: written by WAVE itself; SCORE: AC and QA scores
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)

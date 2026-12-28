@@ -17,6 +17,8 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
 	Optional<Client> findByClientName(String clientName);
 
 	Optional<Client> findByClientCode(String clientCode);
+
+	boolean existsByListedTrue();
 	
 	Page<Client> findByArchivedFalse(Pageable pageable);
 	
@@ -24,6 +26,6 @@ public interface ClientRepository extends JpaRepository<Client, Long> {
 
 	// For string or numeric input
 
-	@Query("SELECT c FROM Client c WHERE c.archived = false AND (LOWER(c.clientName) LIKE LOWER(CONCAT('%', :query, '%')) OR CAST(c.clientCode AS string) LIKE CONCAT('%', :query, '%'))")
+	@Query("SELECT c FROM Client c WHERE c.archived = false AND (LOWER(CONCAT(c.clientCode, ' ', c.clientName)) LIKE LOWER(CONCAT('%', :query, '%')) OR CAST(c.clientCode AS string) LIKE CONCAT('%', :query, '%'))")
 	Page<Client> searchByNameOrCode(@Param("query") String query, Pageable pageable);
 }

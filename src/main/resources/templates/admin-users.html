@@ -14,7 +14,8 @@
         .disabled-link { pointer-events: none; cursor: not-allowed; opacity: 0.5; text-decoration: none; }
     </style>
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -26,29 +27,118 @@
       <main class="wave-main">
 
     <div class="table-wrapper">
-      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap">
-        <h4 class="mb-0 flex-grow-1">Users &amp; Roles</h4>
+      <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h4 class="mb-0 flex-grow-1" th:text="${readOnly} ? 'Staff directory' : 'Users & Roles'">Users &amp; Roles</h4>
+        <div class="dropdown" th:unless="${readOnly}">
+          <button class="btn btn-sm btn-primary dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-user-plus"></i> Add user</button>
+          <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item" href="/supervisor/add-employee">Associate</a></li>
+            <li><a class="dropdown-item" href="/admin/add-supervisor">Supervisor</a></li>
+            <li><a class="dropdown-item" href="/admin/add-project-manager">Project manager</a></li>
+            <li><a class="dropdown-item" href="/admin/add-solutions-manager">Solutions manager</a></li>
+            <li th:if="${managesAdmins}"><a class="dropdown-item" href="/superadmin/add-admin">Admin</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item" href="/admin/add-staff-user?group=PMTM">Project manager with task management</a></li>
+            <li><a class="dropdown-item" href="/admin/add-staff-user?group=DIRECTOR">Office director</a></li>
+            <li><a class="dropdown-item" href="/admin/add-staff-user?group=HR">HR team</a></li>
+            <li><a class="dropdown-item" href="/admin/add-staff-user?group=CLIENT">Client</a></li>
+          </ul>
+        </div>
       </div>
-      <div class="table-responsive">
-        <table class="table custom-table">
-          <thead><tr><th>Staff ID</th><th>Name</th><th>Email</th><th>Current role</th><th>Permissions</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody>
-            <tr th:each="r : ${rows}">
-              <td th:text="${r.staffId}">ID</td>
-              <td class="wt-strong" th:text="${r.name}">Name</td>
-              <td th:text="${r.email}">Email</td>
-              <td><span class="wt-role" th:classappend="'k-' + ${r.kind.name()}" th:text="${r.kind.label}">Role</span></td>
-              <td th:text="${r.off == 0 ? 'Full role access' : r.off + ' switched off'}">Full</td>
-              <td><span class="wt-pill" th:classappend="${r.active} ? 'ok' : 'off'" th:text="${r.active} ? 'Active' : 'Locked'">Active</span></td>
-              <td class="wt-acts"><div class="row-links">
-                <a class="wt-link" th:if="${r.editable}" th:href="@{'/admin/users/' + ${r.id}}">Edit access</a>
-                <span class="text-muted small" th:unless="${r.editable}">No changes</span>
-              </div></td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+
+      <form method="get" th:action="@{${base}}" id="userFilters" class="mb-3" role="search">
+        <div class="row g-2 align-items-end">
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" for="fStatus">Status</label>
+            <select id="fStatus" name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+              <option value="active" th:selected="${status == 'active'}">Active</option>
+              <option value="inactive" th:selected="${status == 'inactive'}">Inactive</option>
+              <option value="all" th:selected="${status == 'all'}">All</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-3">
+            <label class="form-label small mb-1" for="fGroup">Group</label>
+            <select id="fGroup" name="group" class="form-select form-select-sm" onchange="this.form.submit()">
+              <option value="all" th:selected="${group == 'all'}">All groups</option>
+              <option th:each="k : ${kinds}" th:value="${k.name()}" th:text="${k.label}" th:selected="${group == k.name()}">Group</option>
+            </select>
+          </div>
+          <div class="col-6 col-md-2">
+            <label class="form-label small mb-1" for="fOffice">Office</label>
+            <select id="fOffice" name="office" class="form-select form-select-sm" onchange="this.form.submit()">
+              <option value="all" th:selected="${office == 'all'}">All</option>
+              <option value="none" th:selected="${office == 'none'}">No office</option>
+              <option value="NBO" th:selected="${office == 'NBO'}">Nairobi</option>
+              <option value="PNH" th:selected="${office == 'PNH'}">Phnom Penh</option>
+              <option value="VTE" th:selected="${office == 'VTE'}">Vientiane</option>
+            </select>
+          </div>
+          <div class="col-12 col-md-3">
+            <label class="form-label small mb-1" for="fQ">Quick search</label>
+            <input id="fQ" type="search" name="q" class="form-control form-control-sm" th:value="${q}" maxlength="80"
+                   placeholder="Name, staff ID or email" />
+          </div>
+          <div class="col-12 col-md-auto d-flex gap-2 flex-wrap">
+            <button type="submit" class="btn btn-sm btn-primary">Search</button>
+            <a class="btn btn-sm btn-outline-secondary" th:href="@{${base}}">Reset filters</a>
+          </div>
+        </div>
+      </form>
+
+      <form method="get" th:action="@{${base + '/export'}}" id="exportForm">
+        <input type="hidden" name="status" th:value="${status}" />
+        <input type="hidden" name="group" th:value="${group}" />
+        <input type="hidden" name="office" th:value="${office}" />
+        <input type="hidden" name="q" th:value="${q}" />
+        <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+          <button type="submit" class="btn btn-sm btn-outline-secondary" title="Download the ticked people, or everyone the filters show if none are ticked">
+            <i class="fas fa-file-export"></i> Export selected</button>
+          <button type="button" class="btn btn-sm btn-outline-danger me-auto" id="delSelected" th:if="${managesAdmins and !readOnly}">
+            <i class="fas fa-trash-can"></i> Delete selected</button>
+          <span class="small text-muted" th:text="'Showing ' + ${shownFrom} + ' to ' + ${shownTo} + ' of ' + ${total}"></span>
+        </div>
+        <p class="text-muted" th:if="${rows.isEmpty()}">No one matches these filters.</p>
+        <div class="table-responsive" th:unless="${rows.isEmpty()}">
+          <table class="table custom-table">
+            <thead><tr><th><input type="checkbox" id="pickAll" aria-label="Select everyone on this page" /></th><th>Staff ID</th><th>Name</th><th>Email</th>
+              <th>Group</th><th>Office</th><th th:unless="${readOnly}">Permissions</th><th>Status</th><th th:unless="${readOnly}">Actions</th></tr></thead>
+            <tbody>
+              <tr th:each="r : ${rows}">
+                <td><input type="checkbox" class="pick" name="ids" th:value="${r.id}" th:aria-label="'Select ' + ${r.name}" /></td>
+                <td th:text="${r.staffId}">ID</td>
+                <td class="wt-strong" th:text="${r.name}">Name</td>
+                <td th:text="${r.email}">Email</td>
+                <td><span class="wt-role" th:classappend="'k-' + ${r.kind.name()}" th:text="${r.kind.label}">Role</span></td>
+                <td th:text="${r.offices.isEmpty()} ? '-' : ${r.offices}">NBO</td>
+                <td th:unless="${readOnly}" th:text="${r.off == 0 ? 'Full role access' : r.off + ' switched off'}">Full</td>
+                <td><span class="wt-pill" th:classappend="${r.active} ? 'ok' : 'off'" th:text="${r.active} ? 'Active' : 'Inactive'">Active</span></td>
+                <td class="wt-acts" th:unless="${readOnly}"><div class="row-links">
+                  <a class="wt-link" th:if="${r.editable}" th:href="@{'/admin/users/' + ${r.id}}">Edit access</a>
+                  <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-2 js-del" th:if="${r.editable and managesAdmins}"
+                          th:attr="data-id=${r.id},data-name=${r.name}">Delete</button>
+                  <span class="text-muted small" th:unless="${r.editable}">No changes</span>
+                </div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </form>
+
+      <nav class="d-flex justify-content-center align-items-center gap-2 mt-3" aria-label="Pages" th:if="${pages > 1}">
+        <a class="btn btn-sm btn-outline-secondary" th:classappend="${pageNo == 0} ? 'disabled'"
+           th:href="@{${base}(status=${status},group=${group},office=${office},q=${q},page=${pageNo - 1})}">Previous</a>
+        <span class="small" th:text="'Page ' + ${pageNo + 1} + ' of ' + ${pages}"></span>
+        <a class="btn btn-sm btn-outline-secondary" th:classappend="${pageNo + 1 >= pages} ? 'disabled'"
+           th:href="@{${base}(status=${status},group=${group},office=${office},q=${q},page=${pageNo + 1})}">Next</a>
+      </nav>
     </div>
+    <th:block th:if="${managesAdmins and !readOnly}" th:replace="~{fragments/delete-users :: box(false, ${total})}"></th:block>
+    <script>
+      document.getElementById('pickAll')?.addEventListener('change', function () {
+        document.querySelectorAll('input.pick').forEach(function (c) { c.checked = this.checked; }, this);
+      });
+    </script>
       </main>
     </div>
     <div class="sb-backdrop" id="sbBackdrop"></div>
@@ -63,6 +153,7 @@
     </div>
 
     <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
   <script th:src="@{/js/toast.js}"></script>
 </body>
 

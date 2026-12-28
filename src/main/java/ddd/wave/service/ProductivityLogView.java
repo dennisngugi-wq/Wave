@@ -64,7 +64,7 @@ public class ProductivityLogView {
 				String hay = ((p.getProjectName() == null ? "" : p.getProjectName()) + " "
 						+ (p.getSubtask() == null ? "" : p.getSubtask().getSubtaskName() + " "
 								+ String.join(" ", p.getSubtask().getTaskNames()))
-						+ " " + (p.getNotes() == null ? "" : p.getNotes()) + (p.isLate() ? " late " + p.getLateReason() : "")).toLowerCase(Locale.ROOT);
+						+ " " + (p.getNotes() == null ? "" : p.getNotes()) + (p.isBackfill() ? " backfill" : "") + (p.isLate() ? " late " + p.getLateReason() : "")).toLowerCase(Locale.ROOT);
 				if (!hay.contains(needle)) continue;
 			}
 			hits.add(p);

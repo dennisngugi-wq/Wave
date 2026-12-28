@@ -31,6 +31,10 @@ import jakarta.validation.Valid;
 @Controller
 public class SuperAdminController {
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.AccountEmails accounts;
+
+
 	@Autowired
 	private ddd.wave.service.PeopleOffices peopleOffices;
 
@@ -52,9 +56,15 @@ public class SuperAdminController {
 	@Autowired
 	private ddd.wave.controller.service.DashboardStats dashboardStats;
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.TeamDashboard teamDashboard;
+
 	@GetMapping("/superadmin/panel")
-	public String superAdminPanel(Model model) {
+	public String superAdminPanel(org.springframework.security.core.Authentication auth,
+			@org.springframework.web.bind.annotation.ModelAttribute("dashFilter") ddd.wave.service.TeamDashboard.Filter filter, Model model) {
 		dashboardStats.addTo(model);
+		model.addAttribute("team", teamDashboard.build(auth, filter));
+		model.addAttribute("dashEmbedded", true);
 		return "superadmin-panel";
 	}
 
@@ -125,7 +135,8 @@ public class SuperAdminController {
 			return FormErrors.back("User with provided username already exists");
 		}
 
-		admin.setPassword(bcryptPassEncoder.encode(admin.getUsername()));
+		admin.setPassword(accounts.unusablePassword()); // the welcome email sets theirs
+		admin.setMustChangePassword(true);
 
 		Role role = new Role();
 		role.setName("ROLE_ADMIN");
@@ -138,6 +149,8 @@ public class SuperAdminController {
 		admin.setRoles(n);
 
 		userRepository.save(admin);
+		((org.springframework.web.context.request.ServletRequestAttributes) org.springframework.web.context.request.RequestContextHolder
+					.currentRequestAttributes()).getRequest().getSession().setAttribute("waveNotice", accounts.welcome(java.util.List.of(admin), org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName()));
 		return "redirect:/superadmin/view-admins";
 	}
 
@@ -152,6 +165,9 @@ public class SuperAdminController {
 		return "superadmin-view-admins";
 	}
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.OfficeAdmins officeAdmins;
+
 	@GetMapping("/superadmin/toggle-admin/{adminId}")
 	public String enableDisableAdmin(Model model, @PathVariable Long adminId) {
 
@@ -161,6 +177,16 @@ public class SuperAdminController {
 		if (adminOp.isPresent()) {
 
 			Admin admin = adminOp.get();
+			if (!admin.isActive()) {
+				var taken = officeAdmins.refusal(admin, admin.getOffice());
+				if (taken.isPresent()) {
+					var session = ((org.springframework.web.context.request.ServletRequestAttributes) org.springframework.web.context.request.RequestContextHolder
+							.currentRequestAttributes()).getRequest().getSession();
+					session.setAttribute("waveNotice", taken.get());
+					session.setAttribute("waveNoticeType", "error");
+					return "redirect:/superadmin/view-admins";
+				}
+			}
 			admin.setActive(!admin.isActive());
 			userRepository.save(admin);
 

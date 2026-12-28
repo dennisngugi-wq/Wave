@@ -8,6 +8,15 @@ public class TaskForm {
 	private Long projectId;
 	private List<Long> managerIds;
 	private String office;
+	private List<SubtaskRow> subtasks = new java.util.ArrayList<>();
+
+	public List<SubtaskRow> getSubtasks() {
+		return subtasks;
+	}
+
+	public void setSubtasks(List<SubtaskRow> subtasks) {
+		this.subtasks = subtasks;
+	}
 
 	public String getOffice() {
 		return office;

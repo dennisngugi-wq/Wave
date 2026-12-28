@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Data sources</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-forms.css}">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+</head>
+
+<body>
+  <div class="container" style="padding: 0;">
+    <!-- Header -->
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+  <div class="wf">
+    <header class="wf-head">
+      <i class="fas fa-database"></i>
+      <div><h4>Data sources</h4><p>Where clients, projects, tasks, subtasks and people come from. Checked every 15 minutes. What leaves a source is archived or disabled, never deleted.</p></div>
+      <a class="btn" href="/admin/data-sources/sample/clients" data-no-loader download><i class="fas fa-download me-1"></i> Client sample</a>
+      <a class="btn" href="/admin/data-sources/sample/tasks" data-no-loader download><i class="fas fa-download me-1"></i> Tasks sample</a>
+      <a class="btn" href="/admin/data-sources/sample/people" data-no-loader download><i class="fas fa-download me-1"></i> People sample</a>
+    </header>
+    <div class="wf-note" th:if="${account != null}">Share a private sheet with <strong th:text="${account}"></strong> (view only) so WAVE can read it.</div>
+
+    <section class="wf-card" th:each="s : ${sources}">
+      <div class="wf-title">
+        <div class="wf-grow"><h5 th:text="${s.name}">Source</h5>
+          <span class="wf-pill" th:with="k=${s.kind != null ? s.kind : s.layout}" th:if="${k != null}"
+                th:text="${k == 'PEOPLE'} ? 'People' : (${k == 'CLIENTS'} ? 'Clients and projects' : (${k == 'TASKS'} ? 'Tasks and subtasks' : 'Clients, projects, tasks'))">Kind</span>
+          <span class="wf-pill" th:classappend="${s.lastChecked == null} ? '' : (${s.lastFailed} ? 'bad' : 'ok')"
+                th:text="${s.lastChecked == null} ? 'Not read yet' : (${s.lastFailed} ? 'Needs attention' : 'Up to date')">State</span></div>
+        <a th:if="${s.sheetId != null}" class="btn btn-sm btn-outline-secondary" th:href="'https://docs.google.com/spreadsheets/d/' + ${s.sheetId} + '/edit'" target="_blank" rel="noopener"><i class="fas fa-arrow-up-right-from-square me-1"></i> Open sheet</a>
+        <form th:if="${s.sheetId != null}" method="post" th:action="@{/admin/data-sources/{id}/refresh(id=${s.id})}">
+          <button type="submit" class="btn btn-sm btn-main"><i class="fas fa-rotate me-1"></i> Refresh</button>
+        </form>
+        <form method="post" th:action="@{/admin/data-sources/{id}/remove(id=${s.id})}">
+          <button type="submit" class="btn btn-sm btn-outline-danger">Remove</button>
+        </form>
+      </div>
+      <div class="wf-note d-flex flex-wrap align-items-center gap-2" th:if="${s.waiting}">
+        <strong class="me-auto"><i class="fas fa-eye me-1"></i> New data is waiting. Nothing is saved until you look at it.</strong>
+        <a class="btn btn-sm btn-main" th:href="@{/admin/data-sources/{id}/review(id=${s.id})}">Preview and save</a>
+      </div>
+      <div class="wf-note" th:classappend="${s.lastFailed} ? 'bad'" th:if="${s.lastChecked != null}">
+        <div th:text="${s.lastResult}">Result</div>
+        <small th:text="'Checked ' + ${#temporals.format(s.lastChecked, 'd MMM yyyy, HH:mm')}">When</small>
+      </div>
+      <details th:attr="open=${s.lastFailed} ? 'open'">
+        <summary>Change the link or upload an Excel copy</summary>
+        <form method="post" th:action="@{/admin/data-sources/{id}/link(id=${s.id})}" class="wf-row" novalidate>
+          <input type="url" class="form-control form-control-sm" name="sheetLink" th:aria-label="'Google Sheets link of ' + ${s.name}"
+                 th:value="${s.sheetId != null} ? 'https://docs.google.com/spreadsheets/d/' + ${s.sheetId} + '/edit' : ''"
+                 placeholder="https://docs.google.com/spreadsheets/d/...">
+          <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-link me-1"></i> Save link</button>
+        </form>
+        <form method="post" enctype="multipart/form-data" th:action="@{/admin/data-sources/{id}/upload(id=${s.id})}" class="wf-row">
+          <input type="file" class="form-control form-control-sm" name="file" accept=".xlsx,.xls" th:aria-label="'Excel copy of ' + ${s.name}">
+          <button type="submit" class="btn btn-sm btn-outline-primary"><i class="fas fa-file-arrow-up me-1"></i> Upload copy</button>
+        </form>
+      </details>
+    </section>
+
+    <section class="wf-card">
+      <div class="wf-title"><div class="wf-grow"><h5>Add a source</h5></div></div>
+      <form method="post" enctype="multipart/form-data" th:action="@{/admin/data-sources}" class="row g-3" novalidate>
+        <div class="col-md-6"><label class="form-label" for="dsName">Name</label><input class="form-control" id="dsName" name="name" maxlength="150"></div>
+        <div class="col-md-6"><label class="form-label" for="dsKind">What it holds</label>
+          <select class="form-select" id="dsKind" name="kind" data-no-search>
+            <option value="">-- Choose --</option>
+            <option value="CLIENTS">Clients and projects</option>
+            <option value="TASKS">Tasks and subtasks</option>
+            <option value="PEOPLE" th:if="${canAddPeople}">People (accounts)</option>
+          </select></div>
+        <div class="col-12"><label class="form-label" for="dsLink">Google Sheets link</label><input class="form-control" id="dsLink" name="link" placeholder="https://docs.google.com/spreadsheets/d/..."></div>
+        <div class="col-12"><label class="form-label" for="dsFile">Or an Excel file</label><input type="file" class="form-control" id="dsFile" name="file" accept=".xlsx,.xls"></div>
+        <div class="col-12"><button type="submit" class="btn btn-main"><i class="fas fa-plus me-1"></i> Add source</button></div>
+      </form>
+    </section>
+  </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
+    <div class="row footer">
+      <div class="col-12">
+        Work Analytics Value Evaluation Tool<br />
+        Copyright &copy; 2025 by Digital Divide Data.<br />
+        All Rights Reserved.
+      </div>
+    </div>
+  </div>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+
+</html>

@@ -3,13 +3,13 @@
 <body>
   <!-- Switcher shared by the people list pages. -->
   <nav th:fragment="tabs(active)" class="wave-tabs" aria-label="People">
-    <a th:if="${currentRoleKey == 'superadmin'}" href="/superadmin/view-admins" th:classappend="${active == 'admins'} ? 'active'">Admins</a>
+    <a th:if="${managesAdmins}" href="/superadmin/view-admins" th:classappend="${active == 'admins'} ? 'active'">Admins</a>
     <a href="/admin/location-admins" th:classappend="${active == 'locations'} ? 'active'">Location Admins</a>
     <a href="/admin/view-supervisors" th:classappend="${active == 'supervisors'} ? 'active'">Supervisors</a>
     <a href="/admin/office-supervisors" th:classappend="${active == 'office'} ? 'active'">Office Supervisors</a>
     <a href="/admin/view-solutions-managers" th:classappend="${active == 'solutions'} ? 'active'">Solutions Managers</a>
     <a href="/admin/view-project-managers" th:classappend="${active == 'pms'} ? 'active'">Project Managers</a>
-    <a href="/admin/view-all-employees" th:classappend="${active == 'employees'} ? 'active'">Employees</a>
+    <a href="/admin/view-all-employees" th:classappend="${active == 'employees'} ? 'active'">Associates</a>
     <a href="/admin/users/archived" th:classappend="${active == 'archived'} ? 'active'">Archived<span class="wt-count" th:text="${archivedCount}">0</span></a>
   </nav>
 </body>

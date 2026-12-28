@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Google Sign-in</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+    <style>
+        .form-wrapper { background: #ffffff; border-radius: 1rem; padding: 2rem; margin: 2rem auto; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); max-width: 500px; }
+    </style>
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="stylesheet" th:href="@{/css/wave-dash.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-forms.css}">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+</head>
+
+<body>
+  <div class="container" style="padding: 0;">
+    <!-- Header -->
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+  <div class="wf">
+    <header class="wf-head">
+      <i class="fab fa-google"></i>
+      <div><h4>Google sign-in</h4><p>Only people with an active WAVE account under the same email address get in.</p></div>
+      <span class="wf-pill" th:classappend="${on} ? 'ok' : 'bad'" th:text="${on} ? 'On' : 'Off'">State</span>
+    </header>
+    <div class="wf-two">
+      <section class="wf-card">
+        <div class="wf-title"><div class="wf-grow"><h5>Set up in Google Cloud</h5></div></div>
+        <ol class="wf-steps">
+          <li>Open <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Google Cloud credentials</a> and choose <b>Create OAuth client ID</b>.</li>
+          <li>Pick <b>Web application</b>.</li>
+          <li>Add this under <b>Authorised redirect URIs</b>:
+            <div class="wf-copy"><input class="form-control form-control-sm" id="redirectUri" readonly th:value="${redirectUri}" aria-label="Redirect URI">
+              <button type="button" class="btn btn-sm btn-outline-primary" id="copyUri"><i class="fas fa-copy"></i> Copy</button></div></li>
+          <li>Paste the client ID and secret here and save.</li>
+        </ol>
+        <div class="wf-note bad mb-0" th:if="${!#strings.startsWith(redirectUri, 'https://') and !#strings.startsWith(redirectUri, 'http://localhost')}">
+          Google will not accept this address. It needs https and a domain name, so sign-in with Google cannot work on this server yet.</div>
+      </section>
+      <section class="wf-card">
+        <div class="wf-title"><div class="wf-grow"><h5>Keys</h5></div></div>
+        <form th:action="@{/settings/google}" method="post">
+          <label class="form-label" for="clientId">Client ID</label>
+          <input class="form-control mb-3" id="clientId" name="clientId" th:value="${clientId}" maxlength="200" autocomplete="off" required>
+          <label class="form-label" for="clientSecret">Client secret</label>
+          <input type="password" class="form-control mb-1" id="clientSecret" name="clientSecret" autocomplete="new-password"
+                 th:placeholder="${secretSaved} ? 'Saved. Leave empty to keep it' : 'Paste the secret'">
+          <div class="form-text mb-3">Stored encrypted and never shown again.</div>
+          <button class="btn btn-main w-100" type="submit"><i class="fas fa-floppy-disk me-1"></i> Save keys</button>
+        </form>
+        <form th:if="${secretSaved}" th:action="@{/settings/google/remove}" method="post" class="mt-2">
+          <button class="btn btn-outline-danger btn-sm" type="submit">Remove saved keys</button>
+        </form>
+      </section>
+    </div>
+  </div>
+  <script>
+    document.getElementById('copyUri').addEventListener('click', function () {
+      var box = document.getElementById('redirectUri'); box.select();
+      if (navigator.clipboard) navigator.clipboard.writeText(box.value); else document.execCommand('copy');   // plain http has no clipboard
+      this.textContent = 'Copied';
+    });
+  </script>
+      </main>
+      <script>document.querySelectorAll('.wd-avatar').forEach(function (a) { var p = (a.dataset.name || '').trim().split(/\s+/); a.textContent = ((p[0] || '?').charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase(); });</script>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
+    <div class="row footer">
+      <div class="col-12">
+        Work Analytics Value Evaluation Tool<br />
+        Copyright &copy; 2025 by Digital Divide Data.<br />
+        All Rights Reserved.
+      </div>
+    </div>
+  </div>
+
+  <script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+
+</html>

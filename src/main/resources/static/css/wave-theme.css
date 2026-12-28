@@ -387,3 +387,19 @@ html body .wave-sidebar.wave-sidebar .sb-single.active::before, html body .wave-
 .wave-main .form-wrapper:has(.entry-grid), .wave-main .table-wrapper, .wave-main .panel-wrapper, .wave-main .wd,
 .wave-main .rpt-page, .wave-main .dash-two, .wave-main .dash-h, .wave-main .dash-short, .wave-main .dash-card.ba { max-width: none; }
 @media (min-width: 1500px) { .wave-main .entry-grid { grid-template-columns: minmax(0, 1.7fr) minmax(380px, 1fr); } }
+
+/* Page numbers as the foot of the table card */
+.wave-main .wt-foot { display: flex; justify-content: flex-end; margin: 0 !important; padding: .7rem 1rem; border-top: 1px solid #eaecf0; background: #fff; border-radius: 0 0 14px 14px; }
+.wave-main .wt-foot .pagination, .wave-main ul.wt-foot { margin: 0 !important; justify-content: flex-end; flex-wrap: wrap; }
+/* Data entry pages: full width, a title card and one card per section, like the list pages */
+.wave-main .form-wrapper.pro-form { max-width: none !important; background: transparent !important; border: 0 !important; box-shadow: none !important; }
+.wave-main .form-wrapper.pro-form > .pf-head { background: linear-gradient(90deg, #eef2f9, #fff 70%); border: 1px solid #e4e7ec; border-radius: 14px; padding: .85rem 1.25rem; margin-bottom: 1rem; }
+.wave-main .pro-form .pf-head h4 { font-size: 1.1rem; font-weight: 700; }
+.wave-main .pro-form form .pf-sec { display: block; background: #fff; border: 1px solid #e4e7ec; border-radius: 14px; padding: 0; margin-bottom: 1rem !important; box-shadow: 0 1px 2px rgba(16,24,40,.05); }
+.wave-main .pro-form .pf-sec > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .8rem; padding: .75rem 1.25rem; border-bottom: 1px solid #eaecf0; }
+.wave-main .pro-form .pf-sec > header h5 { margin: 0; border-left: 3px solid var(--t-red); padding-left: .7rem; }
+.wave-main .pro-form .pf-sec > .pf-fields { padding: 1.1rem 1.25rem 1.25rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-items: start; }
+.wave-main .pro-form .pf-fields > .pf-wide { grid-column: 1 / -1; }
+.wave-main .pro-form .pf-actions { border: 1px solid #e4e7ec; border-radius: 14px; box-shadow: 0 -4px 16px rgba(16,24,40,.06); }
+.wave-main .pro-form .ts-panel { background: #fff; border-color: #e4e7ec; border-radius: 14px; padding: 1rem 1.25rem; }
+.wt-modal .pro-form form .pf-sec, .wt-modal .pro-form .pf-actions { box-shadow: none; }

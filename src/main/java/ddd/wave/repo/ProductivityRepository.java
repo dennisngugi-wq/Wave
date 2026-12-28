@@ -21,6 +21,10 @@ public interface ProductivityRepository extends JpaRepository<Productivity, Long
 
 	List<Productivity> findByDateOrderByStartTimeAsc(LocalDate date);
 
+	/** Everyone with an entry for this subtask in the period. */
+	@Query("select distinct p.employee from Productivity p where p.affectedSubtaskId = :subtaskId and p.date between :from and :to")
+	List<Employee> findWhoLogged(@Param("subtaskId") Long subtaskId, @Param("from") LocalDate from, @Param("to") LocalDate to);
+
 	Page<Productivity> findByEmployee(Employee employee, Pageable pageable);
 
 	List<Productivity> findByEmployee_IdAndDateBetweenOrderByDateAscStartTimeAsc(Long employeeId, LocalDate from, LocalDate to);

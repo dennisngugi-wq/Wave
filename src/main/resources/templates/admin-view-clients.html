@@ -9,7 +9,8 @@
   <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -31,7 +32,8 @@
             <input type="text" class="form-control" name="name" placeholder="Search name or ID" th:value="${name}" aria-label="Search clients" />
             <button class="btn btn-outline-secondary" type="submit" aria-label="Search"><i class="fas fa-search"></i></button>
           </form>
-          <a href="/admin/add-client" class="btn text-white" style="background-color: #304675;"><i class="fas fa-plus me-1"></i> Add client</a>
+          <a href="/admin/batch-upload-clients" class="btn btn-outline-secondary"><i class="fas fa-file-upload me-1"></i> Batch upload</a>
+          <a href="/admin/data-sources" class="btn btn-outline-secondary"><i class="fas fa-rotate me-1"></i> Data sources</a>
         </div>
       </div>
       <nav class="list-tabs" aria-label="Client status">
@@ -47,11 +49,10 @@
       <div class="table-responsive" th:unless="${clients.empty}">
         <table class="table custom-table">
           <thead>
-            <tr><th>Client ID</th><th>Client Name</th><th>Projects</th><th>Project count</th><th>Actions</th></tr>
+            <tr><th>Client Name</th><th>Projects</th><th>Project count</th><th>Actions</th></tr>
           </thead>
           <tbody>
             <tr th:each="client : ${clients}" th:with="live=${client.projects.?[!archived]}">
-              <td th:text="${client.clientCode}">Client ID</td>
               <td class="fw-semibold" th:text="${client.clientName}">Client Name</td>
               <td>
                 <div class="chips">

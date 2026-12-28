@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Data sources</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-forms.css}">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+</head>
+
+<body>
+  <div class="container" style="padding: 0;">
+    <!-- Header -->
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+  <div class="rv">
+    <div class="rv-head">
+      <div><h4 th:text="'Preview: ' + ${source.name}">Preview</h4>
+        <p>Nothing has been saved. Click a cell to correct it, tick a row to leave it out, then save or discard.</p></div>
+      <a class="btn btn-outline-secondary" th:href="@{/admin/data-sources}">Decide later</a>
+      <form method="post" th:action="@{/admin/data-sources/{id}/discard(id=${source.id})}">
+        <button type="submit" class="btn btn-outline-danger"><i class="fas fa-trash-can me-1"></i> Discard</button></form>
+      <form method="post" th:action="@{/admin/data-sources/{id}/commit(id=${source.id})}" id="rvSave">
+        <input type="hidden" name="changes" id="rvChanges">
+        <button type="submit" class="btn btn-main"><i class="fas fa-floppy-disk me-1"></i> <span id="rvLabel">Save</span></button></form>
+    </div>
+    <div class="rv-would"><strong>If saved as it is:</strong> <span th:text="${review.would}"></span></div>
+    <div id="rvGrid"></div>
+    <style>
+      .rv-head { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin-bottom:.8rem; } .rv-head > div { margin-right:auto; } .rv-head h4 { margin:0; color:#101828; } .rv-head p { margin:0; color:#667085; font-size:.86rem; } .rv-head form { margin:0; }
+      .rv-head .btn-main { background:#304675; border:1px solid #304675; color:#fff; font-weight:600; } .rv-head .btn-main:hover { background:#263a62; color:#fff; }
+      .rv-would { background:#eef1f8; border-left:4px solid #304675; border-radius:10px; padding:.7rem 1rem; margin-bottom:.8rem; font-size:.9rem; }
+    </style>
+    <script th:inline="javascript">window.waveReviewTabs = /*[[${review.tabs}]]*/ [];</script>
+    <script th:src="@{/js/wave-grid.js}"></script>
+    <script>
+      (function () {
+        var grid = WaveGrid(document.getElementById('rvGrid'), window.waveReviewTabs, function (n) {
+          document.getElementById('rvLabel').textContent = n ? 'Save with ' + n + ' change' + (n === 1 ? '' : 's') : 'Save';
+        });
+        document.getElementById('rvSave').addEventListener('submit', function () { document.getElementById('rvChanges').value = grid.changes(); });
+      })();
+    </script>
+  </div>
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
+    <div class="row footer">
+      <div class="col-12">
+        Work Analytics Value Evaluation Tool<br />
+        Copyright &copy; 2025 by Digital Divide Data.<br />
+        All Rights Reserved.
+      </div>
+    </div>
+  </div>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+
+</html>

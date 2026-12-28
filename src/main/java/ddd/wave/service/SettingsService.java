@@ -44,6 +44,41 @@ public class SettingsService {
 		this.repo = repo;
 	}
 
+	private volatile Runnable changed = () -> { };
+
+	/** Told after every save, so other servers can drop what they remember. */
+	public void onChange(Runnable r) {
+		changed = r;
+	}
+
+	/** Another server saved a setting. */
+	public void forget() {
+		cache.clear();
+		version++;
+	}
+
+	private void saved(String k) {
+		cache.remove(k);
+		version++;
+		Runnable tell = () -> {
+			try {
+				changed.run();
+			} catch (RuntimeException e) {
+				log.warn("Other servers not told about setting {}: {}", k, e.getMessage());
+			}
+		};
+		if (org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+			org.springframework.transaction.support.TransactionSynchronizationManager
+					.registerSynchronization(new org.springframework.transaction.support.TransactionSynchronization() {
+						@Override
+						public void afterCommit() {
+							cache.remove(k);
+							tell.run();
+						}
+					});
+		} else tell.run();
+	}
+
 	/** Goes up on every save, so a module can rebuild what it made from the settings (e.g. the mail sender). */
 	public long version() {
 		return version;
@@ -80,8 +115,7 @@ public class SettingsService {
 		s.setUpdatedAt(LocalDateTime.now());
 		s.setUpdatedBy(by);
 		repo.save(s);
-		cache.remove(k);
-		version++;
+		saved(k);
 	}
 
 	/** Stores a secret encrypted. A blank value keeps the one already stored. */
@@ -94,15 +128,13 @@ public class SettingsService {
 		s.setUpdatedAt(LocalDateTime.now());
 		s.setUpdatedBy(by);
 		repo.save(s);
-		cache.remove(k);
-		version++;
+		saved(k);
 	}
 
 	@Transactional
 	public void clear(String k) {
 		repo.deleteById(k);
-		cache.remove(k);
-		version++;
+		saved(k);
 	}
 
 	/** The plain secret, for the module that needs it. Never put it in a page. */

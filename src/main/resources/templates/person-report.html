@@ -9,7 +9,8 @@
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
   <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">
@@ -74,7 +75,7 @@
           </div></section>
           <div class="row g-3">
             <div class="col-lg-6"><section class="rpt-card h-100"><div class="rpt-body">
-              <h3 class="h6 mb-2">QA follow-ups</h3>
+              <h3 class="h6 mb-2">Follow-ups on productivity target</h3>
               <p class="text-muted mb-0" th:if="${notes.isEmpty()}">None.</p>
               <ul class="list-unstyled mb-0" th:unless="${notes.isEmpty()}">
                 <li class="mb-2" th:each="n : ${notes}"><strong th:text="${n.action}"></strong> on <span th:text="${n.subtaskName}"></span>

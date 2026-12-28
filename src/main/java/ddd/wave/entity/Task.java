@@ -55,6 +55,25 @@ public class Task {
 		this.enabled = enabled;
 	}
 
+	/** Sort order, dates and forecasts shown on the project page. All optional. */
+	@Column(name = "sort_order")
+	private Integer sortOrder;
+	private java.time.LocalDate startDate;
+	private java.time.LocalDate endDate;
+	private Long volumeForecast;
+	private Double hoursForecast;
+
+	public Integer getSortOrder() { return sortOrder; }
+	public void setSortOrder(Integer v) { this.sortOrder = v; }
+	public java.time.LocalDate getStartDate() { return startDate; }
+	public void setStartDate(java.time.LocalDate v) { this.startDate = v; }
+	public java.time.LocalDate getEndDate() { return endDate; }
+	public void setEndDate(java.time.LocalDate v) { this.endDate = v; }
+	public Long getVolumeForecast() { return volumeForecast; }
+	public void setVolumeForecast(Long v) { this.volumeForecast = v; }
+	public Double getHoursForecast() { return hoursForecast; }
+	public void setHoursForecast(Double v) { this.hoursForecast = v; }
+
 	public String getApproval() {
 		return approval;
 	}

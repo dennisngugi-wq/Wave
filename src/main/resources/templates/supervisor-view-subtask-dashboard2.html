@@ -13,7 +13,8 @@
         .badge { font-size: 0.85rem; }
     </style>
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
 <div class="container-fluid gx-0">
@@ -78,7 +79,7 @@
         <div class="col-sm-6 col-lg-3">
           <div class="card shadow-sm">
             <div class="card-body">
-              <div class="fw-semibold text-muted">Employees</div>
+              <div class="fw-semibold text-muted">Associates</div>
               <div class="fs-4" th:text="${overall.employeesCount}">0</div>
             </div>
           </div>
@@ -90,7 +91,7 @@
         <div class="col-lg-6">
           <div class="card shadow-sm">
             <div class="card-body">
-              <div class="fw-semibold mb-2">Units vs Performance per Employee</div>
+              <div class="fw-semibold mb-2">Units vs Performance per Associate</div>
               <canvas id="barUnitsPerf" height="180"></canvas>
               <div class="text-muted small mt-2">Bars: Units · Line: Performance %</div>
             </div>
@@ -111,7 +112,7 @@
         <div class="col-12">
           <div class="card shadow-sm">
             <div class="card-body">
-              <div class="fw-semibold mb-2">Units by Day (All Employees)</div>
+              <div class="fw-semibold mb-2">Units by Day (All Associates)</div>
               <canvas id="lineUnitsByDay" height="160"></canvas>
             </div>
           </div>
@@ -125,7 +126,7 @@
             <thead class="table-light">
             <tr>
               <th>#</th>
-              <th>Employee</th>
+              <th>Associate</th>
               <th>Units</th>
               <th>Days</th>
               <th>Target/Day</th>
@@ -139,7 +140,7 @@
             <tbody>
             <tr th:each="r,iter : ${rows}">
               <td th:text="${iter.index + 1}">1</td>
-              <td th:text="${r.employeeLabel}">Employee</td>
+              <td th:text="${r.employeeLabel}">Associate</td>
               <td th:text="${r.totalUnits}">0</td>
               <td th:text="${r.daysAttended}">0</td>
               <td th:text="${r.dailyTarget}">0</td>

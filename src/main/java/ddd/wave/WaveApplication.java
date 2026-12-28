@@ -7,7 +7,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 @EnableAsync
 @EnableScheduling
-@SpringBootApplication
+// Sessions and Redis repositories are switched on by cluster/RedisConfig only when wave.redis.enabled=true.
+@SpringBootApplication(exclude = { org.springframework.boot.autoconfigure.session.SessionAutoConfiguration.class,
+		org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration.class })
 public class WaveApplication { 
 
 	public static void main(String[] args) {

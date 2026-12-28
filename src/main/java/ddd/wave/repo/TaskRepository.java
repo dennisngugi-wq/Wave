@@ -39,7 +39,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
 			    FROM Task t
 			    JOIN t.projects p
 			    WHERE LOWER(t.taskName) LIKE LOWER(CONCAT('%', :term, '%'))
-			       OR LOWER(p.projectName) LIKE LOWER(CONCAT('%', :term, '%'))
+			       OR LOWER(CONCAT(p.projectCode, ' ', p.projectName)) LIKE LOWER(CONCAT('%', :term, '%'))
 			       OR LOWER(p.office) LIKE LOWER(CONCAT('%', :term, '%'))
 			""")
 	Page<Task> searchByTaskNameProjectNameOrOffice(@Param("term") String term, Pageable pageable);

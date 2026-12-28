@@ -13,7 +13,7 @@
         .form-wrapper { background: #ffffff; border-radius: 1rem; padding: 2rem; margin: 2rem auto; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); max-width: 800px; }
     </style>
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
   <style>
     .entry-mode { display: flex; gap: 4px; padding: 4px; margin-bottom: .75rem; background: #e9edf3; border-radius: 10px; }
     .entry-mode button { flex: 1; border: 0; background: none; border-radius: 8px; padding: .55rem .5rem; font-weight: 600; color: #4b5563; }
@@ -44,6 +44,15 @@
     .tk-quick b { font-size: .95rem; color: #1f2a44; }
     .tk-more-btn { display: block; width: 100%; margin-top: .45rem; border: 0; background: none; color: #304675; font-weight: 600; font-size: .85rem; padding: .3rem; }
     .tk-more-btn:hover { text-decoration: underline; }
+    /* Timer buttons: all three on one row where there is room, else End day above Break and Lunch. */
+    .wave-main #entryTimer .entry-btns { display: flex; flex-flow: row wrap; gap: .5rem; container-type: inline-size; }
+    .wave-main #entryTimer .entry-btns .btn { flex: 1 1 0; min-width: 0; min-height: 44px; margin: 0; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: .45rem .5rem; font-size: .86rem; line-height: 1.2; }
+    .wave-main #entryTimer .entry-btns .btn.d-none { display: none; }
+    .wave-main #entryTimer .entry-btns #trackBtn { flex-grow: 1.5; }
+    .wave-main #entryTimer .entry-btns #discardBtn { flex-basis: 100%; }
+    @container (max-width: 359px) {
+      .wave-main #entryTimer .entry-btns #trackBtn, .wave-main #entryTimer .entry-btns #saveHereBtn { flex-basis: 100%; }
+    }
     .tk-more { width: min(430px, calc(100vw - 2rem)); max-height: calc(100vh - 3rem); border: 0; border-radius: 14px; padding: 1rem 1.15rem 1.15rem; box-shadow: 0 24px 60px rgba(16,24,40,.3); }
     .tk-more::backdrop { background: rgba(16,24,40,.45); }
     .tk-more-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .5rem; }
@@ -65,6 +74,7 @@
     #manualCard .form-label { margin: .35rem 0 .15rem; }
     #manualCard .entry-total { margin-top: .35rem; padding: .45rem .6rem; font-size: .88rem; }
   </style>
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -78,10 +88,10 @@
   <div class="row justify-content-center" style="background-color: #ffffff;">
     <div class="col-12 d-flex justify-content-center" style="background-color: #ffffff;">
       <div class="form-wrapper">
-        <div class="entry-head"><h2 class="form-title" th:text="${teamMode} ? 'Add an entry for a team member' : 'Create productivity entry'">Create productivity entry</h2><p th:text="${teamMode} ? 'Pick the person, the work they did and their times.' : 'Start the timer, take breaks as they happen, and press End day to save. Forgot to track? Use Manual entry.'">Start the timer.</p></div>
+        <div class="entry-head"><h2 class="form-title" th:text="${teamMode} ? 'Add an entry for a team member' : 'Create productivity entry'">Create productivity entry</h2><p th:text="${teamMode} ? 'Pick the person, the work they did and their times.' : 'Start the timer, take breaks as they happen, and press End day to save. For a holiday or leave today or ahead, pick the Company Downtime task. For a passed day, use Backfill Requests.'">Start the timer.</p></div>
         <div class="alert alert-warning" role="alert" id="onLeave" th:if="${leaveNow != null}">
           <strong th:text="'You are on ' + ${leaveNow.leaveType} + ' until ' + ${leaveNow.toDate} + '.'">You are on leave.</strong>
-          <span th:text="' You will be able to work once your leave is over, from ' + ${leaveNow.backOn} + '. Your supervisor or an admin can resume you earlier.'"> You can work once your leave is over.</span>
+          <span> If you do work, you can still record it.</span>
         </div>
         <div class="emp-continue" data-hide-if-tracking th:if="${continueEntry != null and teamMode != true}">
           <span class="emp-continue-ico"><i class="fas fa-rotate-right"></i></span>
@@ -115,7 +125,7 @@
                 </select>
                 <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('employeeId')}" th:errors="*{employeeId}"></div>
               </div>
-              <details id="assignBox" class="mb-3" th:if="${teamMode == true and canOrganise == true}" hidden>
+              <details id="assignBox" class="mb-3" th:if="${teamMode == true and (currentRoleKey == 'admin' or currentRoleKey == 'superadmin')}" hidden>
                 <summary class="fw-semibold" style="color:#304675">Assign more work to this person</summary>
                 <div class="d-flex flex-wrap gap-2 mt-2">
                   <div class="flex-fill" style="min-width:12rem"><select class="form-select" id="assignProject" aria-label="Project to assign from"></select></div>
@@ -194,9 +204,9 @@
 
             <!-- Right: the timer -->
             <aside class="entry-side">
-              <div class="entry-mode" role="tablist" aria-label="How to record time" th:classappend="${teamMode} ? 'd-none'">
+              <div class="entry-mode" role="tablist" aria-label="How to record time" th:classappend="${teamMode == true or !(currentRoleKey == 'admin' or currentRoleKey == 'superadmin')} ? 'd-none'">
                 <button type="button" role="tab" id="modeAuto" class="is-on" aria-selected="true"><i class="fas fa-stopwatch"></i> Automatic timer</button>
-                <button type="button" role="tab" id="modeManual" aria-selected="false"><i class="fas fa-keyboard"></i> Manual entry</button>
+                <button type="button" role="tab" id="modeManual" aria-selected="false" th:hidden="${!(teamMode == true or currentRoleKey == 'admin' or currentRoleKey == 'superadmin')}"><i class="fas fa-keyboard"></i> Manual entry</button>
               </div>
 
               <div class="entry-timer tk" id="manualCard" hidden>
@@ -208,7 +218,7 @@
                     <option value="">Choose the type of leave</option>
                     <option th:each="t : ${leaveTypes}" th:value="${t}" th:text="${t}" th:selected="${t == productivityForm.leaveType}"></option>
                   </select>
-                  <label for="leaveDays" class="form-label">Number of working days on leave, starting today</label>
+                  <label for="leaveDays" class="form-label">Number of working days on leave, starting on the date below</label>
                   <input type="number" id="leaveDays" name="leaveDays" class="form-control" min="1" max="60" value="1" th:value="${productivityForm.leaveDays != null ? productivityForm.leaveDays : 1}" disabled />
                   <small class="entry-read" id="leaveRead"></small>
                 </div>
@@ -226,6 +236,7 @@
                 <div class="entry-late" id="lateBox" th:hidden="${!#fields.hasErrors('lateReason') and (productivityForm.lateReason == null or productivityForm.lateReason.isEmpty())}">
                   <div class="entry-late-head"><span class="wv-pill late">Late entry</span> <span id="lateDays"></span></div>
                   <p>This day has passed, so the entry is marked <b>Late</b> in your logs and for your supervisor.</p>
+                  <p id="approvalNote" class="text-danger" hidden><b>More than 2 days ago.</b> It is not saved straight away: it goes to your supervisor (or your project manager, or an admin) for approval and only appears in your logs once approved. Follow it under Backfill Requests.</p>
                   <label for="lateReason" class="form-label">Why was it not entered on the day?</label>
                   <textarea id="lateReason" name="lateReason" class="form-control" rows="2" maxlength="300" placeholder="e.g. Forgot to start the timer; was in training" th:text="*{lateReason}"></textarea>
                   <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('lateReason')}" th:errors="*{lateReason}"></div>
@@ -273,6 +284,10 @@
                   </button>
                 </div>
                 <button type="button" id="typingBtn" class="tk-type" hidden></button>
+                <label class="tk-same small d-flex align-items-start gap-2 justify-content-center mt-2" th:unless="${teamMode == true}">
+                  <input type="checkbox" class="form-check-input mt-0" id="tkSameShift" name="sameShift" value="true">
+                  <span>Night shift: add hours after midnight to the day my shift started</span>
+                </label>
                 <div class="tk-night" id="tkNight" hidden></div>
                 <div id="trackAlert" class="d-none" role="alert"></div>
 
@@ -566,7 +581,7 @@
           history.replaceState(null, '', '/supervisor/team-entry' + (owner.value ? '?employeeId=' + owner.value : ''));
           reloadWork(); loadAssignable();
         });
-        document.getElementById('assignBtn').addEventListener('click', () => {
+        document.getElementById('assignBtn')?.addEventListener('click', () => {
           const work = assignSelect.value ? openWork[assignSelect.value] : null;
           if (!work) { showToast('Choose the subtask to assign.'); return; }
           const role = document.getElementById('waveRole'), name = `${work.project} > ${work.task} > ${work.subtask}`;
@@ -1334,14 +1349,21 @@
       $('mDate').max = day(today); $('mDate').min = day(first); $('mDate').value = day(today);
       // Planned leave is booked for today or later, unplanned up to tomorrow, everything else for the last 31 days.
       const taskBox = $('assignedTask');
-      taskBox.addEventListener('change', () => {
+      // A holiday or leave under the Company Downtime task.
+      function isDayOff() {
+        const label = (box) => (((box && box.options[box.selectedIndex]) || {}).textContent || '').split(' [')[0].trim();
+        return label($('assignedTask')) === 'Company Downtime' && /^(public holiday|.* leave)$/i.test(label($('assignedSubtask')));
+      }
+      function setRange() {
         const picked = taskBox.options[taskBox.selectedIndex];
-        const name = picked ? picked.textContent.trim() : '', planned = name === 'Annual_Planned';
+        const name = picked ? picked.textContent.trim() : '', planned = name === 'Annual_Planned' || isDayOff();
         const ahead = new Date(), tomorrow = new Date(); ahead.setDate(today.getDate() + 365); tomorrow.setDate(today.getDate() + 1);
         $('mDate').min = day(planned ? today : first);
         $('mDate').max = day(planned ? ahead : name === 'Annual_Unplanned' ? tomorrow : today);
         if ($('mDate').value < $('mDate').min || $('mDate').value > $('mDate').max) $('mDate').value = day(today);
-      });
+      }
+      taskBox.addEventListener('change', setRange);
+      $('assignedSubtask').addEventListener('change', setRange);
       const pad = (n) => String(n).padStart(2, '0');
       const hm = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
 
@@ -1535,7 +1557,11 @@
         $('leaveBox').hidden = !away;
         $('leaveDays').disabled = !away;
         $('leaveType').disabled = !away;
-        $('mDate').readOnly = away;               // leave always starts today
+        // Leave can start on any day from a month back to a year ahead. A past start goes for approval.
+        if (away) {
+          const ahead = new Date(); ahead.setDate(ahead.getDate() + 365);
+          $('mDate').min = day(first); $('mDate').max = day(ahead);
+        } else if (taskBox.selectedIndex >= 0) { setRange(); }
         if (!away) {
           if (before) { Object.keys(DAY_OFF).forEach((id) => { $(id).value = before[id]; }); before = null; changed(); }
           if (leaveForced && !team) { leaveForced = false; setMode(false); store(); }
@@ -1546,7 +1572,7 @@
             if (window.WaveToast) WaveToast.error('The timer is running. Press End day first, then enter the leave.');
           } else { leaveForced = true; setMode(true); }
         }
-        $('mDate').value = day(new Date());
+        if (!$('mDate').value) $('mDate').value = day(new Date());
         if (!before) {
           before = {};
           Object.keys(DAY_OFF).forEach((id) => { before[id] = $(id).value; $(id).value = DAY_OFF[id]; });
@@ -1555,34 +1581,28 @@
         }
         // Same count as the server: working days from today, Saturdays and Sundays skipped.
         let left = Math.min(60, Math.max(1, parseInt($('leaveDays').value, 10) || 1));
-        const d = new Date(); d.setHours(0, 0, 0, 0);
+        const d = new Date($('mDate').value + 'T00:00:00'); if (isNaN(d)) d.setTime(Date.now()); d.setHours(0, 0, 0, 0);
+        const startsOn = new Date(d);
         let last = null;
         for (; left > 0; d.setDate(d.getDate() + 1)) { if (d.getDay() % 6 !== 0) { last = new Date(d); left--; } }
         const back = new Date(last); do { back.setDate(back.getDate() + 1); } while (back.getDay() % 6 === 0);
-        $('leaveRead').textContent = 'Away today to ' + day(last) + ' (weekends not counted). You can work again from ' + day(back) + '.';
+        $('leaveRead').textContent = 'Away from ' + day(startsOn) + ' to ' + day(last) + ' (weekends not counted). You can work again from ' + day(back) + '.';
       }
       ['assignedProject', 'assignedTask', 'assignedSubtask', 'leaveDays', 'leaveType', 'mDate'].forEach((id) => $(id).addEventListener('change', leaveFields));
       $('leaveDays').addEventListener('input', leaveFields);
       // Away today: nothing to fill in. A timer that is still running can still be ended.
-      if ($('onLeave') && !localStorage.getItem('waveTrackingState')) { form.inert = true; form.style.opacity = '.45'; }
 
-      // Company Downtime means the person is not working, so there is nothing to time: it is typed by hand.
-      const projectBox = $('assignedProject'), autoTab = $('modeAuto');
-      let forced = false, working = '';          // the last project that was real work
-      projectBox.addEventListener('change', () => {
-        const picked = projectBox.options[projectBox.selectedIndex];
-        const off = !!picked && picked.textContent.trim() === 'Company Downtime';
+      // A holiday or leave is a day off, so there is nothing to time: it is entered by date.
+      const offBox = $('assignedSubtask'), autoTab = $('modeAuto');
+      let forced = false;
+      offBox.addEventListener('change', () => {
+        const off = isDayOff();
         if (off && !team && localStorage.getItem('waveTrackingState')) {   // a team entry is never timed here
-          if (window.WaveToast) WaveToast.error('The timer is running. Press End day before choosing Company Downtime.');
-          if (projectBox.tomselect) { if (working) projectBox.tomselect.setValue(working); else projectBox.tomselect.clear(); }
-          else projectBox.value = working;
+          if (window.WaveToast) WaveToast.error('The timer is running. Press End day before choosing a holiday or leave.');
+          if (offBox.tomselect) offBox.tomselect.clear(); else offBox.value = '';
           return;
         }
-        if (!off && projectBox.value) working = projectBox.value;
         autoTab.disabled = off;
-        autoTab.title = off ? 'The timer is off for Company Downtime' : '';
-        autoTab.style.opacity = off ? '.45' : '';
-        autoTab.style.cursor = off ? 'not-allowed' : '';
         if (off && !manual) { forced = true; setMode(true); changed(); }
         else if (!off && forced && !team) { forced = false; setMode(false); store(); }
       });
@@ -1653,8 +1673,23 @@
           : '<i class="fas fa-keyboard"></i> Start typing practice' + (ms >= 60000 ? ' (so far ' + Math.floor(ms / 60000) + ' min)' : '');
         const from = run && run.startMs ? run.startMs : (wait ? wait.startMs : null);
         const crossed = from && new Date(from).toDateString() !== new Date().toDateString();
-        night.hidden = !crossed;
-        if (crossed) night.textContent = 'Night shift: this is counted under ' + day(new Date(from)) + ', the day you started.';
+        // Restarted after midnight with the box ticked: it goes under the evening before.
+        const moved = !crossed && same && same.checked && new Date(from || Date.now()).getHours() < 12;
+        const shiftDay = new Date(from || Date.now());
+        if (moved) shiftDay.setDate(shiftDay.getDate() - 1);
+        night.hidden = !(crossed || moved);
+        if (crossed || moved) night.textContent = 'Night shift: this is counted under ' + day(shiftDay) + ', the day your shift started.';
+      }
+      // The tick is remembered for one shift, so reloading the page does not lose it.
+      const same = $('tkSameShift');
+      if (same) {
+        const kept = read('waveSameShift');
+        same.checked = !!kept && Date.now() - kept.at < 16 * 36e5;
+        same.addEventListener('change', () => {
+          if (same.checked) localStorage.setItem('waveSameShift', JSON.stringify({ at: Date.now() }));
+          else localStorage.removeItem('waveSameShift');
+          draw();
+        });
       }
       btn.addEventListener('click', () => {
         const t = typing();
@@ -1697,17 +1732,20 @@
       if (!d || !box) return;
       const days = document.getElementById('lateDays'), why = document.getElementById('lateReason');
       const today = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
-      const isLeave = () => /leave/i.test(((document.getElementById('assignedSubtask') || {}).selectedOptions || [{}])[0]?.text || '');
+      const subText = () => (((document.getElementById('assignedSubtask') || {}).selectedOptions || [{}])[0]?.text || '').trim().toLowerCase();
+      const isLeaveDays = () => subText().split(' [')[0].trim() === 'leave days';
+      const note = document.getElementById('approvalNote');
       const check = () => {
         const manual = (document.getElementById('entryMode') || {}).value === 'MANUAL';
         let n = 0;
-        if (manual && d.value && !isLeave()) {
+        if (manual && d.value) {
           const [y, m, dd] = d.value.split('-').map(Number);
           n = Math.round((today() - new Date(y, m - 1, dd)) / 864e5);
         }
         box.hidden = n <= 0 && !box.querySelector('.invalid-feedback');
         if (days) days.textContent = n > 0 ? (n === 1 ? '1 day after the work' : n + ' days after the work') : '';
-        if (why) why.required = n > 0;
+        if (note) note.hidden = n <= 2;
+        if (why) why.required = n > 0 && !(isLeaveDays() && n <= 2);
       };
       ['input', 'change'].forEach((e) => d.addEventListener(e, check));
       document.addEventListener('click', (e) => { if (e.target.closest('#modeAuto,#modeManual')) setTimeout(check, 0); });

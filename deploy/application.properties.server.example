@@ -63,3 +63,27 @@ spring.mail.properties.mail.smtp.timeout=10000
 spring.mail.properties.mail.smtp.writetimeout=10000
 
 # Do NOT add wave.seed.* here: the made-up test data and the downtime seeder must stay off on live.
+
+# --- Behind a load balancer (see docs/SCALING.md). Leave commented out for a single server. ---
+# Use the visitor's address from the load balancer, not the load balancer's own (needed for login limits and logs).
+#server.forward-headers-strategy=native
+# Shared sign-ins, caches and login counters. Required with two or more servers.
+#wave.redis.enabled=true
+#spring.data.redis.host=CHANGE_ME
+#spring.data.redis.port=6379
+#spring.data.redis.ssl.enabled=true
+#spring.data.redis.password=CHANGE_ME
+# Database connections per server (keep servers x this below the database's max_connections).
+#spring.datasource.hikari.maximum-pool-size=30
+
+# Smaller pages and style sheets over the network.
+server.compression.enabled=true
+
+# "Sign in with Google" (only registered, active accounts). Needs an https:// address with a domain name.
+# In Google Cloud add the redirect URI <your address>/login/oauth2/code/google
+#wave.google.client-id=CHANGE_ME
+#wave.google.client-secret=CHANGE_ME
+
+# Sign in with Google (SAML). Needs HTTPS. Metadata file is downloaded from Google Admin; its certificate expires April 2027.
+# wave.saml.metadata=file:/opt/wave/GoogleIDPMetadata_wave.xml
+# wave.saml.base-url=https://15.207.19.11

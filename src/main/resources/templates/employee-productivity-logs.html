@@ -10,7 +10,7 @@
   <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
   <style>
     .wave-main .emp-hero, .wave-main .emp-kpis, .wave-main .table-wrapper { width: 100%; max-width: none; margin-left: 0; margin-right: 0; }
     @media (min-width: 992px) { .wave-main .emp-kpis { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } }
@@ -20,7 +20,16 @@
     .period-tabs button { border: 0; background: transparent; }
     .custom-range { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .6rem; margin-bottom: .75rem; }
     .custom-range[hidden] { display: none; }
+    /* Related values share a cell, so the table fits the screen without sideways scrolling. */
+    @media (min-width: 641px) { .wave-main table.table.log-table thead th, .wave-main table.table.log-table tbody td { padding: .55rem .65rem !important; } }
+    .wave-main table.log-table td.log-work { text-align: left !important; min-width: 220px; }
+    .log-main, .log-sub { display: block; }
+    .log-table .is-mono, .log-table .is-num { white-space: nowrap; }
+    .log-sub { font-size: .78rem; color: #667085; }
+    .log-work .log-main { font-weight: 600; }
+    @media (max-width: 640px) { .wave-main table.log-table td.log-work { min-width: 0; } .wave-main table.log-table td > div { text-align: right; } .log-table .is-mono { white-space: normal; } }
   </style>
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -121,41 +130,47 @@
       </form>
 
       <div class="table-responsive">
-        <table class="table custom-table" data-wv-tools-off>
+        <table class="table custom-table log-table" data-wv-tools-off>
           <thead>
             <tr>
               <th>Date</th>
-              <th>Day</th>
-              <th>Project</th>
-              <th>Task</th>
-              <th>Subtask</th>
-              <th>Start</th>
-              <th>End</th>
-              <th>Night shift</th>
-              <th>Breaks</th>
+              <th>Work</th>
+              <th>Time</th>
               <th>Duration</th>
               <th>Units</th>
               <th>Units / hr</th>
-              <th>Target / hr</th>
               <th>Result</th>
               <th>Notes</th>
             </tr>
           </thead>
           <tbody>
             <tr th:each="log : ${logPage.content}">
-              <td class="is-mono"><span th:text="${log.date}">Date</span> <span class="wv-pill" th:if="${log.entryMode == 'MANUAL'}">Manual</span> <span class="wv-pill late" th:if="${log.late}" th:attr="title='Entered on ' + ${#temporals.format(log.recordedAt, 'd MMM yyyy, HH:mm')} + ' (' + ${log.daysLate} + (${log.daysLate == 1} ? ' day' : ' days') + ' after the work)' + (${log.lateReason != null and !log.lateReason.isEmpty()} ? '. Reason: ' + ${log.lateReason} : '')">Late</span></td>
-              <td th:text="${#strings.capitalize(#strings.toLowerCase(log.date.dayOfWeek))}">Monday</td>
-              <td th:text="${log.getProjectName()}">Project</td>
-              <td th:attr="title=${#strings.listJoin(log.subtask.getTaskNames(), ', ')}" th:text="${log.subtask.getTaskNames().isEmpty() ? '-' : log.subtask.getTaskNames().get(0)}">Task</td>
-              <td th:text="${log.subtask.subtaskName}">Subtask</td>
-              <td class="is-mono" th:text="${log.startTime}">Start</td>
-              <td class="is-mono"><span th:text="${log.endTime}">End</span> <span class="wv-pill" th:if="${log.endTime.isBefore(log.startTime)}" title="Finished the next day">+1 day</span></td>
-              <td th:text="${log.nightShift} ? 'Yes' : 'No'">No</td>
-              <td class="is-mono" th:text="${log.breaksShown == ''} ? '-' : ${log.breaksShown}">-</td>
-              <td class="is-mono"><span th:text="${log.formattedDuration}">Duration</span> <span class="wv-pill" th:if="${log.typingPracticeText != ''}" th:text="'Typing ' + ${log.typingPracticeText}"></span></td>
+              <td class="is-mono"><div>
+                <span class="log-main" th:text="${log.date}">Date</span>
+                <span class="log-sub" th:text="${#strings.capitalize(#strings.toLowerCase(log.date.dayOfWeek))}">Monday</span>
+                <span class="wv-pill" th:if="${log.backfill}" th:attr="title=${log.lateReason}">Backfill</span>
+                <span class="wv-pill" th:if="${log.entryMode == 'MANUAL' and !log.backfill}">Manual</span>
+                <span class="wv-pill late" th:if="${log.late and !log.backfill}" th:attr="title='Entered on ' + ${#temporals.format(log.recordedAt, 'd MMM yyyy, HH:mm')} + ' (' + ${log.daysLate} + (${log.daysLate == 1} ? ' day' : ' days') + ' after the work)' + (${log.lateReason != null and !log.lateReason.isEmpty()} ? '. Reason: ' + ${log.lateReason} : '')">Late</span>
+              </div></td>
+              <td class="log-work"><div>
+                <span class="log-main" th:text="${log.getProjectName()}">Project</span>
+                <span class="log-sub" th:attr="title=${#strings.listJoin(log.subtask.getTaskNames(), ', ')}" th:text="${(log.subtask.getTaskNames().isEmpty() ? '' : log.subtask.getTaskNames().get(0) + ' › ') + log.subtask.subtaskName}">Task › Subtask</span>
+              </div></td>
+              <td class="is-mono"><div>
+                <span class="log-main" th:text="${log.startTime + ' – ' + log.endTime}">Start – End</span>
+                <span class="wv-pill" th:if="${log.endTime.isBefore(log.startTime)}" title="Finished the next day">+1 day</span>
+                <span class="wv-pill" th:if="${log.nightShift}">Night shift</span>
+              </div></td>
+              <td class="is-mono"><div>
+                <span class="log-main" th:text="${log.formattedDuration}">Duration</span>
+                <span class="log-sub" th:if="${log.breaksShown != ''}" th:text="'Break ' + ${log.breaksShown}"></span>
+                <span class="wv-pill" th:if="${log.typingPracticeText != ''}" th:text="'Typing ' + ${log.typingPracticeText}"></span>
+              </div></td>
               <td class="is-num" th:text="${log.unitsCompleted}">Units</td>
-              <td class="is-num" th:text="${!log.subtask.measured or log.duration.zero} ? '-' : ${#numbers.formatDecimal(log.unitsPerHour, 1, 2)}">0</td>
-              <td class="is-num" th:text="${log.subtask.measured and log.subtask.targetProductivity > 0} ? ${log.subtask.targetProductivity} : '-'">Target</td>
+              <td class="is-num"><div>
+                <span class="log-main" th:text="${!log.subtask.measured or log.duration.zero} ? '-' : ${#numbers.formatDecimal(log.unitsPerHour, 1, 2)}">0</span>
+                <span class="log-sub" th:if="${log.subtask.measured and log.subtask.targetProductivity > 0}" th:text="'Target ' + ${log.subtask.targetProductivity}">Target</span>
+              </div></td>
               <td th:with="r=${log.result}"><span th:if="${r.label != '-'}" class="wv-pill" th:classappend="${r.tone}" th:attr="title=${r.hint}" th:text="${r.label}">Result</span><span th:if="${r.label == '-'}" class="text-muted">-</span></td>
               <td class="emp-note" th:attr="title=${log.notes}" th:text="${log.notes}">Note</td>
             </tr>

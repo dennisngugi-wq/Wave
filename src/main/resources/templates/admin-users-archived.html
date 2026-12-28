@@ -14,7 +14,8 @@
         .disabled-link { pointer-events: none; cursor: not-allowed; opacity: 0.5; text-decoration: none; }
     </style>
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -42,7 +43,7 @@
               <td><span class="wt-arch">Archived</span></td>
               <td class="wt-acts"><div class="row-links">
                 <button type="button" class="btn btn-sm btn-primary" th:if="${r.editable}" data-wc-post="true" th:attr="data-wc-url=@{'/admin/users/' + ${r.id} + '/restore'}" data-wc-title="Restore this account?" data-wc-text="It returns to the lists and they can sign in again." data-wc-yes="Restore">Restore</button>
-                <button type="button" class="wt-sq wt-del" title="Delete permanently" aria-label="Delete permanently" th:if="${r.editable}" data-wc-post="true" th:attr="data-wc-url=@{'/admin/users/' + ${r.id} + '/delete'}" data-wc-title="Delete this account permanently?" data-wc-text="This cannot be undone. Accounts with work records cannot be deleted." data-wc-yes="Delete permanently"><i class="fas fa-trash-alt"></i></button>
+                <button type="button" class="wt-sq wt-del js-del" title="Delete permanently" aria-label="Delete permanently" th:if="${r.editable and managesAdmins}" th:attr="data-id=${r.id},data-name=${r.name}"><i class="fas fa-trash-alt"></i></button>
               </div></td>
             </tr>
           </tbody>
@@ -64,6 +65,7 @@
 
     <div th:replace="~{fragments/form-errors :: formErrors}"></div>
   <script th:src="@{/js/toast.js}"></script>
+  <th:block th:if="${managesAdmins}" th:replace="~{fragments/delete-users :: box(true, 0)}"></th:block>
 </body>
 
 </html>

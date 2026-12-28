@@ -4,14 +4,15 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>WAVE | Add Employee</title>
+    <title>WAVE | Add Associate</title>
     <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
     <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
     <script src="/vendor/jquery/jquery-3.6.0.min.js"></script>
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
     
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -26,54 +27,48 @@
         <!-- Add Employee Form -->
         <div class="form-wrapper">
             <h4><span th:text="${edit != null} ? 'Edit Employee' : 'Add Employee'">Add New Sub Task</span></h4>
-            <form th:action="@{/supervisor/add-employee}" th:object="${employeeForm}" method="post" novalidate>
+            <div class="alert alert-info" role="status" th:if="${noSubtasks}">
+                <strong>No projects to put people on yet.</strong>
+                An associate is put on an open project, and none is assigned to you.
+                Ask an admin to make you a project supervisor (Team Leads), or an office supervisor.
+            </div>
+            <form th:unless="${noSubtasks}" th:action="@{/supervisor/add-employee}" th:object="${employeeForm}" method="post" novalidate>
                 <input type="hidden" th:field="*{id}" />
-                <div class="mb-3">
+                <div class="mb-3" data-section="Person" data-hint="Who they are and how they sign in.">
                     <label class="form-label">Full Name</label>
                     <input type="text" th:field="*{fullName}" class="form-control" placeholder="Enter full name"
 />
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-3" data-section="Person" data-hint="Who they are and how they sign in.">
                     <label class="form-label">Staff ID</label>
                     <input type="text" th:field="*{employeeId}" class="form-control" placeholder="Enter Staff ID"
 />
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-3" data-section="Person" data-hint="Who they are and how they sign in.">
                     <label class="form-label">Email</label>
                     <input type="email" th:field="*{email}" class="form-control" placeholder="Enter email"/>
                 </div>
 
-                <div class="mb-3">
-                    <label class="form-label">Assign Subtasks</label>
-                    <select th:field="*{subtaskIds}" id="subtaskSelect" multiple class="form-select">
-                        <option th:each="subtask : ${subtasks}" th:value="${subtask.id}" th:text="|${subtask.getProjectNames().size() > 0 
-                    ? subtask.getProjectNames().get(0) 
-                    : 'N/A'}${subtask.getProjectNames().size() > 1 
-                    ? ' ...' 
-                    : ''} - 
-                 ${subtask.getTaskNames().size() > 0 
-                    ? subtask.getTaskNames().get(0) 
-                    : 'N/A'}${subtask.getTaskNames().size() > 1 
-                    ? ' ...' 
-                    : ''} - 
-                 ${subtask.subtaskName}|" th:title="${
-                    (subtask.getProjectNames().size() > 1 ? 
-                        'Projects: ' + #strings.listJoin(subtask.getProjectNames(), ', ') : '') 
-                    + 
-                    (subtask.getTaskNames().size() > 1 ? 
-                        (subtask.getProjectNames().size() > 1 ? ' | ' : '') +
-                        'Tasks: ' + #strings.listJoin(subtask.getTaskNames(), ', ')
-                        : '')
-                }" th:selected="${employeeForm.subtaskIds != null} ? ${employeeForm.subtaskIds.contains(subtask.id)} : false">
-                        </option>
+                <div class="mb-3 pf-wide" data-section="Work" data-hint="Put them on projects. They then choose their own tasks and subtasks.">
+                    <label class="form-label" for="projectIds">Projects</label>
+                    <select name="projectIds" id="projectIds" multiple class="form-select" data-placeholder="Search by project code or name">
+                        <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.projectName}"
+                                th:selected="${employeeForm.projectIds != null and employeeForm.projectIds.contains(p.id)}"></option>
+                    </select>
+                </div>
+                <div class="mb-3 pf-wide" th:if="${mayLimit}" data-section="Only these (optional)" data-hint="For someone who should work on one task or subtask and see nothing else.">
+                    <label class="form-label" for="limits">Limit to these tasks or subtasks</label>
+                    <select name="limits" id="limits" multiple class="form-select" data-placeholder="Leave empty to let them choose">
+                        <option th:each="l : ${limitChoices}" th:value="${l.value}" th:text="${l.label}"
+                                th:selected="${employeeForm.limits != null and employeeForm.limits.contains(l.value)}"></option>
                     </select>
                 </div>
 
 
                 <button type="submit" class="btn btn-custom text-white">
-                    <span th:text="${edit != null} ? 'Edit Employee' : 'Add Employee'">Add Employee</span>
+                    <span th:text="${edit != null} ? 'Edit Employee' : 'Add Employee'">Add Associate</span>
                 </button>
             </form>
 

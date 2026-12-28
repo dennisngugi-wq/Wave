@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Batch Client Upload</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+</head>
+
+<body>
+  <div class="container" style="padding: 0;">
+    <!-- Header -->
+    <div th:replace="~{fragments/topbar :: topbar}"></div>
+    <div class="wave-shell">
+      <div th:replace="~{fragments/sidebar :: menu}"></div>
+      <main class="wave-main">
+
+    <!-- Batch Upload Form -->
+    <div class="form-wrapper">
+      <h4>Batch upload clients</h4>
+      <form data-done="/admin/view-clients" enctype="multipart/form-data" method="post" th:action="@{/admin/batch-upload-clients}" novalidate>
+        <div class="mb-3">
+          <label for="batchFile" class="form-label">Client list (.xlsx)</label>
+          <input type="file" class="form-control" name="batchFile" id="batchFile" accept=".xlsx, .xls">
+          <div class="form-text">Columns: Service Lines, Client ID &amp; Name, Project ID &amp; Name. New clients and projects are added; nothing is deleted.
+            <a href="/admin/data-sources/sample/clients" data-no-loader download>Download sample</a></div>
+        </div>
+        <button type="submit" class="btn btn-custom text-white">Upload Clients</button>
+      </form>
+    </div>
+
+    <!-- Footer -->
+      </main>
+    </div>
+    <div class="sb-backdrop" id="sbBackdrop"></div>
+
+    <div class="row footer">
+      <div class="col-12">
+        Work Analytics Value Evaluation Tool<br />
+        Copyright &copy; 2025 by Digital Divide Data.<br />
+        All Rights Reserved.
+      </div>
+    </div>
+  </div>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+  <script th:src="@{/js/wave-upload.js}" defer></script>
+</body>
+
+</html>

@@ -40,7 +40,7 @@ public class ReportGeneratorService {
 
 	@Async
 	@Transactional
-	public void generateReportAsync(Long jobId) {
+	public void generateReportAsync(Long jobId, java.util.Set<Long> projects) {
 		Optional<ReportJob> jobOp = jobRepo.findById(jobId);
 
 		if (jobOp.isPresent()) {
@@ -53,9 +53,8 @@ public class ReportGeneratorService {
 				Subtask subtask = subtaskRepo.findByIdWithEmployees(job.getSubtaskId())
 						.orElseThrow(() -> new RuntimeException("Subtask or employee productivity not found"));
 
-				String projectName = subtask.getProjectNames().get(0);
 				String taskName = subtask.getTaskNames().get(0);
-				List<Employee> employees = subtask.getEmployees();
+				List<Employee> employees = ReportPeople.of(productivityRepo, subtask, job.getStartDate(), job.getEndDate(), projects);
 
 				Set<Supervisor> supervisors = subtask.getSupervisors();
 
@@ -77,22 +76,23 @@ public class ReportGeneratorService {
 					int rowIdx = 0;
 					Row headerRow = sheet.createRow(rowIdx++);
 
-					headerRow.createCell(0).setCellValue("Project Name");
-					headerRow.createCell(1).setCellValue("Task Name");
-					headerRow.createCell(2).setCellValue("Subtask Name");
-					headerRow.createCell(3).setCellValue("Staff ID");
-					headerRow.createCell(4).setCellValue("Employee Name");
-					headerRow.createCell(5).setCellValue("Supervisors");
-					headerRow.createCell(6).setCellValue("Report Start Date");
-					headerRow.createCell(7).setCellValue("Report End Date");
-					headerRow.createCell(8).setCellValue("Expected Target (units)");
-					headerRow.createCell(9).setCellValue("Units Completed");
-					headerRow.createCell(10).setCellValue("Total Duration (Hours)");
-					headerRow.createCell(11).setCellValue("Days Attended");
-					headerRow.createCell(12).setCellValue("Performance Percentage");
-					headerRow.createCell(13).setCellValue("Average Units/Hour");
-					headerRow.createCell(14).setCellValue("Avg Daily Time (Hours)");
-					headerRow.createCell(15).setCellValue("Remark Notes");
+					headerRow.createCell(0).setCellValue("Project ID");
+					headerRow.createCell(1).setCellValue("Project Name");
+					headerRow.createCell(2).setCellValue("Task Name");
+					headerRow.createCell(3).setCellValue("Subtask Name");
+					headerRow.createCell(4).setCellValue("Staff ID");
+					headerRow.createCell(5).setCellValue("Employee Name");
+					headerRow.createCell(6).setCellValue("Supervisors");
+					headerRow.createCell(7).setCellValue("Report Start Date");
+					headerRow.createCell(8).setCellValue("Report End Date");
+					headerRow.createCell(9).setCellValue("Expected Target (units)");
+					headerRow.createCell(10).setCellValue("Units Completed");
+					headerRow.createCell(11).setCellValue("Total Duration (Hours)");
+					headerRow.createCell(12).setCellValue("Days Attended");
+					headerRow.createCell(13).setCellValue("Performance Percentage");
+					headerRow.createCell(14).setCellValue("Average Units/Hour");
+					headerRow.createCell(15).setCellValue("Avg Daily Time (Hours)");
+					headerRow.createCell(16).setCellValue("Remark Notes");
 
 					LocalDate start = job.getStartDate();
 					LocalDate end = job.getEndDate();
@@ -103,9 +103,7 @@ public class ReportGeneratorService {
 //						List<Productivity> records = productivityRepo.findByEmployeeIdAndSubtaskIdAndDateBetween(
 //								employee.getId(), subtask.getId(), start, end);
 
-						List<Productivity> records = productivityRepo
-								.findByEmployeeIdAndAffectedSubtaskIdAndDateBetween(employee.getId(), subtask.getId(),
-										start, end);
+						List<Productivity> records = ReportPeople.entries(productivityRepo, employee, subtask, start, end, projects);
 						// Sum actual output
 						long totalUnits = records.stream().mapToLong(Productivity::getUnitsCompleted).sum();
 
@@ -118,24 +116,26 @@ public class ReportGeneratorService {
 						int daysAttended = (int) records.stream().map(Productivity::getDate).filter(d -> d != null)
 								.distinct().count();
 
+						String[] project = ReportProjects.of(subtask, records);
 						Row row = sheet.createRow(rowIdx++);
 						if (daysAttended < 1) {
-							row.createCell(0).setCellValue(projectName);
-							row.createCell(1).setCellValue(taskName);
-							row.createCell(2).setCellValue(subtask.getSubtaskName());
-							row.createCell(3).setCellValue(employee.getUsername());
-							row.createCell(4).setCellValue(employee.getFullName());
-							row.createCell(5).setCellValue(joinedSupervisorNames);
-							row.createCell(6).setCellValue(start.toString());
-							row.createCell(7).setCellValue(end.toString());
-							row.createCell(8).setCellValue(0);
-							row.createCell(9).setCellValue(totalUnits);
-							row.createCell(10).setCellValue(totalDurationHours);
-							row.createCell(11).setCellValue(daysAttended);
-							row.createCell(12).setCellValue(0);
+							row.createCell(0).setCellValue(project[0]);
+							row.createCell(1).setCellValue(project[1]);
+							row.createCell(2).setCellValue(taskName);
+							row.createCell(3).setCellValue(subtask.getSubtaskName());
+							row.createCell(4).setCellValue(employee.getUsername());
+							row.createCell(5).setCellValue(employee.getFullName());
+							row.createCell(6).setCellValue(joinedSupervisorNames);
+							row.createCell(7).setCellValue(start.toString());
+							row.createCell(8).setCellValue(end.toString());
+							row.createCell(9).setCellValue(0);
+							row.createCell(10).setCellValue(totalUnits);
+							row.createCell(11).setCellValue(totalDurationHours);
+							row.createCell(12).setCellValue(daysAttended);
 							row.createCell(13).setCellValue(0);
 							row.createCell(14).setCellValue(0);
-							row.createCell(15).setCellValue("Absent");
+							row.createCell(15).setCellValue(0);
+							row.createCell(16).setCellValue("Absent");
 							continue;
 						}
 
@@ -154,22 +154,23 @@ public class ReportGeneratorService {
 						String remark = (performance < 80) ? "Below Target"
 								: (performance >= 100) ? "Excellent" : "Meets Target";
 
-						row.createCell(0).setCellValue(projectName);
-						row.createCell(1).setCellValue(taskName);
-						row.createCell(2).setCellValue(subtask.getSubtaskName());
-						row.createCell(3).setCellValue(employee.getUsername());
-						row.createCell(4).setCellValue(employee.getFullName());
-						row.createCell(5).setCellValue(joinedSupervisorNames);
-						row.createCell(6).setCellValue(start.toString());
-						row.createCell(7).setCellValue(end.toString());
-						row.createCell(8).setCellValue(expectedTargetUnits);
-						row.createCell(9).setCellValue(totalUnits);
-						row.createCell(10).setCellValue(totalDurationHours);
-						row.createCell(11).setCellValue(daysAttended);
-						row.createCell(12).setCellValue(String.format("%.2f%%", performance));
-						row.createCell(13).setCellValue(String.format("%.2f", averageUnitsPerHour));
-						row.createCell(14).setCellValue(String.format("%.2f", avgDurationPerDayHours));
-						row.createCell(15).setCellValue(remark);
+						row.createCell(0).setCellValue(project[0]);
+						row.createCell(1).setCellValue(project[1]);
+						row.createCell(2).setCellValue(taskName);
+						row.createCell(3).setCellValue(subtask.getSubtaskName());
+						row.createCell(4).setCellValue(employee.getUsername());
+						row.createCell(5).setCellValue(employee.getFullName());
+						row.createCell(6).setCellValue(joinedSupervisorNames);
+						row.createCell(7).setCellValue(start.toString());
+						row.createCell(8).setCellValue(end.toString());
+						row.createCell(9).setCellValue(expectedTargetUnits);
+						row.createCell(10).setCellValue(totalUnits);
+						row.createCell(11).setCellValue(totalDurationHours);
+						row.createCell(12).setCellValue(daysAttended);
+						row.createCell(13).setCellValue(String.format("%.2f%%", performance));
+						row.createCell(14).setCellValue(String.format("%.2f", averageUnitsPerHour));
+						row.createCell(15).setCellValue(String.format("%.2f", avgDurationPerDayHours));
+						row.createCell(16).setCellValue(remark);
 					}
 
 					workbook.write(fos);

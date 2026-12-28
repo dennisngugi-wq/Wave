@@ -1,7 +1,6 @@
 /* Batch uploads: stay on the page and count 0-100% while the server works through the file. */
-(function () {
+window.WaveUpload = function (form) {
   'use strict';
-  var form = document.querySelector('form[enctype="multipart/form-data"][action*="batch"]');
   if (!form) return;
   var box = document.createElement('div');
   box.className = 'wt-up'; box.hidden = true;
@@ -50,4 +49,5 @@
       done(); box.classList.add('err'); draw('The upload did not finish. Check your connection and try again.');
     }
   });
-})();
+};
+window.WaveUpload(document.querySelector('.wave-main form[enctype="multipart/form-data"][action*="batch"]'));

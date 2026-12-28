@@ -1,0 +1,30 @@
+/* Set-up pages: data sources, login emails, Google sign-in. */
+.wf { max-width: 1100px; margin: 0 auto; padding: .5rem 0 1.5rem; display: grid; gap: 1rem; }
+.wf-head { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1.3rem 1.5rem; border-radius: 16px; color: #fff; background: linear-gradient(120deg, #304675, #46659f); }
+.wf-head > i { font-size: 1.3rem; width: 52px; height: 52px; border-radius: 14px; display: grid; place-items: center; background: rgba(255,255,255,.16); }
+.wf-head div { flex: 1; min-width: 220px; }
+.wf .wf-head h4 { margin: 0; font-weight: 700; color: #fff !important; }
+.wf-head p { margin: .25rem 0 0; opacity: .88; font-size: .9rem; }
+.wf-head .btn { border: 1px solid rgba(255,255,255,.55); color: #fff; font-size: .85rem; border-radius: 10px; }
+.wf-head .btn:hover { background: rgba(255,255,255,.15); color: #fff; }
+.wf-card { background: #fff; border: 1px solid #e6eaf1; border-radius: 16px; padding: 1.25rem 1.4rem; box-shadow: 0 8px 24px rgba(16,24,40,.05); min-width: 0; }
+.wf-card h5 { font-size: 1.02rem; font-weight: 700; margin: 0; color: #101828; }
+.wf-title { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .8rem; }
+.wf-title .wf-grow { margin-right: auto; display: flex; align-items: center; gap: .6rem; }
+.wf-title form { margin: 0; }
+.wf-pill { font-size: .72rem; font-weight: 700; border-radius: 999px; padding: .2rem .65rem; background: #eef2fa; color: #304675; white-space: nowrap; }
+.wf-pill.ok { background: #e7f6ec; color: #17693a; }
+.wf-pill.bad { background: #fff3e0; color: #92520a; }
+.wf-note { border-radius: 10px; padding: .7rem .9rem; font-size: .86rem; background: #f6f8fc; color: #475467; margin-bottom: .8rem; }
+.wf-note.bad { background: #fff8ec; color: #7a4a08; border: 1px solid #f6dfb5; }
+.wf-card details summary { cursor: pointer; font-weight: 600; font-size: .88rem; color: #304675; }
+.wf-row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-top: .7rem; }
+.wf-row .form-control { flex: 1; min-width: 220px; width: auto; }
+.wf-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; align-items: start; }
+.wf-steps { list-style: none; padding: 0; margin: .9rem 0 0; counter-reset: s; }
+.wf-steps li { counter-increment: s; position: relative; padding: 0 0 .9rem 2.3rem; font-size: .9rem; color: #475467; }
+.wf-steps li::before { content: counter(s); position: absolute; left: 0; top: -.1rem; width: 1.6rem; height: 1.6rem; border-radius: 50%; display: grid; place-items: center; font-size: .78rem; font-weight: 700; background: #eef2fa; color: #304675; }
+.wf-copy { display: flex; gap: .4rem; margin-top: .4rem; }
+.wf-copy input { flex: 1; min-width: 0; font-family: monospace; font-size: .8rem; }
+.wf .btn-main { background: #304675; border-color: #304675; color: #fff; font-weight: 600; }
+.wf .btn-main:hover { background: #263a63; color: #fff; }

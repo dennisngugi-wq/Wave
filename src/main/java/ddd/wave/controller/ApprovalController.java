@@ -24,6 +24,9 @@ public class ApprovalController {
 	private final ApprovalService approvals;
 	private final UserRepository users;
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.repo.ApprovalRightRepository rights;
+
 	public ApprovalController(ApprovalService approvals, UserRepository users) {
 		this.approvals = approvals;
 		this.users = users;
@@ -143,14 +146,88 @@ public class ApprovalController {
 				.map(u -> new AdminRow(u.getId(), u.getUsername(), u.getFullName(), u.getEmail(), u.getOffice(), u.isActive()))
 				.sorted((a, b) -> String.valueOf(a.name()).compareToIgnoreCase(String.valueOf(b.name()))).toList());
 		model.addAttribute("offices", List.of(Office.NBO, Office.PNH, Office.VTE, Office.OTHER));
+		model.addAttribute("crowded", officeAdmins.crowded());
 		model.addAttribute("canChange", canPlace(principal));
+		User me = users.findByUsername(principal.getName()).orElse(null);
+		var all = users.findAll();
+		var byId = all.stream().collect(java.util.stream.Collectors.toMap(u -> (long) u.getId(), u -> u));
+		model.addAttribute("grants", rights.findAll().stream().filter(g -> byId.containsKey(g.getUserId()))
+				.map(g -> { User u = byId.get(g.getUserId()); return new Grant(g.getUserId(), u.getFullName(), kindOf(u), u.getOffice(), g.isWork(), g.isPeople(), mayGrant(me, u)); })
+				.sorted((a, b) -> String.valueOf(a.name()).compareToIgnoreCase(String.valueOf(b.name()))).toList());
+		model.addAttribute("candidates", all.stream().filter(u -> mayGrant(me, u))
+				.map(u -> new Grant(u.getId(), u.getFullName(), kindOf(u), u.getOffice(), false, false, true))
+				.sorted((a, b) -> String.valueOf(a.name()).compareToIgnoreCase(String.valueOf(b.name()))).toList());
+		if (me instanceof ddd.wave.entity.SuperAdmin) {
+			var now = java.time.Instant.now();
+			model.addAttribute("entryGrants", entryRights.findAll().stream()
+					.filter(g -> byId.containsKey(g.getUserId()) && g.getExpiresAt().isAfter(now))
+					.map(g -> { User u = byId.get(g.getUserId()); return new EntryGrant(g.getUserId(), u.getFullName(), roleOf(u), g.getExpiresAt().toString()); })
+					.sorted((a, b) -> String.valueOf(a.name()).compareToIgnoreCase(String.valueOf(b.name()))).toList());
+			model.addAttribute("entryCandidates", all.stream().filter(TeamEntryAccessController::mayBorrow)
+					.map(u -> new EntryGrant(u.getId(), u.getFullName(), roleOf(u), ""))
+					.sorted((a, b) -> String.valueOf(a.name()).compareToIgnoreCase(String.valueOf(b.name()))).toList());
+		}
 		return "admin-location-admins";
 	}
+
+	public record EntryGrant(long id, String name, String role, String expiresAt) {
+	}
+
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.repo.TeamEntryRightRepository entryRights;
+
+	private static String roleOf(User u) {
+		return u instanceof ddd.wave.entity.Supervisor ? "Supervisor" : "Admin";
+	}
+
+	public record Grant(long id, String name, String role, Office office, boolean work, boolean people, boolean editable) {
+	}
+
+	private static String kindOf(User u) {
+		return u instanceof ddd.wave.entity.Supervisor ? "Supervisor"
+				: u instanceof ddd.wave.entity.SolutionsManager ? "Solutions manager" : "Project manager";
+	}
+
+	/** An admin gives rights to managers and supervisors; an admin of one office only to the people of that office. */
+	private static boolean mayGrant(User me, User to) {
+		if (!(to instanceof ddd.wave.entity.Supervisor || to instanceof ddd.wave.entity.ProjectManager
+				|| to instanceof ddd.wave.entity.SolutionsManager) || !to.isActive() || to.isArchived()
+				|| to.getUsername().startsWith("DddDefault") || me == null || me.getId() == to.getId()) return false;
+		return me instanceof ddd.wave.entity.SuperAdmin || me.getOffice() == null || me.getOffice() == to.getOffice();
+	}
+
+	@PostMapping("/admin/approval-rights")
+	public String grant(@RequestParam(required = false) Long userId, @RequestParam(defaultValue = "false") boolean work,
+			@RequestParam(defaultValue = "false") boolean people, Principal principal, RedirectAttributes ra) {
+		User me = users.findByUsername(principal.getName()).orElse(null);
+		User to = userId == null ? null : users.findById(userId).orElse(null);
+		if (to == null || !mayGrant(me, to)) {
+			ra.addFlashAttribute("locError", to == null ? "Choose a person first." : "You cannot change that person's approval rights.");
+		} else if (!work && !people) {
+			rights.deleteById(userId);
+			ra.addFlashAttribute("locNotice", to.getFullName() + " can no longer approve.");
+		} else {
+			var g = rights.findById(userId).orElseGet(ddd.wave.entity.ApprovalRight::new);
+			g.setUserId(userId);
+			g.setWork(work);
+			g.setPeople(people);
+			g.setGrantedBy(principal.getName());
+			g.setGrantedAt(java.time.LocalDateTime.now());
+			rights.save(g);
+			ra.addFlashAttribute("locNotice", to.getFullName() + " can now approve "
+					+ (work && people ? "new work and people's requests" : work ? "new work" : "people's requests") + ".");
+		}
+		return "redirect:/admin/location-admins";
+	}
+
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.OfficeAdmins officeAdmins;
 
 	/** The super admin and admins of every office (no office of their own) place location admins. */
 	private boolean canPlace(Principal principal) {
 		User me = users.findByUsername(principal.getName()).orElse(null);
-		return me instanceof ddd.wave.entity.SuperAdmin || (me instanceof ddd.wave.entity.Admin && me.getOffice() == null);
+		return me instanceof ddd.wave.entity.SuperAdmin || (me instanceof ddd.wave.entity.Admin && me.getOffice() == null)
+				|| (me != null && me.getRoles().stream().anyMatch(r -> r.getName().equals("ROLE_SOLUTIONS")));
 	}
 
 	@PostMapping("/admin/location-admins/{id}")
@@ -161,6 +238,11 @@ public class ApprovalController {
 			return "redirect:/admin/location-admins";
 		}
 		users.findById(id).filter(u -> u instanceof ddd.wave.entity.Admin).ifPresent(u -> {
+			var taken = u.isActive() && !u.isArchived() ? officeAdmins.refusal(u, office) : java.util.Optional.<String>empty();
+			if (taken.isPresent()) {
+				ra.addFlashAttribute("locError", taken.get());
+				return;
+			}
 			u.setOffice(office);
 			users.save(u);
 			ra.addFlashAttribute("locNotice", office == null ? u.getFullName() + " is an admin of every office again."

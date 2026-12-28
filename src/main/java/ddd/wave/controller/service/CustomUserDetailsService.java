@@ -37,8 +37,18 @@ public class CustomUserDetailsService implements UserDetailsService {
 		);
 	}
 
+	/**
+	 * What a signed-in person may act as. Solutions Managers fix problems anywhere in the system, so they also have an
+	 * Admin's rights. What stays with the Super Admin: the mail account, deleting the activity log, setting someone's
+	 * password by hand, and anything about a Super Admin's own account.
+	 */
+	public static java.util.Set<String> rolesOf(User user) {
+		var names = user.getRoles().stream().map(r -> r.getName()).collect(Collectors.toSet());
+		if (names.contains("ROLE_SOLUTIONS")) names.add("ROLE_ADMIN");
+		return names;
+	}
+
 	private Collection<? extends GrantedAuthority> getAuthorities(User user) {
-		return user.getRoles().stream().map(role -> new SimpleGrantedAuthority(role.getName()))
-				.collect(Collectors.toList());
+		return rolesOf(user).stream().map(SimpleGrantedAuthority::new).collect(Collectors.toList());
 	}
 }

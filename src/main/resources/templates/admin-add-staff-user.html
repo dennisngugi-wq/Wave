@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Add user</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+</head>
+<body>
+<div class="container-fluid" style="padding: 0;">
+  <div th:replace="~{fragments/topbar :: topbar}"></div>
+  <div class="wave-shell">
+    <div th:replace="~{fragments/sidebar :: menu}"></div>
+    <main class="wave-main">
+      <div class="rpt-page" style="max-width: 640px">
+        <div class="rpt-head"><div><h2 th:text="'Add ' + ${groupLabel}">Add user</h2>
+          <p>They are emailed their sign-in details and choose their own password when they first sign in.</p></div></div>
+        <section class="rpt-card"><div class="rpt-body">
+          <form method="post" th:action="@{/admin/add-staff-user}">
+            <input type="hidden" name="group" th:value="${group}"/>
+            <div class="mb-3"><label class="form-label" for="u">Staff ID</label>
+              <input id="u" name="username" class="form-control" maxlength="100" required autocomplete="off"/></div>
+            <div class="mb-3"><label class="form-label" for="n">Full name</label>
+              <input id="n" name="fullName" class="form-control" maxlength="150" required/></div>
+            <div class="mb-3"><label class="form-label" for="e">Email</label>
+              <input id="e" name="email" type="email" class="form-control" maxlength="150" required/></div>
+            <div class="mb-3" th:if="${group == 'DIRECTOR'}"><label class="form-label" for="o">Office</label>
+              <select id="o" name="office" class="form-select">
+                <option value="">Every office</option><option value="NBO">Nairobi (NBO)</option>
+                <option value="PNH">Phnom Penh (PNH)</option><option value="VTE">Vientiane (VTE)</option></select></div>
+            <div class="mb-3" th:if="${group == 'CLIENT'}"><label class="form-label" for="c">Client company</label>
+              <select id="c" name="clientId" class="form-select" required>
+                <option value="" disabled selected>Choose a client</option>
+                <option th:each="c : ${clientOptions}" th:value="${c.id}" th:text="${c.clientName}">Client</option></select></div>
+            <div class="d-flex gap-2 justify-content-end">
+              <a class="btn btn-outline-secondary" href="/admin/users">Cancel</a>
+              <button class="btn btn-primary" type="submit">Add</button></div>
+          </form>
+        </div></section>
+      </div>
+    </main>
+  </div>
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+</div>
+<div th:replace="~{fragments/form-errors :: formErrors}"></div>
+<script th:src="@{/js/toast.js}"></script>
+</body>
+</html>

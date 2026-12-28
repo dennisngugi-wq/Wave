@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | AC and QA scores</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+</head>
+<body>
+<div class="container-fluid" style="padding: 0;">
+  <div th:replace="~{fragments/topbar :: topbar}"></div>
+  <div class="wave-shell">
+    <div th:replace="~{fragments/sidebar :: menu}"></div>
+    <main class="wave-main">
+      <div class="rpt-page">
+        <div class="rpt-head"><div><h2>AC and QA scores</h2>
+          <p>Scores out of 100 for each month. Each person receives theirs in Messages.</p></div>
+          <a class="btn btn-secondary" th:href="@{/inbox}"><i class="fas fa-arrow-left"></i> Messages</a></div>
+
+        <section class="rpt-card mb-3"><div class="rpt-body">
+          <form method="get" class="row g-2 align-items-end">
+            <div class="col-md-6"><label class="form-label small mb-1" for="scProject">Project</label>
+              <select id="scProject" name="projectId" class="form-select" required><option value="">Choose a project</option>
+                <option th:each="c : ${projects}" th:value="${c.id}" th:text="${c.name}" th:selected="${c.id == projectId}"></option></select></div>
+            <div class="col-md-3"><label class="form-label small mb-1" for="scMonth">Month</label>
+              <input type="month" id="scMonth" name="period" class="form-control" th:value="${period}" th:max="${thisMonth}"/></div>
+            <div class="col-md-2"><button class="btn btn-primary" type="submit">Show people</button></div>
+          </form>
+          <p class="text-muted small mb-0 mt-2" th:if="${projects.isEmpty()}">You have no projects to score yet.</p>
+        </div></section>
+
+        <section class="rpt-card mb-3" th:if="${projectId != null}"><div class="rpt-body">
+          <p class="text-muted mb-0" th:if="${people.isEmpty()}">Nobody is assigned to this project or has logged work on it this month.</p>
+          <form method="post" th:action="@{/scores}" th:unless="${people.isEmpty()}">
+            <input type="hidden" name="projectId" th:value="${projectId}"/><input type="hidden" name="period" th:value="${period}"/>
+            <div class="table-responsive"><table data-wv-tools-off class="table align-middle">
+              <thead><tr><th>Staff ID</th><th>Name</th><th style="width:8rem">AC</th><th style="width:8rem">QA</th><th>Comment</th><th>Scored by</th></tr></thead>
+              <tbody><tr th:each="p : ${people}">
+                <td th:text="${p.staffId}">0</td><td class="fw-semibold" th:text="${p.name}">Name</td>
+                <td><input type="number" min="0" max="100" step="1" class="form-control form-control-sm" th:name="'ac_' + ${p.id}" th:value="${p.ac}" th:disabled="${!canScore}" th:aria-label="'AC score for ' + ${p.name}"/></td>
+                <td><input type="number" min="0" max="100" step="1" class="form-control form-control-sm" th:name="'qa_' + ${p.id}" th:value="${p.qa}" th:disabled="${!canScore}" th:aria-label="'QA score for ' + ${p.name}"/></td>
+                <td><input type="text" maxlength="300" class="form-control form-control-sm" th:name="'note_' + ${p.id}" th:value="${p.comment}" th:disabled="${!canScore}" th:aria-label="'Comment for ' + ${p.name}"/></td>
+                <td class="small text-muted" th:text="${p.scoredBy}"></td>
+              </tr></tbody></table></div>
+            <button class="btn btn-primary" type="submit" th:if="${canScore}">Save and send</button>
+            <p class="small text-muted mb-0" th:unless="${canScore}">Only project managers and supervisors can enter scores.</p>
+          </form>
+        </div></section>
+
+      </div>
+    </main>
+  </div>
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+</div>
+<div th:replace="~{fragments/form-errors :: formErrors}"></div>
+<script th:src="@{/js/toast.js}"></script>
+</body>
+</html>

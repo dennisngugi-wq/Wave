@@ -14,7 +14,8 @@
         .disabled-link { pointer-events: none; cursor: not-allowed; opacity: 0.5; text-decoration: none; }
     </style>
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -34,6 +35,24 @@
           <option th:each="k : ${kinds}" th:value="${k.name()}" th:text="${k.label}" th:selected="${k == kind}">Role</option>
         </select>
         <p class="small text-muted">A new role takes effect at once and the person has to sign in again.</p>
+        <div id="clientBox" class="mb-2" hidden>
+          <label class="form-label" for="clientId">Client company</label>
+          <select class="form-select" id="clientId" name="clientId" data-no-search>
+            <option value="">Not linked yet</option>
+            <option th:each="c : ${clientOptions}" th:value="${c.id}" th:text="${c.clientName}" th:selected="${c.id == clientId}">Client</option>
+          </select>
+          <div class="form-text">A client only sees this company's projects, and cannot change anything.</div>
+        </div>
+        <div id="officeBox" class="mb-2" hidden>
+          <label class="form-label" for="officeSel">Office</label>
+          <select class="form-select" id="officeSel" name="office" data-no-search>
+            <option value="">Every office</option>
+            <option value="NBO" th:selected="${officeNow == 'NBO'}">Nairobi (NBO)</option>
+            <option value="PNH" th:selected="${officeNow == 'PNH'}">Phnom Penh (PNH)</option>
+            <option value="VTE" th:selected="${officeNow == 'VTE'}">Vientiane (VTE)</option>
+          </select>
+          <div class="form-text">An office director sees the projects of this office.</div>
+        </div>
         <label class="form-label">Pages and actions this person may use</label>
         <div class="wt-perms">
           <fieldset th:each="area : ${areas}">
@@ -54,10 +73,14 @@
         (function () {
           var role = document.getElementById('kind');
           function show() {
-            document.querySelectorAll('.wt-perms label').forEach(function (l) { l.hidden = l.dataset.types.split(' ').indexOf(role.value) < 0; });
+            document.querySelectorAll('.wt-perms label').forEach(function (l) { l.hidden = l.dataset.types.split(' ').indexOf(role.value === 'PMTM' ? 'PM' : role.value) < 0; });
             document.querySelectorAll('.wt-perms fieldset').forEach(function (f) { f.hidden = !f.querySelector('label:not([hidden])'); });
           }
-          role.addEventListener('change', show); show();
+          function extra() {
+            document.getElementById('clientBox').hidden = role.value !== 'CLIENT';
+            document.getElementById('officeBox').hidden = role.value !== 'DIRECTOR';
+          }
+          role.addEventListener('change', function () { show(); extra(); }); show(); extra();
         })();
       </script>
     </div>

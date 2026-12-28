@@ -11,10 +11,18 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
 @Entity
+// Reports and the monthly pages filter by date, person, subtask and project; without these every page scans the whole table.
+@Table(name = "productivity", indexes = {
+		@Index(name = "ix_productivity_date", columnList = "date"),
+		@Index(name = "ix_productivity_employee_date", columnList = "employee_id, date"),
+		@Index(name = "ix_productivity_subtask_date", columnList = "subtask_id, date"),
+		@Index(name = "ix_productivity_project_date", columnList = "projectId, date") })
 public class Productivity {
 
 	@Id
@@ -64,6 +72,18 @@ public class Productivity {
 	@Column(length = 10)
 	private String entryMode;
 
+	/** Entered through an approved backfill request. */
+	private Boolean backfill;
+
+	public boolean isBackfill() {
+		// entries approved before the flag existed carry the note in their late reason
+		return Boolean.TRUE.equals(backfill) || (getLateReason() != null && getLateReason().contains("(backfill approved by"));
+	}
+
+	public void setBackfill(boolean value) {
+		this.backfill = value ? true : null;
+	}
+
 	public String getBreaks() {
 		return breaks;
 	}
@@ -81,7 +101,7 @@ public class Productivity {
 	}
 
 	public String getEntryType() {
-		return "MANUAL".equals(entryMode) ? "Manual" : "AUTO".equals(entryMode) ? "Automatic" : "";
+		return isBackfill() ? "Backfill" : "MANUAL".equals(entryMode) ? "Manual" : "AUTO".equals(entryMode) ? "Automatic" : "";
 	}
 
 	/** Time actually worked: the stored duration (breaks already taken off), else start to end. */
@@ -90,7 +110,10 @@ public class Productivity {
 		return startTime == null || endTime == null ? 0 : minutesBetween(startTime, endTime);
 	}
 
-	@Formula("(select p.project_name from project p where p.id = project_id)") 
+	// Same rule as Numbered.label: the project number in front of the name.
+	@Formula("(select case when p.project_code regexp '^[A-Z]{0,4}[0-9]{2,}[A-Z0-9-]*$' and p.project_name not like concat(p.project_code, '%') "
+			+ "and not (substring_index(p.project_name, ' ', 1) regexp '[0-9]{2}' and p.project_code like concat(substring_index(p.project_name, ' ', 1), '%')) "
+			+ "then concat(p.project_code, ' ', p.project_name) else p.project_name end from project p where p.id = project_id)") 
 	private String projectName;
 
 	public Productivity() {

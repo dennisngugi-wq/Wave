@@ -9,7 +9,8 @@
     <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -61,7 +62,6 @@
                     <thead>
                         <tr>
 
-                            <th>Client ID</th>
                             <th>Client Name</th>
                             <th>Email</th>
                             <th>Company Name</th>
@@ -73,7 +73,6 @@
                     <tbody>
                         <!-- Loop through clients -->
                         <tr th:each="client : ${clients}">
-                            <td th:text="${client.clientCode}">Client ID</td>
                             <td th:text="${client.clientName}">Client Name</td>
                             <td th:text="${client.email}">Email</td>
                             <td th:text="${client.companyName}">Company Name</td>

@@ -9,7 +9,8 @@
   <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -38,6 +39,17 @@
         <div class="mb-3">
           <label for="email" class="form-label">Email</label>
           <input type="email" class="form-control" id="email" th:field="*{email}" placeholder="Enter email address" />
+        </div>
+
+        <div class="mb-3">
+          <label for="office" class="form-label">Office</label>
+          <select class="form-select" id="office" th:field="*{office}">
+            <option value="">Select office</option>
+            <option value="NBO">NBO</option>
+            <option value="PNH">PNH</option>
+            <option value="VTE">VTE</option>
+            <option value="OTHER">OTHER</option>
+          </select>
         </div>
 
         <button type="submit" class="btn btn-custom text-white"

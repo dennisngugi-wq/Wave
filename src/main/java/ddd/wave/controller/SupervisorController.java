@@ -90,6 +90,13 @@ import jakarta.validation.Valid;
 public class SupervisorController {
 
 	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.ReportScope reportScope;
+
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.AccountEmails accounts;
+
+
+	@org.springframework.beans.factory.annotation.Autowired
 	private ddd.wave.service.SupervisorScope supervisorScope;
 
 
@@ -154,7 +161,7 @@ public class SupervisorController {
 	private ddd.wave.service.TeamDashboard teamDashboard;
 
 	@GetMapping("/supervisor/panel")
-	public String viewSupervisorPanel(Authentication authentication, Model model) {
+	public String viewSupervisorPanel(@org.springframework.web.bind.annotation.ModelAttribute("dashFilter") ddd.wave.service.TeamDashboard.Filter filter, Authentication authentication, Model model) {
 		String username = authentication.getName();
 		Supervisor supervisor = supervisorRepository.findByUsername(username);
 		// Someone with the supervisor role on another kind of account (e.g. a project manager) still gets the
@@ -199,31 +206,65 @@ public class SupervisorController {
 								java.util.LinkedHashMap::new, java.util.stream.Collectors.toList())));
 
 		model.addAttribute("projectTaskMap", projectTaskMap);
-		model.addAttribute("team", teamDashboard.build(authentication));
+		model.addAttribute("team", teamDashboard.build(authentication, filter));
 		return "supervisor-panel";
 	}
 
 	@GetMapping("/supervisor/add-employee")
 	public String showAddEmployeeForm(Model model, Principal principal, HttpServletRequest request) {
-
-		// Admins create employees for any subtask; supervisors only for their own.
-		List<Subtask> subtasks = request.isUserInRole("ADMIN") || request.isUserInRole("SUPERADMIN")
-				? subtaskRepository.findAll()
-				: supervisorScope.subtasksOf(principal.getName());
-		subtasks = subtasks.stream().filter(this::visibleToEmployees).toList();
-
-		if (subtasks.isEmpty()) {
-			model.addAttribute("message",
-					"An open subtask in an open project must be assigned to you before you can add employees");
-			return "error";
-		}
-
 		model.addAttribute("employeeForm", new EmployeeForm());
-		model.addAttribute("subtasks", subtasks);
+		assignChoices(model, principal.getName(), isAdminRole(request));
 		return "supervisor-add-employee";
 	}
 
+	@Autowired
+	private ddd.wave.repo.ProjectAssignmentRepository projectAssignments;
+	@Autowired
+	private ddd.wave.repo.ProjectRepository allProjects;
+
+	private static boolean isAdminRole(HttpServletRequest request) {
+		return request.isUserInRole("ADMIN") || request.isUserInRole("SUPERADMIN");
+	}
+
+	/** Open projects this person may put people on: all of them for admins and organisers, otherwise those they oversee. */
+	private List<ddd.wave.entity.Project> offeredProjects(String username) {
+		java.util.stream.Stream<ddd.wave.entity.Project> source = rights.mayOrganise() ? allProjects.findAll().stream()
+				: supervisorScope.subtasksOf(username).stream().flatMap(x -> x.getTasks().stream())
+						.flatMap(t -> t.getProjects().stream()).distinct();
+		return source.filter(x -> !x.isArchived() && x.isEnabled() && x.getSubTaskStatus() == ddd.wave.util.SubTaskStatus.OPEN
+				&& !ddd.wave.config.CompanyActivity.PROJECT.equals(x.getProjectName()))
+				.sorted(java.util.Comparator.comparing(x -> String.valueOf(x.getProjectCode()), String.CASE_INSENSITIVE_ORDER)).toList();
+	}
+
+	/** One entry in the "only these" list: a whole task ("t:12") or one subtask ("s:40"). */
+	public record Limit(String value, String label) {
+	}
+
+	private void assignChoices(Model model, String username, boolean admin) {
+		List<ddd.wave.entity.Project> offered = offeredProjects(username);
+		model.addAttribute("projects", offered);
+		model.addAttribute("noSubtasks", offered.isEmpty());
+		model.addAttribute("mayLimit", admin);
+		List<Limit> limits = new ArrayList<>();
+		if (admin) {
+			for (Subtask x : subtaskRepository.findAll()) {
+				if (!visibleToEmployees(x) || defaultSubtaskNames.contains(x.getSubtaskName())) continue;
+				x.getTasks().stream().findFirst().ifPresent(t -> {
+					String project = t.getProjects().stream().findFirst().map(ddd.wave.entity.Project::getProjectCode).orElse("");
+					if (ddd.wave.config.CompanyActivity.isSharedDowntimeTask(t.getTaskName())) return;
+					if (t.getProjects().size() > 1) project = t.getProjects().size() + " projects";
+					Limit whole = new Limit("t:" + t.getId(), project + " · " + t.getTaskName() + " (whole task)");
+					if (!limits.contains(whole)) limits.add(whole);
+					limits.add(new Limit("s:" + x.getId(), project + " · " + t.getTaskName() + " · " + x.getSubtaskName()));
+				});
+			}
+			limits.sort(java.util.Comparator.comparing(Limit::label, String.CASE_INSENSITIVE_ORDER));
+		}
+		model.addAttribute("limitChoices", limits);
+	}
+
 	@PostMapping("/supervisor/add-employee")
+	@org.springframework.transaction.annotation.Transactional
 	public String handleAddOrUpdateEmployeeForm(@Valid @ModelAttribute("employeeForm") EmployeeForm employeeForm,
 			BindingResult result, Model model, org.springframework.security.core.Authentication auth) {
 
@@ -251,7 +292,8 @@ public class SupervisorController {
 
 		} else {
 			employee = new Employee();
-			employee.setPassword(bCryptPasswordEncoder.encode(employeeForm.getEmployeeId())); // Only for new employee
+			employee.setPassword(accounts.unusablePassword()); // Only for new employee; the welcome email sets theirs
+			employee.setMustChangePassword(true);
 		}
 
 		employee.setFullName(employeeForm.getFullName());
@@ -272,61 +314,72 @@ public class SupervisorController {
 			employee.setRoles(roles);
 		}
 
-		// Fetch subtasks chosen from form
-		List<Subtask> selectedSubtasks = subtaskRepository.findAllById(employeeForm.getSubtaskIds());
-
-		if (selectedSubtasks.isEmpty()) {
-			return FormErrors.back("You must choose at least one subtask while creating employee");
-		}
-
-		List<Subtask> held = employeeForm.getId() == null ? List.of()
-				: subtaskRepository.findByEmployees_Id(employee.getId());
-		for (Subtask subtask : selectedSubtasks) {
-			// A supervisor can only put people on subtasks they oversee (admins and managers: any).
-			if (!held.contains(subtask) && !mayHandleSubtask(auth, subtask.getId())) {
-				return FormErrors.back("You do not oversee \"" + subtask.getSubtaskName() + "\", so you cannot add people to it.");
-			}
-			if (!visibleToEmployees(subtask) && !held.contains(subtask)) {
-				return FormErrors.back("The employee would not see \"" + subtask.getSubtaskName()
-						+ "\": it is closed, or not in an open project.");
+		boolean admin = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN")
+				|| a.getAuthority().equals("ROLE_SUPERADMIN"));
+		Set<Long> offered = offeredProjects(auth.getName()).stream().map(ddd.wave.entity.Project::getId).collect(Collectors.toSet());
+		Set<Long> chosenProjects = new HashSet<>(employeeForm.getProjectIds() == null ? List.of() : employeeForm.getProjectIds());
+		chosenProjects.retainAll(offered);
+		// "Only these" (admins): a whole task stands for each of its open subtasks.
+		java.util.LinkedHashMap<Long, Subtask> limits = new java.util.LinkedHashMap<>();
+		if (admin && employeeForm.getLimits() != null) {
+			for (String choice : employeeForm.getLimits()) {
+				if (!choice.matches("[ts]:\\d{1,18}")) continue;
+				Long ref = Long.valueOf(choice.substring(2));
+				List<Subtask> found = choice.startsWith("t:") ? subtaskRepository.findByTasks_Id(ref)
+						: subtaskRepository.findAllById(List.of(ref));
+				found.stream().filter(this::visibleToEmployees).forEach(x -> limits.put(x.getId(), x));
 			}
 		}
-
-		// Add default subtasks
-		for (String subtaskName : defaultSubtaskNames) {
-			Subtask subtask = subtaskRepository.findBySubtaskName(subtaskName);
-			if (subtask != null && !selectedSubtasks.contains(subtask)) {
-				selectedSubtasks.add(subtask);
-			}
+		List<Long> onNow = employeeForm.getId() == null ? List.of()
+				: projectAssignments.findByEmployeeId(employee.getId()).stream()
+						.map(ddd.wave.entity.ProjectAssignment::getProjectId).toList();
+		if (chosenProjects.isEmpty() && limits.isEmpty() && onNow.stream().allMatch(offered::contains)) {
+			return FormErrors.back(admin ? "Choose at least one project, task or subtask for this person."
+					: "Choose at least one project for this person.");
 		}
 
-		// Assign new subtasks to the employee
-		employee.setSubtasks(selectedSubtasks);
-
-		// Add the employee to each subtask's employee list
-		for (Subtask subtask : selectedSubtasks) {
-			if (!subtask.getEmployees().contains(employee)) {
-				subtask.getEmployees().add(employee);
-			}
-		}
-
-		// Save employee first
+		List<Subtask> held = employeeForm.getId() == null ? List.of() : subtaskRepository.findByEmployees_Id(employee.getId());
 		employeeRepository.save(employee);
 
-		// Save subtasks (updates join table)
-		subtaskRepository.saveAll(selectedSubtasks);
-
-		// Unticked subtasks are removed. Closed ones are not offered on the form, so they stay.
-		for (Subtask subtask : held) {
-			if (!selectedSubtasks.contains(subtask) && visibleToEmployees(subtask)
-					&& !defaultSubtaskNames.contains(subtask.getSubtaskName())) {
-				long employeeId = employee.getId();
-				subtask.getEmployees().removeIf(e -> e.getId() == employeeId);
+		// Downtime everyone has, plus the limits.
+		List<Subtask> give = new ArrayList<>(limits.values());
+		for (String subtaskName : defaultSubtaskNames) {
+			Subtask subtask = subtaskRepository.findBySubtaskName(subtaskName);
+			if (subtask != null && !give.contains(subtask)) give.add(subtask);
+		}
+		long employeeId = employee.getId();
+		for (Subtask subtask : give) {
+			if (subtask.getEmployees().stream().noneMatch(e -> e.getId() == employeeId)) {
+				subtask.getEmployees().add(employee);
 				subtaskRepository.save(subtask);
 			}
 		}
+		// An admin's form shows every current limit, so what was taken off the list is removed. Others leave limits alone.
+		if (admin) {
+			for (Subtask subtask : held) {
+				if (!limits.containsKey(subtask.getId()) && visibleToEmployees(subtask)
+						&& !defaultSubtaskNames.contains(subtask.getSubtaskName())) {
+					subtask.getEmployees().removeIf(e -> e.getId() == employeeId);
+					subtaskRepository.save(subtask);
+				}
+			}
+		}
+		// Projects: add the new ones, drop the unticked ones among those on offer. Others are not this person's to change.
+		for (Long pid : onNow) {
+			if (offered.contains(pid) && !chosenProjects.contains(pid)) projectAssignments.deleteByProjectIdAndEmployeeId(pid, employeeId);
+		}
+		for (Long pid : chosenProjects) {
+			if (onNow.contains(pid)) continue;
+			ddd.wave.entity.ProjectAssignment a = new ddd.wave.entity.ProjectAssignment();
+			a.setProjectId(pid);
+			a.setEmployeeId(employeeId);
+			a.setAssignedBy(auth.getName());
+			a.setAssignedAt(java.time.LocalDateTime.now());
+			projectAssignments.save(a);
+		}
 
-		model.addAttribute("message", "Employee saved successfully");
+		model.addAttribute("message", "Employee saved successfully" + (employeeForm.getId() != null ? ""
+				: ". " + accounts.welcome(List.of(employee), auth.getName())));
 		return "success";
 	}
 
@@ -345,14 +398,15 @@ public class SupervisorController {
 		employeeForm.setFullName(employee.getFullName());
 		employeeForm.setEmail(employee.getEmail());
 		employeeForm.setEmployeeId(employee.getUsername());
-		employeeForm.setSubtaskIds(employee.getSubtasks().stream().map(Subtask::getId).collect(Collectors.toList()));
-
-		List<Subtask> subtasks = subtaskRepository.findAllBySubtaskNameNotIn(defaultSubtaskNames).stream()
-				.filter(this::visibleToEmployees).toList();
+		employeeForm.setProjectIds(projectAssignments.findByEmployeeId(employee.getId()).stream()
+				.map(ddd.wave.entity.ProjectAssignment::getProjectId).toList());
+		employeeForm.setLimits(subtaskRepository.findByEmployees_Id(employee.getId()).stream()
+				.filter(x -> !defaultSubtaskNames.contains(x.getSubtaskName())).map(x -> "s:" + x.getId()).toList());
 
 		model.addAttribute("employeeForm", employeeForm);
 		model.addAttribute("edit", true);
-		model.addAttribute("subtasks", subtasks);
+		assignChoices(model, auth.getName(), auth.getAuthorities().stream()
+				.anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_SUPERADMIN")));
 		return "supervisor-add-employee";
 	}
 
@@ -392,14 +446,39 @@ public class SupervisorController {
 		int fromIdx = current * pageSize;
 
 		model.addAttribute("canDelete", request.isUserInRole("ADMIN") || request.isUserInRole("SUPERADMIN"));
-		boolean canManage = rights.mayOrganise();
+		boolean canManage = request.isUserInRole("ADMIN") || request.isUserInRole("SUPERADMIN");
 		model.addAttribute("canManage", canManage);
 		model.addAttribute("subtaskOpen", subtask.getSubTaskStatus() != ddd.wave.util.SubTaskStatus.CLOSED);
 		subtaskSupervisors.fill(model, subtaskId, org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication());
 		if (canManage) {
 			java.util.Set<Long> on = subtask.getEmployees().stream().map(Employee::getId).collect(java.util.stream.Collectors.toSet());
+			// Search everyone available, but a supervisor only finds people of their own office (plus people not placed in
+			// any office yet). Admins and the overall supervisor see everybody.
+			boolean everyone = request.isUserInRole("ADMIN") || request.isUserInRole("SUPERADMIN");
+			String myOffice = null;
+			java.util.Map<Long, java.util.List<String>> placed = java.util.Map.of();
+			if (!everyone) {
+				Supervisor me = supervisorRepository.findByUsername(auth.getName());
+				placed = peopleOffices.all();
+				if (me != null && !me.isOverallSupervisor()) {
+					if (me.getOffice() != null) myOffice = me.getOffice().name();
+					else {
+						java.util.List<String> mine = placed.getOrDefault(me.getId(), java.util.List.of());
+						if (mine.size() == 1) myOffice = mine.get(0);
+					}
+				}
+			}
+			final String office = myOffice;
+			final java.util.Map<Long, java.util.List<String>> where = placed;
 			model.addAttribute("candidates", employeeRepository.findAll().stream()
 					.filter(e -> e.isActive() && !e.isArchived() && !on.contains(e.getId()))
+					.filter(e -> {
+						if (everyone || office == null) return true;
+						String own = e.getOffice() == null ? null : e.getOffice().name();
+						if (own != null) return own.equals(office);
+						java.util.List<String> offs = where.getOrDefault(e.getId(), java.util.List.of());
+						return offs.isEmpty() || offs.contains(office);
+					})
 					.sorted((x, y) -> String.valueOf(x.getFullName()).compareToIgnoreCase(String.valueOf(y.getFullName())))
 					.toList());
 		}
@@ -421,28 +500,12 @@ public class SupervisorController {
 	@org.springframework.beans.factory.annotation.Autowired
 	private ddd.wave.service.ReportScope uploadScope;
 
-	public record SubtaskChoice(Long id, String label, String group) {
-	}
-
-	/** The subtasks this person may put new employees on, labelled project > task > subtask. */
-	private List<SubtaskChoice> uploadChoices(org.springframework.security.core.Authentication auth) {
-		Map<Long, SubtaskChoice> out = new java.util.LinkedHashMap<>();
-		uploadScope.layoutFor(auth).work().stream()
-				.filter(w -> !ddd.wave.config.CompanyActivity.isSharedDowntimeTask(w.task().getTaskName()) && visibleToEmployees(w.subtask()))
-				.sorted(java.util.Comparator.comparing((ddd.wave.service.SupervisorScope.Work w) -> String.valueOf(w.project().getProjectCode()))
-						.thenComparing(w -> w.task().getTaskName(), String.CASE_INSENSITIVE_ORDER)
-						.thenComparing(w -> w.subtask().getSubtaskName().trim(), String.CASE_INSENSITIVE_ORDER))
-				.forEach(w -> out.putIfAbsent(w.subtask().getId(), new SubtaskChoice(w.subtask().getId(),
-						w.subtask().getSubtaskName().trim() + "  (" + w.task().getTaskName() + ")",
-						ddd.wave.config.CompanyActivity.projectLabel(w.project()))));
-		return new ArrayList<>(out.values());
-	}
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.PeopleOffices peopleOffices;
 
 	@GetMapping("/supervisor/batch-employee-upload")
 	public String batchEmployeeUpload(Model model, org.springframework.security.core.Authentication auth) {
-		List<SubtaskChoice> choices = uploadChoices(auth);
-		model.addAttribute("choices", choices);
-		model.addAttribute("choiceGroups", choices.stream().map(SubtaskChoice::group).distinct().toList());
+		model.addAttribute("projects", offeredProjects(auth.getName()));
 		return "supervisor-batch-employee-upload";
 	}
 
@@ -604,7 +667,7 @@ public class SupervisorController {
 
 	@PostMapping("/supervisor/batch-employee-upload")
 	public String handleBatchUpload(@RequestParam("batchFile") MultipartFile file,
-			@RequestParam(name = "subtaskIds", required = false) List<Long> chosen, Model model,
+			@RequestParam(name = "projectIds", required = false) List<Long> chosen, Model model,
 			org.springframework.security.core.Authentication auth) {
 		if (file.isEmpty()) {
 			model.addAttribute("message", "Please select a file to upload.");
@@ -612,16 +675,23 @@ public class SupervisorController {
 		}
 
 		try (InputStream is = file.getInputStream(); Workbook workbook = new XSSFWorkbook(is)) {
-			Sheet sheet = workbook.getSheetAt(0);
-			if (sheet == null) {
-				return FormErrors.back("Excel file has no sheets.");
+			Set<Long> allowed = offeredProjects(auth.getName()).stream().map(ddd.wave.entity.Project::getId).collect(Collectors.toSet());
+			List<Long> picked = chosen == null ? List.of() : chosen.stream().distinct().toList();
+			if (picked.isEmpty()) {
+				return FormErrors.back("projectIds", "Choose the project(s) these people will work on.");
+			}
+			if (!allowed.containsAll(picked)) {
+				return FormErrors.back("projectIds", "One of the chosen projects is not yours to assign.");
 			}
 
-			// 1) Validate header row (unchanged)
+			// 2) Parse rows (unchanged)
+			List<TempEmployeeRow> rows = new ArrayList<>();
+			// Every tab with the Full Name, Staff ID and Email columns is read.
+			String lacking = null;
+			boolean any = false;
+			for (Sheet sheet : workbook) {
 			Row header = sheet.getRow(0);
-			if (header == null) {
-				return FormErrors.back("Missing header row.");
-			}
+			if (header == null) continue;
 			Map<String, Integer> byKey = new HashMap<>();
 			for (Cell c : header) {
 				// read only: changing the cell type blanks text stored inside the cell
@@ -635,31 +705,15 @@ public class SupervisorController {
 				if (byKey.containsKey(k) && !colIdx.containsKey("EmployeeID")) colIdx.put("EmployeeID", byKey.get(k));
 			for (String k : List.of("email", "emailaddress"))
 				if (byKey.containsKey(k) && !colIdx.containsKey("Email")) colIdx.put("Email", byKey.get(k));
-			if (byKey.containsKey("subtaskid")) colIdx.put("SubtaskID", byKey.get("subtaskid"));
-			if (byKey.containsKey("subtaskname")) colIdx.put("SubtaskName", byKey.get("subtaskname"));
 			List<String> missing = new ArrayList<>();
 			if (!colIdx.containsKey("FullName")) missing.add("Full Name");
 			if (!colIdx.containsKey("EmployeeID")) missing.add("Staff ID");
 			if (!colIdx.containsKey("Email")) missing.add("Email");
 			if (!missing.isEmpty()) {
-				return FormErrors.back("The first row of the sheet must have the column(s): " + String.join(", ", missing)
-						+ ". Download the template to start from the right layout.");
+				if (lacking == null) lacking = String.join(", ", missing);
+				continue;
 			}
-			boolean fromFile = colIdx.containsKey("SubtaskID");
-			java.util.Set<Long> allowed = uploadChoices(auth).stream().map(SubtaskChoice::id).collect(java.util.stream.Collectors.toSet());
-			List<Long> picked = chosen == null ? List.of() : chosen.stream().distinct().toList();
-			if (!fromFile && picked.isEmpty()) {
-				return FormErrors.back("subtaskIds", "Choose the subtask(s) these people will work on.");
-			}
-			if (picked.stream().anyMatch(id -> !allowed.contains(id))) {
-				return FormErrors.back("subtaskIds", "One of the chosen subtasks is not yours to assign.");
-			}
-
-			// 2) Parse rows (unchanged)
-			List<TempEmployeeRow> rows = new ArrayList<>();
-			if (sheet.getLastRowNum() >= 101) {
-				return FormErrors.back("You can only upload a max of 100 employees per batch");
-			}
+			any = true;
 			for (int i = 1; i <= sheet.getLastRowNum(); i++) {
 				Row row = sheet.getRow(i);
 				if (row == null)
@@ -668,44 +722,32 @@ public class SupervisorController {
 				String fullName = ExcelFileHandler.getCellAsString(row.getCell(colIdx.get("FullName"))).trim();
 				String employeeId = ExcelFileHandler.getCellAsString(row.getCell(colIdx.get("EmployeeID"))).trim();
 				String email = ExcelFileHandler.getCellAsString(row.getCell(colIdx.get("Email"))).trim();
-				String subtaskIdS = fromFile ? ExcelFileHandler.getCellAsString(row.getCell(colIdx.get("SubtaskID"))).trim() : "";
-				String subtaskName = colIdx.containsKey("SubtaskName")
-						? ExcelFileHandler.getCellAsString(row.getCell(colIdx.get("SubtaskName"))).trim() : "";
 
-				if (fullName.isEmpty() && employeeId.isEmpty() && email.isEmpty() && subtaskIdS.isEmpty()
-						&& subtaskName.isEmpty()) {
+				if (fullName.isEmpty() && employeeId.isEmpty() && email.isEmpty()) {
 					break;
 				}
 
 				if (employeeId.toUpperCase().startsWith("EXAMPLE")) continue;   // the template's sample rows
 				if (fullName.isEmpty() || employeeId.isEmpty() || email.isEmpty()) {
-					return FormErrors.back("Row " + (i + 1) + ": fill in the Full Name, Staff ID and Email.");
+					return FormErrors.back(sheet.getSheetName() + ", row " + (i + 1) + ": fill in the Full Name, Staff ID and Email.");
 				}
 				if (!email.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
-					return FormErrors.back("Row " + (i + 1) + ": " + email + " does not look like an email address.");
+					return FormErrors.back(sheet.getSheetName() + ", row " + (i + 1) + ": " + email + " does not look like an email address.");
 				}
-				// One line per subtask: from the file (older layout), else the subtasks chosen on the page.
-				List<Long> mine = new ArrayList<>(picked);
-				if (fromFile && !subtaskIdS.isEmpty()) {
-					try {
-						mine.add(Long.parseLong(subtaskIdS));
-					} catch (NumberFormatException nfe) {
-						return FormErrors.back("Row " + (i + 1) + ": SubtaskID must be a number (format the column as Text/General).");
-					}
-				}
-				if (mine.isEmpty()) {
-					return FormErrors.back("Row " + (i + 1) + ": no subtask. Choose the subtask(s) on the upload page.");
-				}
-				for (Long sid : new java.util.LinkedHashSet<>(mine)) {
-					TempEmployeeRow ter = new TempEmployeeRow();
-					ter.setFullName(fullName);
-					ter.setEmployeeId(employeeId);
-					ter.setEmail(email);
-					ter.setSubtaskName(subtaskName);
-					ter.setRowNum(i + 1);
-					ter.setSubtaskId(sid);
-					rows.add(ter);
-				}
+				TempEmployeeRow ter = new TempEmployeeRow();
+				ter.setFullName(fullName);
+				ter.setEmployeeId(employeeId);
+				ter.setEmail(email);
+				ter.setRowNum(i + 1);
+				rows.add(ter);
+			}
+			}
+			if (!any) {
+				return FormErrors.back("The first row of the sheet must have the column(s): "
+						+ (lacking == null ? "Full Name, Staff ID, Email" : lacking) + ". Download the template to start from the right layout.");
+			}
+			if (rows.size() > 100) {
+				return FormErrors.back("You can only upload a max of 100 employees per batch");
 			}
 
 			ddd.wave.config.UploadProgress.set(8);
@@ -717,7 +759,16 @@ public class SupervisorController {
 
 			// 4) Batch save via service (fast path)
 			try {
-				batchEmployeeService.saveBatch(rows);
+				for (Employee made : batchEmployeeService.saveBatch(rows)) {
+					for (Long pid : picked) {
+						ddd.wave.entity.ProjectAssignment a = new ddd.wave.entity.ProjectAssignment();
+						a.setProjectId(pid);
+						a.setEmployeeId(made.getId());
+						a.setAssignedBy(auth.getName());
+						a.setAssignedAt(java.time.LocalDateTime.now());
+						projectAssignments.save(a);
+					}
+				}
 			} catch (IllegalArgumentException iae) {
 				return FormErrors.back(iae.getMessage());
 			}
@@ -768,19 +819,6 @@ public class SupervisorController {
 			}
 		}
 
-		// Check that subtasks exist
-		for (TempEmployeeRow row : rows) {
-			Optional<Subtask> subtaskOp = subtaskRepository.findById(row.getSubtaskId());
-			if (subtaskOp.isEmpty()) {
-
-				return "Subtask with Id" + row.getSubtaskId() + " does not exist at row " + row.getRowNum();
-			}
-			if (!visibleToEmployees(subtaskOp.get())) {
-				return "Subtask " + row.getSubtaskId() + " at row " + row.getRowNum()
-						+ " is closed or not in an open project, so the employee would not see it.";
-			}
-		}
-
 		return null; // No errors
 	}
 
@@ -808,7 +846,7 @@ public class SupervisorController {
 		job.setCreatedAt(LocalDateTime.now());
 		reportJobRepository.save(job);
 
-		reportGeneratorService.generateReportAsync(job.getId());
+		reportGeneratorService.generateReportAsync(job.getId(), reportScope.projectLimit(auth));
 
 		response.put("jobId", job.getId());
 		return ResponseEntity.ok(response);
@@ -892,7 +930,7 @@ public class SupervisorController {
 		job.setCreatedAt(LocalDateTime.now());
 		reportJobRepository.save(job);
 
-		rawReportGeneratorService.generateRawDataReportAsync(job.getId());
+		rawReportGeneratorService.generateRawDataReportAsync(job.getId(), reportScope.projectLimit(auth));
 
 		response.put("jobId", job.getId());
 		return ResponseEntity.ok(response);
@@ -1277,6 +1315,7 @@ public class SupervisorController {
 		if (seesEveryone(a)) return true;
 		var mine = supervisorScope.subtasksOf(a.getName()).stream().map(Subtask::getId)
 				.collect(java.util.stream.Collectors.toSet());
+		if (supervisorScope.projectPeople(a.getName()).contains(e.getId())) return true;
 		return e.getSubtasks().stream().anyMatch(sub -> mine.contains(sub.getId()) && sub.getTasks().stream()
 				.anyMatch(t -> !ddd.wave.config.CompanyActivity.isSharedDowntimeTask(t.getTaskName())));
 	}

@@ -19,7 +19,7 @@ import jakarta.servlet.http.HttpServletResponse;
 @RestController
 public class ExportController {
 
-	private static final int MAX_ROWS = 5000, MAX_COLS = 30, MAX_CELL = 2000;
+	private static final int MAX_ROWS = 20000, MAX_COLS = 30, MAX_CELL = 2000;
 
 	public record TableData(String title, List<String> headers, List<List<String>> rows) {
 	}

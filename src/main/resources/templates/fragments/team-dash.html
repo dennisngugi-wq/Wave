@@ -5,6 +5,10 @@
 <section th:fragment="dash" class="td">
   <style>
     .td { width: 100%; }
+    .td-filters { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:.7rem; align-items:end; padding:.9rem 1.1rem; margin-bottom:1rem; }
+    .td-f { min-width:0; } .td-wide { grid-column:span 2; } @media (max-width:576px) { .td-wide { grid-column:auto; } }
+    .td-f label { display:block; font-size:.74rem; font-weight:600; color:#667085; margin-bottom:.2rem; }
+    .td-go { display:flex; gap:.4rem; }
     .td-hello { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:1rem; background:#fff; border:1px solid #e4e7ec; border-radius:16px; padding:1.25rem 1.5rem; margin-bottom:1rem; box-shadow:0 1px 3px rgba(16,24,40,.05); }
     .td-hello h4 { margin:0 0 .2rem; color:#304675; font-weight:700; }
     .td-hello p { margin:0; color:#667085; }
@@ -46,7 +50,7 @@
     .td-av { flex:none; width:30px; height:30px; border-radius:50%; background:#eef2fa; color:#304675; font-weight:700; font-size:.78rem; display:flex; align-items:center; justify-content:center; }
   </style>
 
-  <div class="td-hello">
+  <div class="td-hello" th:unless="${dashEmbedded}">
     <div>
       <h4>Welcome back, <span th:text="${currentUserName}">User</span></h4>
       <p><span th:text="${team.today}">Today</span> &middot; here is how your team is doing.</p>
@@ -57,8 +61,27 @@
     </div>
   </div>
 
+  <form method="get" class="td-card td-filters" role="search" aria-label="Filter the dashboard">
+    <div class="td-f td-wide"><label for="fProject">Project</label>
+      <select id="fProject" name="project" class="form-select form-select-sm"><option value="">All projects</option>
+        <option th:each="e : ${team.choices.projects}" th:value="${e.key}" th:text="${e.value}" th:selected="${e.key == team.filter.project}"></option></select></div>
+    <div class="td-f"><label for="fTask">Task</label>
+      <select id="fTask" name="task" class="form-select form-select-sm"><option value="">All tasks</option>
+        <option th:each="t : ${team.choices.tasks}" th:value="${t}" th:text="${t}" th:selected="${t == team.filter.task}"></option></select></div>
+    <div class="td-f"><label for="fOffice">Office</label>
+      <select id="fOffice" name="office" class="form-select form-select-sm"><option value="">All offices</option>
+        <option th:each="o : ${team.choices.offices}" th:value="${o}" th:text="${o}" th:selected="${o == team.filter.office}"></option></select></div>
+    <div class="td-f"><label for="fPerson">Person</label>
+      <select id="fPerson" name="person" class="form-select form-select-sm"><option value="">Everyone</option>
+        <option th:each="e : ${team.choices.people}" th:value="${e.key}" th:text="${e.value}" th:selected="${e.key == team.filter.person}"></option></select></div>
+    <div class="td-f"><label for="fFrom">From</label><input id="fFrom" type="date" name="from" class="form-control form-control-sm" th:value="${team.filter.from}"></div>
+    <div class="td-f"><label for="fTo">To</label><input id="fTo" type="date" name="to" class="form-control form-control-sm" th:value="${team.filter.to}"></div>
+    <div class="td-go"><button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-filter"></i> Apply</button>
+      <a class="btn btn-sm btn-outline-secondary" th:if="${team.filter.active()}" href="?">Clear</a></div>
+  </form>
+
   <div th:if="${team.empty}" class="td-card td-empty mb-3">
-    <i class="fas fa-circle-info me-1"></i> You do not have stats to show at the moment. Contact your admin or manager if you feel this is an issue.
+    <i class="fas fa-circle-info me-1"></i> <span th:text="${team.filter.active()} ? 'Nothing matches these filters.' : 'You do not have stats to show at the moment. Contact your admin or manager if you feel this is an issue.'"></span>
   </div>
 
   <th:block th:unless="${team.empty}">
@@ -79,12 +102,12 @@
 
     <div class="td-grid">
       <div class="td-card">
-        <div class="td-card-h"><h6>Last 14 days</h6><small>hours logged, people working and % of target</small></div>
+        <div class="td-card-h"><h6 th:text="${team.trend}">Last 14 days</h6><small>hours logged, people working and % of target</small></div>
         <div class="td-chart"><canvas id="tdTrend" aria-label="Hours and people per day for the last 14 days" role="img"></canvas></div>
       </div>
       <div class="td-card">
         <div class="td-card-h"><h6>Subtasks to look at</h6><a href="/supervisor/performance">All performance <i class="fas fa-arrow-right"></i></a></div>
-        <div class="td-empty" th:if="${#lists.isEmpty(team.attention)}">No measured work logged this month yet.</div>
+        <div class="td-empty" th:if="${#lists.isEmpty(team.attention)}">No measured work logged <span th:text="${team.period}"></span>.</div>
         <ul class="td-list" th:unless="${#lists.isEmpty(team.attention)}">
           <li th:each="a : ${team.attention}">
             <div class="td-who"><a th:href="@{'/supervisor/view-subtask-dashboard/' + ${a.id}}" th:text="${a.name}"></a>
@@ -97,7 +120,7 @@
 
     <div class="td-grid" style="grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
       <div class="td-card">
-        <div class="td-card-h"><h6>Top performers this month</h6><small>% of target, at least 1 hour</small></div>
+        <div class="td-card-h"><h6 th:text="'Top performers ' + ${team.period}">Top performers</h6><small>% of target, at least 1 hour</small></div>
         <div class="td-empty" th:if="${#lists.isEmpty(team.stars)}">No measured work logged this month yet.</div>
         <ul class="td-list" th:unless="${#lists.isEmpty(team.stars)}">
           <li th:each="p : ${team.stars}">
@@ -108,7 +131,7 @@
         </ul>
       </div>
       <div class="td-card">
-        <div class="td-card-h"><h6>Need support</h6><a href="/qa">QA follow-ups <i class="fas fa-arrow-right"></i></a></div>
+        <div class="td-card-h"><h6>Need support</h6><a href="/qa">Productivity target <i class="fas fa-arrow-right"></i></a></div>
         <div class="td-empty" th:if="${#lists.isEmpty(team.strugglers)}"><i class="fas fa-circle-check text-success me-1"></i> Nobody is below 90% of target this month.</div>
         <ul class="td-list" th:unless="${#lists.isEmpty(team.strugglers)}">
           <li th:each="p : ${team.strugglers}">

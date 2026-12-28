@@ -8,7 +8,7 @@
   <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
   <style>
     .st-tabs { display:flex; gap:.4rem; margin-bottom:1rem; flex-wrap:wrap; }
     .st-tabs a { padding:.45rem .95rem; border-radius:999px; border:1px solid #e4e7ec; background:#fff; color:#344054; text-decoration:none; font-size:.88rem; }
@@ -40,6 +40,7 @@
   </style>
 
   <link rel="stylesheet" th:href="@{/css/wave-dash.css}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">

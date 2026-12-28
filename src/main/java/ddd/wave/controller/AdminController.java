@@ -36,6 +36,7 @@ import ddd.wave.bind.SolutionsManagerForm;
 import ddd.wave.bind.SubtaskForm;
 import ddd.wave.bind.SupervisorForm;
 import ddd.wave.bind.TaskForm;
+import ddd.wave.bind.SubtaskRow;
 import ddd.wave.entity.Client;
 import ddd.wave.entity.Employee;
 import ddd.wave.entity.Productivity;
@@ -77,6 +78,10 @@ import jakarta.validation.Valid;
 @Controller
 public class AdminController {
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.AccountEmails accounts;
+
+
 	@Autowired
 	private ddd.wave.service.PeopleOffices peopleOffices;
 
@@ -104,6 +109,9 @@ public class AdminController {
 
 	@Autowired
 	ProjectRepository projectRepository;
+
+	@Autowired
+	ddd.wave.repo.ProjectAssignmentRepository projectAssignmentRepository;
 
 	@Autowired
 	TaskRepository taskRepository;
@@ -168,6 +176,7 @@ public class AdminController {
 	@Autowired
 	private ProjectBatchUploadService batchService;
 
+
 	@Autowired
 	private ProjectCloneService projectCloneService;
 
@@ -183,15 +192,25 @@ public class AdminController {
 	@Autowired
 	private ddd.wave.controller.service.DashboardStats dashboardStats;
 
+	@Autowired
+	private ddd.wave.service.TeamDashboard teamDashboard;
+
 	@GetMapping("/admin/panel")
-	public String adminPanel(Model model) {
+	public String adminPanel(org.springframework.security.core.Authentication auth,
+			@org.springframework.web.bind.annotation.ModelAttribute("dashFilter") ddd.wave.service.TeamDashboard.Filter filter, Model model) {
 		dashboardStats.addTo(model);
+		model.addAttribute("team", teamDashboard.build(auth, filter));
+		model.addAttribute("dashEmbedded", true);
 
 		return "admin-panel";
 	}
 
+	@Autowired
+	private ddd.wave.service.DataSourceService dataSources;
+
 	@GetMapping("/admin/view-clients")
 	public String viewClients(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "10") int size, Model model) {
+		dataSources.refreshSoon();
 
 		Page<Client> clients = clientRepository.findByArchivedFalse(PageRequest.of(page, Math.min(size, 5000), org.springframework.data.domain.Sort.by("id")));
 		model.addAttribute("clients", clients);
@@ -200,46 +219,46 @@ public class AdminController {
 		return "admin-view-clients";
 	}
 
+	/** Clients are no longer typed in: they come from the client list. */
 	@GetMapping("/admin/add-client")
-	public String adminAddClient(Model model) {
+	public String adminAddClient() {
 		if (!rights.mayOrganise()) return refuse(NOT_ORGANISER);
-		
-		model.addAttribute("clientForm", new ClientForm());
-		return "admin-add-client";
+		return isAdminUser() ? "redirect:/admin/data-sources"
+				: FormErrors.to("/admin/add-task", "Clients come from the client list. Ask an admin to update the list if one is missing.");
 	}
 
+	/** Changes an existing client only. */
 	@PostMapping("/admin/add-client")
-	public String addClient(@ModelAttribute ClientForm clientForm, Model model, java.security.Principal principal,
-			org.springframework.web.servlet.mvc.support.RedirectAttributes ra) {
-		if (!rights.mayOrganise()) return refuse(NOT_ORGANISER);
+	public String addClient(@ModelAttribute ClientForm clientForm) {
+		if (!isAdminUser()) return FormErrors.back("Only admins can change existing clients.");
 		Client client = clientForm.toClient();
-
-		if (client.getId() != null) {
-			if (!isAdminUser()) return FormErrors.back("Only admins can change existing clients.");
-			Optional<Client> clientOp = clientRepository.findById(client.getId());
-
-			Client clientExist = clientOp.get();
-			clientExist.setClientCode(client.getClientCode());
-			clientExist.setClientName(client.getClientName());
-			clientRepository.save(clientExist);
-			return "redirect:/admin/view-clients";
+		if (client.getId() == null) {
+			return FormErrors.back("New clients come from the client list. Add it to the sheet, then update the list in WAVE.");
 		}
-
-		Optional<Client> clientOpCode = clientRepository.findByClientCode(client.getClientCode());
-
-		if (clientOpCode.isPresent()) {
-			return FormErrors.back("Client with provided ID: " + client.getClientCode() + " exists");
+		Client existing = clientRepository.findById(client.getId()).orElseThrow();
+		// An unchanged box changes nothing; otherwise a number typed in front becomes the client's number.
+		String typed = clientForm.getClientName() == null ? "" : clientForm.getClientName().trim();
+		if (typed.isEmpty()) return FormErrors.back("clientName", "Enter the client name.");
+		if (!typed.equals(existing.getClientName())) {
+			String[] parts = ddd.wave.util.Numbered.split(typed);
+			if (!parts[0].isEmpty() && clientRepository.findAll().stream()
+					.anyMatch(c -> !c.getId().equals(existing.getId()) && parts[0].equalsIgnoreCase(c.getClientCode()))) {
+				return FormErrors.back("clientName", "Client number " + parts[0] + " already exists.");
+			}
+			if (!parts[0].isEmpty()) existing.setClientCode(parts[0]);
+			existing.setClientName(parts[1]);
 		}
-
-		clientRepository.save(client);
-		if (!isAdminUser()) {
-			Office mine = userRepository.findByUsername(principal.getName()).map(u -> u.getOffice()).orElse(null);
-			var r = approvalService.submitClient(client, mine, principal.getName());
-			ra.addFlashAttribute("waveNotice", r.pending() ? r.message() : "Client " + client.getClientName() + " was created.");
-			return "redirect:/approvals?show=all";
-		}
+		clientRepository.save(existing);
 		return "redirect:/admin/view-clients";
+	}
 
+	/** Listed clients for the project form; everything not archived until a list has been loaded once. */
+	private List<Client> selectableClients(Long keepId) {
+		boolean strict = clientRepository.existsByListedTrue();
+		return clientRepository.findAll().stream()
+				.filter(c -> (!c.isArchived() && (!strict || c.isListed())) || c.getId().equals(keepId))
+				.sorted(java.util.Comparator.comparing(Client::getClientName, String.CASE_INSENSITIVE_ORDER))
+				.toList();
 	}
 
 	@GetMapping("/admin/edit-client/{clientId}")
@@ -467,6 +486,7 @@ public class AdminController {
 	public String viewAllProjects(@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "10") int size, @RequestParam(required = false) String show,
 			Model model) {
+		dataSources.refreshSoon();
 
 		// Declined and withdrawn projects are archived, so they are looked up among all projects.
 		List<Project> pool = projectRepository.findAll(org.springframework.data.domain.Sort.by("id")).stream()
@@ -543,11 +563,11 @@ public class AdminController {
 	@GetMapping("/admin/add-project")
 	public String showAddProjectForm(Model model, java.security.Principal principal) {
 		if (!rights.mayOrganise()) return refuse(NOT_ORGANISER);
-		List<Client> clients = clientRepository.findAll();
+		List<Client> clients = selectableClients(null);
 
 		if (clients.isEmpty()) {
 
-			return FormErrors.to("/admin/add-client", "You need first to add clients before adding project, because projects are linked to clients");
+			return FormErrors.to("/admin/data-sources", "Load the client list first, because every project belongs to a client");
 		}
 		model.addAttribute("clients", clients);
 		model.addAttribute("offices", Office.values());
@@ -583,24 +603,28 @@ public class AdminController {
 		}
 
 		Client client = clientOp.get();
-
-		Project project;
-		if (projectForm.getId() == null) {
-			// CREATE
-			project = new Project();
-			if (projectRepository.findByProjectCode(projectForm.getProjectCode()).isPresent()) {
-				return FormErrors.back("Project Id already exists");
-			}
-		} else {
-			// UPDATE
-			project = projectRepository.findById(projectForm.getId())
-					.orElseThrow(() -> new IllegalArgumentException("Project not found"));
-			// Clear tasks for update to avoid duplicates
-			// project.getTasks().clear();
+		Long currentClientId = creating ? null
+				: projectRepository.findById(projectForm.getId()).map(p -> p.getClient().getId()).orElse(null);
+		if (selectableClients(currentClientId).stream().noneMatch(c -> c.getId().equals(client.getId()))) {
+			return FormErrors.back("clientId", "Choose a client from the client list");
 		}
 
-		project.setProjectCode(projectForm.getProjectCode());
-		project.setProjectName(projectForm.getProjectName());
+		String typed = projectForm.getProjectName() == null ? "" : projectForm.getProjectName().trim();
+		if (typed.isEmpty()) return FormErrors.back("projectName", "Enter the project name.");
+		Project project = creating ? new Project() : projectRepository.findById(projectForm.getId())
+				.orElseThrow(() -> new IllegalArgumentException("Project not found"));
+		// An unchanged box changes nothing; otherwise a number typed in front becomes the project number.
+		if (creating || !typed.equals(project.getProjectName())) {
+			String[] parts = ddd.wave.util.Numbered.split(typed);
+			String code = !parts[0].isEmpty() ? parts[0] : creating ? "P-" + Long.toHexString(System.nanoTime()) : project.getProjectCode();
+			Long self = project.getId();
+			if (projectRepository.findByProjectCode(code).filter(o -> !o.getId().equals(self)).isPresent()) {
+				return FormErrors.back("projectName", "Project number " + code + " already exists.");
+			}
+			project.setProjectCode(code);
+			project.setProjectName(parts[1]);
+		}
+
 		project.setDescription(description.isEmpty() ? null : description);
 		project.setOffice(Office.valueOf(projectForm.getOffice()));
 		project.setServiceLine(ServiceLine.valueOf(projectForm.getServiceLine()));
@@ -736,7 +760,7 @@ public class AdminController {
 		Project project = projectOp.get();
 		ProjectForm projectForm = project.toProjectForm();
 
-		List<Client> clients = clientRepository.findAll();
+		List<Client> clients = selectableClients(project.getClient().getId());
 
 		model.addAttribute("clients", clients);
 		model.addAttribute("edit", true);
@@ -854,13 +878,24 @@ public class AdminController {
 
 	// ---- Enable / disable: switched-off work stays in the system but cannot be logged against ----
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.service.StatusHistory statusHistory;
+
 	@PostMapping("/admin/project/{id}/enabled")
 	@org.springframework.transaction.annotation.Transactional
 	public String toggleProjectEnabled(@PathVariable Long id, jakarta.servlet.http.HttpServletRequest request,
-			jakarta.servlet.http.HttpSession session) {
-		projectRepository.findById(id).ifPresent(p -> {
+			jakarta.servlet.http.HttpSession session, java.security.Principal who,
+			@org.springframework.web.bind.annotation.RequestParam(required = false) String reason) {
+		var found = projectRepository.findById(id);
+		if (found.isPresent() && found.get().isEnabled() && !ddd.wave.service.StatusHistory.validReason(reason)) {
+			session.setAttribute("waveNotice", "Say why you are disabling " + found.get().getProjectName() + " (at least 5 characters). It stays on record.");
+			session.setAttribute("waveNoticeType", "error");
+			return "redirect:" + backTo(request, "/admin/view-all-projects");
+		}
+		found.ifPresent(p -> {
 			p.setEnabled(!p.isEnabled());
 			projectRepository.save(p);
+			statusHistory.record("PROJECT", p.getId(), p.getId(), p.getProjectName(), p.isEnabled(), who.getName(), reason);
 			notice(session, p.getProjectName() + (p.isEnabled() ? " is enabled. People can log work on it again."
 					: " is disabled. Nobody can log work on it until you enable it."));
 		});
@@ -870,10 +905,19 @@ public class AdminController {
 	@PostMapping("/admin/task/{id}/enabled")
 	@org.springframework.transaction.annotation.Transactional
 	public String toggleTaskEnabled(@PathVariable Long id, jakarta.servlet.http.HttpServletRequest request,
-			jakarta.servlet.http.HttpSession session) {
-		taskRepository.findById(id).ifPresent(t -> {
+			jakarta.servlet.http.HttpSession session, java.security.Principal who,
+			@org.springframework.web.bind.annotation.RequestParam(required = false) String reason) {
+		var found = taskRepository.findById(id);
+		if (found.isPresent() && found.get().isEnabled() && !ddd.wave.service.StatusHistory.validReason(reason)) {
+			session.setAttribute("waveNotice", "Say why you are disabling " + found.get().getTaskName() + " (at least 5 characters). It stays on record.");
+			session.setAttribute("waveNoticeType", "error");
+			return "redirect:" + backTo(request, "/admin/view-all-tasks");
+		}
+		found.ifPresent(t -> {
 			t.setEnabled(!t.isEnabled());
 			taskRepository.save(t);
+			Long pid = t.getProjects().stream().map(ddd.wave.entity.Project::getId).findFirst().orElse(null);
+			statusHistory.record("TASK", t.getId(), pid, t.getTaskName(), t.isEnabled(), who.getName(), reason);
 			notice(session, t.getTaskName() + (t.isEnabled() ? " is enabled. People can log work on it again."
 					: " is disabled. Nobody can log work on it until you enable it."));
 		});
@@ -883,10 +927,20 @@ public class AdminController {
 	@PostMapping("/admin/subtask/{id}/enabled")
 	@org.springframework.transaction.annotation.Transactional
 	public String toggleSubtaskEnabled(@PathVariable Long id, jakarta.servlet.http.HttpServletRequest request,
-			jakarta.servlet.http.HttpSession session) {
-		subtaskRepository.findById(id).ifPresent(st -> {
+			jakarta.servlet.http.HttpSession session, java.security.Principal who,
+			@org.springframework.web.bind.annotation.RequestParam(required = false) String reason) {
+		var found = subtaskRepository.findById(id);
+		if (found.isPresent() && found.get().isEnabled() && !ddd.wave.service.StatusHistory.validReason(reason)) {
+			session.setAttribute("waveNotice", "Say why you are disabling " + found.get().getSubtaskName() + " (at least 5 characters). It stays on record.");
+			session.setAttribute("waveNoticeType", "error");
+			return "redirect:" + backTo(request, "/admin/view-all-subtasks");
+		}
+		found.ifPresent(st -> {
 			st.setEnabled(!st.isEnabled());
 			subtaskRepository.save(st);
+			Long pid = st.getTasks().stream().flatMap(x -> x.getProjects().stream()).map(ddd.wave.entity.Project::getId)
+					.findFirst().orElse(null);
+			statusHistory.record("SUBTASK", st.getId(), pid, st.getSubtaskName(), st.isEnabled(), who.getName(), reason);
 			notice(session, st.getSubtaskName() + (st.isEnabled() ? " is enabled. People can log work on it again."
 					: " is disabled. Nobody can log work on it until you enable it."));
 		});
@@ -1015,7 +1069,8 @@ public class AdminController {
 	}
 
 	@GetMapping("/admin/add-subtask")
-	public String adminAddSubtask(@RequestParam(required = false) Long taskId, Model model) {
+	public String adminAddSubtask(@RequestParam(required = false) Long taskId,
+			@RequestParam(defaultValue = "false") boolean add, Model model) {
 		if (!rights.mayOrganise()) return refuse(NOT_ORGANISER);
 		SubtaskForm subtaskForm = new SubtaskForm();
 		subtaskForm.setTaskId(taskId);
@@ -1034,17 +1089,29 @@ public class AdminController {
 		}
 
 		List<SubtaskNameOption> subtaskNames = subtaskNameOptionRepository.findAllByOrderByNameAsc();
-		if (subtaskNames.isEmpty()) {
-			return FormErrors.to("/admin/add-subtask-name", "You need first to add at least 1 subtask name option. Go to Manage Subtask Names.");
-		}
 		model.addAttribute("subtaskNames", subtaskNames);
 		model.addAttribute("existing", subtaskChoices());
+		model.addAttribute("adding", add);
 		if (taskId != null) taskRepository.findById(taskId).ifPresent(t -> {
 			model.addAttribute("setupTask", t);
 			model.addAttribute("setupProject", t.getProjects().stream().findFirst().orElse(null));
 			model.addAttribute("setupSubtasks", subtaskRepository.findByTasks_Id(taskId).stream()
 					.filter(x -> !"WITHDRAWN".equals(x.getApproval())).sorted((a, b) -> Long.compare(a.getId(), b.getId())).toList());
 		});
+
+		// A new subtask starts with the task's supervisors (those on its other subtasks and the project's supervisors);
+		// more can be added. A task with none leaves the box empty, and saving requires one.
+		java.util.Set<Long> usable = supervisorList.stream().filter(x -> !x.isArchived()).map(Supervisor::getId)
+				.collect(java.util.stream.Collectors.toSet());
+		java.util.Map<Long, java.util.LinkedHashSet<Long>> ofTask = new java.util.HashMap<>();
+		jdbc.query("select ts.task_id, ss.supervisor_id from task_subtask ts join supervisor_subtask ss on ss.subtask_id = ts.subtask_id"
+				+ " union select tp.task_id, pl.user_id from task_project tp join project_lead pl on pl.project_id = tp.project_id"
+				+ " join task t on t.id = tp.task_id where pl.kind = 'SUPERVISOR' and t.task_name <> ?", rs -> {
+					if (usable.contains(rs.getLong(2))) ofTask.computeIfAbsent(rs.getLong(1), k -> new java.util.LinkedHashSet<>()).add(rs.getLong(2));
+				}, defaultTaskName);
+		model.addAttribute("taskSupervisors", ofTask.entrySet().stream().collect(java.util.stream.Collectors.toMap(java.util.Map.Entry::getKey,
+				e -> e.getValue().stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")))));
+		if (taskId != null && ofTask.containsKey(taskId)) subtaskForm.setSupervisorIds(new ArrayList<>(ofTask.get(taskId)));
 
 		model.addAttribute("tasks", tasks);
 		model.addAttribute("supervisors", supervisorList);
@@ -1505,12 +1572,19 @@ public class AdminController {
 			return FormErrors.to("/admin/add-project-manager", "You need first to add atleast 1 project manager before adding a task, because tasks are managed by project managers");
 		}
 		model.addAttribute("projectManagers", pms);
+		if (projectId != null) projectRepository.findById(projectId).ifPresent(project -> {
+			model.addAttribute("fixedProject", project);
+			// whoever already manages this project's tasks is picked, and can be changed
+			var theirs = project.getTasks().stream().map(Task::getId).collect(java.util.stream.Collectors.toSet());
+			taskForm.setManagerIds(pms.stream().filter(m -> !m.isArchived() && m.getTasks().stream().anyMatch(t -> theirs.contains(t.getId())))
+					.map(m -> m.getId()).toList());
+		});
 
 		List<TaskNameOption> taskNames = taskNameOptionRepository.findAllByOrderByNameAsc();
-		if (taskNames.isEmpty()) {
-			return FormErrors.to("/admin/add-task-name", "You need first to add at least 1 task name option. Go to Manage Task Names.");
-		}
 		model.addAttribute("taskNames", taskNames);
+		model.addAttribute("subtaskNames", subtaskNameOptionRepository.findAllByOrderByNameAsc());
+		model.addAttribute("supervisors", supervisorRepository.findByUsernameNot(defaultSupervisorUsername));
+		model.addAttribute("unitTypes", UnitType.values());
 
 		return "admin-add-task";
 	}
@@ -1523,6 +1597,11 @@ public class AdminController {
 		if (!rights.mayOrganise()) return refuse(NOT_ORGANISER);
 		if (!creating && !mayEdit("TASK", taskForm.getId())) return FormErrors.back(ONLY_ADMINS_EDIT);
 
+		if (taskForm.getTaskName() == null || taskForm.getTaskName().isBlank()) {
+			return FormErrors.back("taskName", "Give the task a name.");
+		}
+		taskForm.setTaskName(taskForm.getTaskName().trim());
+
 		if (taskForm.getProjectId() == null) {
 			return FormErrors.back("Ensure that you select at least 1 project from list");
 		}
@@ -1532,6 +1611,30 @@ public class AdminController {
 		}
 
 		Optional<Project> projectOpp = projectRepository.findById(taskForm.getProjectId());
+
+		// Subtasks typed on the same form; blank rows are ignored.
+		List<SubtaskRow> rows = creating ? taskForm.getSubtasks().stream()
+				.filter(r -> r != null && (r.getSubtaskName() != null && !r.getSubtaskName().isBlank() || r.getUnitType() != null
+						|| !r.getSupervisorIds().isEmpty()))
+				.toList() : List.of();
+		if (creating && projectOpp.isPresent()) {
+			String problem = checkRows(rows);
+			if (problem != null) return FormErrors.back(problem);
+			Task existing = projectOpp.get().getTasks().stream()
+					.filter(t -> t.getTaskName().equalsIgnoreCase(taskForm.getTaskName())).findFirst().orElse(null);
+			if (existing != null && !rows.isEmpty()) {
+				if (existing.getTaskName().equalsIgnoreCase(defaultTaskName))
+					return FormErrors.back("taskName", defaultTaskName + " is shared by every project. Add to it from the Subtasks page.");
+				for (SubtaskRow r : rows) {
+					if (existing.getSubtasks().stream().anyMatch(x -> x.getSubtaskName().equalsIgnoreCase(r.getSubtaskName().trim())))
+						return FormErrors.back("Subtask named " + r.getSubtaskName().trim() + " already exists in task " + existing.getTaskName());
+				}
+				int pending = createSubtasks(existing, rows, principal.getName());
+				ra.addFlashAttribute("waveNotice", rows.size() + " subtask(s) added to " + existing.getTaskName() + "."
+						+ (pending > 0 ? " " + pending + " wait for approval." : ""));
+				return "redirect:/project-page/" + projectOpp.get().getId();
+			}
+		}
 
 		if (projectOpp.isPresent() && taskForm.getId() == null) {
 			Project project = projectOpp.get();
@@ -1601,6 +1704,12 @@ public class AdminController {
 					inbox.currentUserName() + " made you a project manager of task " + task.getTaskName() + " in project "
 							+ ddd.wave.config.CompanyActivity.projectLabel(project) + (r.pending() ? ". It waits for an admin's approval before employees can use it." : "."),
 					"/project-manager/panel");
+			if (!rows.isEmpty()) {
+				int pending = createSubtasks(task, rows, principal.getName());
+				ra.addFlashAttribute("waveNotice", "Task " + task.getTaskName() + " and " + rows.size() + " subtask(s) were set up."
+						+ (r.pending() || pending > 0 ? " They wait for approval before employees can use them." : ""));
+				return "redirect:/project-page/" + project.getId();
+			}
 			// A task holds subtasks: go straight on to adding them.
 			ra.addFlashAttribute("waveNotice", (r.pending() ? r.message() : "Task " + task.getTaskName() + " was created.")
 					+ " Now add its subtasks: as many as it needs.");
@@ -1612,6 +1721,52 @@ public class AdminController {
 		}
 		model.addAttribute("message", "Operation successful");
 		return "success";
+	}
+
+	private static String checkRows(List<SubtaskRow> rows) {
+		Set<String> seen = new HashSet<>();
+		for (SubtaskRow r : rows) {
+			String name = r.getSubtaskName() == null ? "" : r.getSubtaskName().trim();
+			if (name.isEmpty()) return "Every subtask needs a name.";
+			if (!seen.add(name.toLowerCase())) return "Subtask " + name + " is listed twice.";
+			if (r.getUnitType() == null) return name + ": choose a unit type.";
+			if (r.getTargetProductivity() == null) return name + ": Target is required. Enter 0 if it has none.";
+			int target = r.getTargetProductivity();
+			int upper = r.getUpperBoundProductivity() == null ? 0 : r.getUpperBoundProductivity();
+			if (target < 0 || upper < 0) return name + ": targets cannot be negative.";
+			if (target > 0 && upper > 0 && upper <= target) return name + ": the upper bound must be higher than the target.";
+			if (r.getSupervisorIds().isEmpty()) return name + ": select at least 1 supervisor.";
+		}
+		return null;
+	}
+
+	/** Creates the checked rows under the task; returns how many wait for approval. */
+	private int createSubtasks(Task task, List<SubtaskRow> rows, String username) {
+		int pending = 0;
+		for (SubtaskRow r : rows) {
+			Subtask subtask = new Subtask();
+			subtask.setSubtaskName(r.getSubtaskName().trim());
+			subtask.setUnitType(r.getUnitType());
+			subtask.setSubTaskStatus(SubTaskStatus.OPEN);
+			subtask.setIsTargetsManaged(false);
+			subtask.setTargetProductivity(r.getTargetProductivity());
+			subtask.setUpperBoundProductivity(r.getUpperBoundProductivity() == null ? 0 : r.getUpperBoundProductivity());
+			Set<Supervisor> supervisors = new HashSet<>(supervisorRepository.findAllById(r.getSupervisorIds()));
+			subtask.setSupervisors(new HashSet<>(supervisors));
+			subtask.setTasks(new HashSet<>(Set.of(task)));
+			subtaskRepository.save(subtask);
+			task.getSubtasks().add(subtask);
+			for (Supervisor sv : supervisors) sv.getSubtasks().add(subtask);
+			supervisorRepository.saveAll(supervisors);
+
+			if (approvalService.submitSubtask(subtask, task, username).pending()) pending++;
+			for (Supervisor sv : supervisors)
+				if (!sv.getUsername().equals(username) && !sv.getUsername().equals(defaultSupervisorUsername)) inbox.supervising(sv.getId(), subtask.getId(), true);
+			if (subtaskNameOptionRepository.findAll().stream().noneMatch(n -> n.getName().equalsIgnoreCase(subtask.getSubtaskName())))
+				subtaskNameOptionRepository.save(new SubtaskNameOption(subtask.getSubtaskName()));
+		}
+		taskRepository.save(task);
+		return pending;
 	}
 
 	@GetMapping("/admin/edit-task/{taskId}")
@@ -1895,14 +2050,25 @@ public class AdminController {
 			return FormErrors.back("The supervisor with email or username you are trying to add exists already");
 		}
 
-		if (supervisorRepository.findByEmail(supervisorForm.getEmail()) == null
+		ddd.wave.util.Office office = null;
+		if (supervisorForm.getOffice() != null && !supervisorForm.getOffice().isBlank()) {
+			try {
+				office = ddd.wave.util.Office.valueOf(supervisorForm.getOffice().trim().toUpperCase());
+			} catch (IllegalArgumentException e) {
+				return FormErrors.back("office", "Unknown office.");
+			}
+		}
+
+		if (supervisorForm.getId() == null && supervisorRepository.findByEmail(supervisorForm.getEmail()) == null
 				&& supervisorRepository.findByUsername(supervisorForm.getUsername()) == null) {
 
 			Supervisor supervisor = new Supervisor();
-			supervisor.setPassword(bCryptPasswordEncoder.encode(supervisorForm.getUsername()));
+			supervisor.setPassword(accounts.unusablePassword()); // the welcome email sets theirs
+			supervisor.setMustChangePassword(true);
 			supervisor.setEmail(supervisorForm.getEmail());
 			supervisor.setFullName(supervisorForm.getFullName());
 			supervisor.setUsername(supervisorForm.getUsername());
+			supervisor.setOffice(office);
 
 			Role supervisorRole = roleRepository.findByName("ROLE_SUPERVISOR");
 			if (supervisorRole == null) {
@@ -1921,6 +2087,8 @@ public class AdminController {
 			 */
 
 			supervisorRepository.save(supervisor);
+			((org.springframework.web.context.request.ServletRequestAttributes) org.springframework.web.context.request.RequestContextHolder
+					.currentRequestAttributes()).getRequest().getSession().setAttribute("waveNotice", accounts.welcome(java.util.List.of(supervisor), org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName()));
 			return "redirect:/admin/view-supervisors";
 		}
 
@@ -1930,6 +2098,7 @@ public class AdminController {
 		supervisor.setEmail(supervisorForm.getEmail());
 		supervisor.setFullName(supervisorForm.getFullName());
 		supervisor.setUsername(supervisorForm.getUsername());
+		supervisor.setOffice(office);
 
 		/*
 		 * if (supervisorForm.getSelectedSubtaskIds() != null &&
@@ -2088,7 +2257,8 @@ public class AdminController {
 				&& projectManagerForm.getId() == null) {
 
 			ProjectManager projectManager = new ProjectManager();
-			projectManager.setPassword(bCryptPasswordEncoder.encode(projectManagerForm.getUsername()));
+			projectManager.setPassword(accounts.unusablePassword()); // the welcome email sets theirs
+			projectManager.setMustChangePassword(true);
 			projectManager.setEmail(projectManagerForm.getEmail());
 			projectManager.setFullName(projectManagerForm.getFullName());
 			projectManager.setUsername(projectManagerForm.getUsername());
@@ -2103,6 +2273,8 @@ public class AdminController {
 			projectManager.setRoles(new HashSet<Role>(Arrays.asList(projectManagerRole)));
 
 			projectManagerRepository.save(projectManager);
+			((org.springframework.web.context.request.ServletRequestAttributes) org.springframework.web.context.request.RequestContextHolder
+					.currentRequestAttributes()).getRequest().getSession().setAttribute("waveNotice", accounts.welcome(java.util.List.of(projectManager), org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName()));
 			return "redirect:/admin/view-project-managers";
 		}
 
@@ -2222,11 +2394,12 @@ public class AdminController {
 			return FormErrors.back("The solutions manager with email or username you are trying to add exists already");
 		}
 
-		if (solutionsManagerRepository.findByEmail(solutionsManagerForm.getEmail()) == null
+		if (solutionsManagerForm.getId() == null && solutionsManagerRepository.findByEmail(solutionsManagerForm.getEmail()) == null
 				&& solutionsManagerRepository.findByUsername(solutionsManagerForm.getUsername()) == null) {
 
 			SolutionsManager solutionsManager = new SolutionsManager();
-			solutionsManager.setPassword(bCryptPasswordEncoder.encode(solutionsManagerForm.getUsername()));
+			solutionsManager.setPassword(accounts.unusablePassword()); // the welcome email sets theirs
+			solutionsManager.setMustChangePassword(true);
 			solutionsManager.setEmail(solutionsManagerForm.getEmail());
 			solutionsManager.setFullName(solutionsManagerForm.getFullName());
 			solutionsManager.setUsername(solutionsManagerForm.getUsername());
@@ -2241,6 +2414,8 @@ public class AdminController {
 			solutionsManager.setRoles(new HashSet<>(Arrays.asList(solutionsManagerRole)));
 
 			solutionsManagerRepository.save(solutionsManager);
+			((org.springframework.web.context.request.ServletRequestAttributes) org.springframework.web.context.request.RequestContextHolder
+					.currentRequestAttributes()).getRequest().getSession().setAttribute("waveNotice", accounts.welcome(java.util.List.of(solutionsManager), org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName()));
 			return "redirect:/admin/view-solutions-managers";
 		}
 
@@ -2270,7 +2445,7 @@ public class AdminController {
 		SolutionsManager solutionsManager = solutionsManagerOp.get();
 		SolutionsManagerForm solutionManagersForm = solutionsManager.toSolutionsManagerForm();
 
-		model.addAttribute("solutionsManagersForm", solutionManagersForm);
+		model.addAttribute("solutionsManagerForm", solutionManagersForm);
 		model.addAttribute("edit", true);
 		return "admin-add-solutions-manager";
 	}
@@ -2314,6 +2489,16 @@ public class AdminController {
 		model.addAttribute("offices", peopleOffices.all());
 
 		model.addAttribute("employees", employees);
+		// Projects each person is assigned to (whole-project assignments, plus any they reach through older subtask assignments).
+		java.util.Map<Long, java.util.List<String>> projectsOf = new java.util.HashMap<>();
+		for (Employee emp : employees) {
+			java.util.TreeSet<String> names = new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+			projectAssignmentRepository.findByEmployeeId(emp.getId()).forEach(a -> projectRepository.findById(a.getProjectId())
+					.filter(p -> !p.isArchived()).ifPresent(p -> names.add(ddd.wave.config.CompanyActivity.projectLabel(p))));
+			names.addAll(emp.getAssignedProjectNames());
+			projectsOf.put(emp.getId(), new java.util.ArrayList<>(names));
+		}
+		model.addAttribute("projectsOf", projectsOf);
 		return "admin-view-all-employees";
 	}
 
@@ -2473,6 +2658,58 @@ public class AdminController {
 	public String workCatalogue(Model model) {
 		model.addAttribute("rows", workCatalogueRepository.findAllByOrderBySourceAscTaskNameAscSubtaskNameAsc());
 		return "admin-work-catalogue";
+	}
+
+	@GetMapping({ "/admin/work-catalogue/new", "/admin/work-catalogue/{id}" })
+	public String workCatalogueForm(@PathVariable(required = false) Long id, Model model) {
+		var entry = id == null ? new ddd.wave.entity.WorkCatalogue("Current", "", "") : workCatalogueRepository.findById(id).orElse(null);
+		if (entry == null) return "redirect:/admin/work-catalogue";
+		var rows = workCatalogueRepository.findAll();
+		model.addAttribute("entry", entry);
+		model.addAttribute("tasks", rows.stream().map(r -> r.getTaskName()).filter(java.util.Objects::nonNull).distinct().sorted().toList());
+		model.addAttribute("classes", rows.stream().map(r -> r.getClassification()).filter(v -> v != null && !v.isBlank()).distinct().sorted().toList());
+		model.addAttribute("states", rows.stream().map(r -> r.getWorkState()).filter(v -> v != null && !v.isBlank()).distinct().sorted().toList());
+		return "admin-work-catalogue-form";
+	}
+
+	@PostMapping("/admin/work-catalogue/save")
+	public String saveWorkCatalogue(@RequestParam(required = false) Long id, @RequestParam java.util.Map<String, String> in,
+			jakarta.servlet.http.HttpSession session) {
+		java.util.function.BiFunction<String, Integer, String> value = (name, max) -> {
+			String v = in.getOrDefault(name, "").trim();
+			return v.length() > max ? v.substring(0, max) : v;
+		};
+		String task = value.apply("taskName", 255), sub = value.apply("subtaskName", 255), source = value.apply("source", 40);
+		if (task.isEmpty() || sub.isEmpty() || source.isEmpty()) return FormErrors.back("Enter the list, the task and the subtask.");
+		boolean taken = workCatalogueRepository.findAll().stream().anyMatch(r -> !r.getId().equals(id) && source.equalsIgnoreCase(r.getSource())
+				&& task.equalsIgnoreCase(r.getTaskName()) && sub.equalsIgnoreCase(r.getSubtaskName()));
+		if (taken) return FormErrors.back("That task and subtask are already in this list.");
+		var entry = id == null ? new ddd.wave.entity.WorkCatalogue() : workCatalogueRepository.findById(id).orElse(null);
+		if (entry == null) return "redirect:/admin/work-catalogue";
+		entry.setSource(source);
+		entry.setTaskName(task);
+		entry.setSubtaskName(sub);
+		entry.setClassification(value.apply("classification", 255));
+		entry.setWorkState(value.apply("workState", 255));
+		entry.setProposedTaskName(value.apply("proposedTaskName", 255));
+		entry.setProposedSubtaskName(value.apply("proposedSubtaskName", 255));
+		entry.setBillingStatus(value.apply("billingStatus", 255));
+		entry.setApplicableRole(value.apply("applicableRole", 255));
+		entry.setGuidance(value.apply("guidance", 1000));
+		entry.setDecision(value.apply("decision", 255));
+		entry.setManual(true);
+		workCatalogueRepository.save(entry);
+		session.setAttribute("waveNotice", "Catalogue entry saved");
+		session.setAttribute("waveNoticeType", "success");
+		return "redirect:/admin/work-catalogue";
+	}
+
+	@PostMapping("/admin/work-catalogue/{id}/delete")
+	public String deleteWorkCatalogue(@PathVariable Long id, jakarta.servlet.http.HttpSession session) {
+		workCatalogueRepository.findById(id).ifPresent(workCatalogueRepository::delete);
+		session.setAttribute("waveNotice", "Catalogue entry deleted");
+		session.setAttribute("waveNoticeType", "success");
+		return "redirect:/admin/work-catalogue";
 	}
 
 	/** A ready-to-fill workbook for the project upload: the columns it needs, a sample row and the allowed values. */

@@ -10,7 +10,8 @@
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
     
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -38,15 +39,11 @@
             </th:block>
           </select>
         </div>
-        <div class="mb-3" data-section="Project" data-hint="How the project is identified.">
-          <label for="projectCode" class="form-label">Project ID</label>
-          <input type="text" class="form-control" id="projectCode" th:field="*{projectCode}"
-            placeholder="Enter project ID"/>
-        </div>
+        <input type="hidden" th:field="*{projectCode}" />
         <div class="mb-3" data-section="Project" data-hint="How the project is identified.">
           <label for="projectName" class="form-label">Project Name</label>
           <input type="text" th:field="*{projectName}" class="form-control" id="projectName"
-            placeholder="Enter project name">
+            maxlength="255" placeholder="As in the client list, e.g. 102292 IDI - Project Management Staffing">
         </div>
         <div class="mb-3" data-section="Project" data-hint="">
           <label for="description" class="form-label">Description <span class="text-muted fw-normal">(optional)</span></label>

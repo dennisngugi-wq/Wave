@@ -2,27 +2,31 @@
 (function () {
   'use strict';
   var box, styled;
+  // color: icon, bar and edge; ink: the title; bg/bg2: the two stripes of the card.
   var TYPES = {
-    error:   { color: '#d64545', icon: '\u2715', title: 'Error!' },
-    success: { color: '#2e9e5b', icon: '\u2713', title: 'Success!' },
-    warning: { color: '#e0a100', icon: '!',      title: 'Heads up' },
-    info:    { color: '#3b7ddd', icon: 'i',      title: 'Info' }
+    error:   { color: '#ff3b30', ink: '#c21807', bg: '#ffffff', bg2: '#ffeeec', title: 'Something went wrong' },
+    success: { color: '#12b76a', ink: '#067647', bg: '#ffffff', bg2: '#e8fbf1', title: 'Done' },
+    warning: { color: '#ff9500', ink: '#b54708', bg: '#ffffff', bg2: '#fff4e0', title: 'Attention' },
+    info:    { color: '#2f6bff', ink: '#1c47b8', bg: '#ffffff', bg2: '#ebf2ff', title: 'Note' }
   };
+  var TRIANGLE = '<svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M12 2.6 23 21.4H1z"/><path stroke="#fff" stroke-width="2.4" stroke-linecap="round" d="M12 9.6v5M12 18v.1"/></svg>';
+  var TICK = '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="11" fill="currentColor"/><path fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="m7 12.5 3.3 3.3L17 9"/></svg>';
+  var CIRCLE = '<svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="11" fill="currentColor"/><path stroke="#fff" stroke-width="2.6" stroke-linecap="round" d="M12 11v6M12 7.2v.1"/></svg>';
   function injectCss() {
     if (styled) return; styled = true;
     var st = document.createElement('style');
     st.textContent =
-      '#wave-toasts{position:fixed;right:16px;bottom:16px;z-index:100000;display:flex;flex-direction:column-reverse;gap:8px;width:min(320px,calc(100vw - 40px));pointer-events:none}' +
-      '.wt{pointer-events:auto;position:relative;overflow:hidden;display:flex;gap:10px;align-items:center;background:#fff;color:#2b3340;border-radius:12px;padding:10px 34px 12px 12px;box-shadow:0 14px 30px rgba(20,30,50,.22),0 3px 8px rgba(20,30,50,.12);font:13px/1.4 Inter,"Segoe UI",Tahoma,sans-serif;animation:wt-in .25s ease-out}' +
+      '#wave-toasts{position:fixed;right:16px;bottom:16px;z-index:100000;display:flex;flex-direction:column-reverse;gap:10px;width:min(380px,calc(100vw - 32px));pointer-events:none}' +
+      '.wt{pointer-events:auto;position:relative;overflow:hidden;display:flex;gap:12px;align-items:flex-start;color:#1d2939;border:1px solid #e4e9f2;border-left:5px solid var(--c);border-radius:10px;padding:16px 40px 18px 14px;background:repeating-linear-gradient(45deg,var(--bg) 0 28px,var(--bg2) 28px 56px);box-shadow:0 12px 32px rgba(48,70,117,.22),0 2px 6px rgba(48,70,117,.10);font:14px/1.5 Inter,"Segoe UI",Tahoma,sans-serif;animation:wt-in .25s ease-out}' +
       '.wt.out{animation:wt-out .2s ease-in forwards}' +
-      '.wt-i{flex:none;width:28px;height:28px;border-radius:50%;background:var(--c);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}' +
-      '.wt-t{font-weight:600;font-size:13.5px;line-height:1.2;margin-bottom:1px;color:var(--c)}.wt-m{overflow-wrap:anywhere;font-size:12.5px;white-space:pre-line}' +
-      '.wt-x{position:absolute;top:50%;right:8px;transform:translateY(-50%);border:0;background:none;font-size:20px;line-height:1;color:#9aa1b0;cursor:pointer;padding:0 4px}.wt-x:hover{color:#2b3340}' +
-      '.wt-b{position:absolute;left:12px;right:12px;bottom:3px;height:3px;border-radius:4px;background:var(--c);opacity:.45;transform-origin:left;animation:wt-bar linear forwards}' +
-      '@keyframes wt-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}' +
+      '.wt-i{flex:none;width:22px;height:22px;color:var(--c)}.wt-i svg{display:block}' +
+      '.wt-t{color:var(--ink);font-weight:700;line-height:1.35;margin-bottom:2px}.wt-m{overflow-wrap:anywhere;font-size:13.5px;white-space:pre-line}' +
+      '.wt-x{position:absolute;top:10px;right:12px;border:0;background:none;font-size:22px;line-height:1;color:#2b3340;opacity:.6;cursor:pointer;padding:0 2px}.wt-x:hover{opacity:1}' +
+      '.wt-track{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgba(0,0,0,.08)}.wt-b{height:100%;background:var(--c);transform-origin:left;animation:wt-bar linear forwards}' +
+      '@keyframes wt-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}' +
       '@keyframes wt-out{to{opacity:0;transform:translateX(24px)}}' +
       '@keyframes wt-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}' +
-      '@media (prefers-reduced-motion:reduce){.wt,.wt.out{animation:none}.wt-b{display:none}}';
+      '@media (prefers-reduced-motion:reduce){.wt,.wt.out{animation:none}.wt-track{display:none}}';
     document.head.appendChild(st);
   }
   function container() {
@@ -46,18 +50,18 @@
   function show(message, type, ms) {
     var d = TYPES[type] || TYPES.info, dur = ms === 0 ? 0 : (ms || (type === 'error' ? 8000 : 5000));
     var t = document.createElement('div');
-    t.className = 'wt'; t.style.setProperty('--c', d.color);
+    t.className = 'wt'; t.style.setProperty('--c', d.color); t.style.setProperty('--ink', d.ink); t.style.setProperty('--bg', d.bg); t.style.setProperty('--bg2', d.bg2);
     t.setAttribute('role', type === 'error' ? 'alert' : 'status');
     t.innerHTML = '<div class="wt-i"></div><div><div class="wt-t"></div><div class="wt-m"></div></div>' +
       '<button type="button" class="wt-x" aria-label="Close">\u00d7</button>';
-    t.querySelector('.wt-i').textContent = d.icon;
+    t.querySelector('.wt-i').innerHTML = type === 'success' ? TICK : type === 'error' || type === 'warning' ? TRIANGLE : CIRCLE;
     t.querySelector('.wt-t').textContent = d.title;
     t.querySelector('.wt-m').textContent = message;
     function close() { t.classList.add('out'); setTimeout(function () { t.remove(); }, 200); }
     t.querySelector('.wt-x').onclick = close;
     if (dur) {
       var bar = document.createElement('div'); bar.className = 'wt-b'; bar.style.animationDuration = dur + 'ms';
-      t.appendChild(bar);
+      var track = document.createElement('div'); track.className = 'wt-track'; track.appendChild(bar); t.appendChild(track);
       var timer = setTimeout(close, dur);
       t.onmouseenter = function () { clearTimeout(timer); bar.style.animationPlayState = 'paused'; };
       t.onmouseleave = function () { bar.style.animationPlayState = 'running'; timer = setTimeout(close, 2000); };
@@ -114,7 +118,7 @@
   function startSessionTimer() {
     if (!document.querySelector('form[action*="logout"]')) return; // only on logged-in pages
     badge = document.createElement('div');
-    badge.style.cssText = 'position:fixed;bottom:16px;left:16px;z-index:100000;background:#304675;color:#fff;padding:10px 18px;border-radius:24px;font:600 16px "Segoe UI",sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer';
+    badge.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:100000;background:#304675;color:#fff;padding:10px 18px;border-radius:24px;font:600 16px "Segoe UI",sans-serif;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer';
     badge.title = 'Time left in your session. Click to stay signed in.';
     badge.onclick = function () { fetch('/fetch-projects').then(resetSession); };
     document.body.appendChild(badge);
@@ -124,7 +128,7 @@
       badge.textContent = 'Session: ' + fmt(left);
       badge.style.display = left <= WARN_AT ? '' : 'none';   // only shown in the last 2 minutes
       badge.style.background = '#c0392b';
-      if (left <= WARN_AT && left > 0 && !warned) { warned = true; show('Your session expires in 2 minutes. Click the timer (bottom-left) to stay signed in.', 'warning', 15000); }
+      if (left <= WARN_AT && left > 0 && !warned) { warned = true; show('Your session expires in 2 minutes. Click the timer (top of the screen) to stay signed in.', 'warning', 15000); }
       if (left === 0 && !expiredShown) { expiredShown = true; show('Your session has expired. Please log in again.', 'error', 0); }
       if (left > 0) expiredShown = false;
     }, 1000);
@@ -159,15 +163,16 @@
       // A report that did not reach WAVE (signed out, server restarted) leaves supervisors seeing no timer: say so, once in a while.
       var ok = x.status >= 200 && x.status < 300 && (!x.responseURL || /\/employee\/live$/.test(new URL(x.responseURL).pathname));
       if (!ok) { reportFailed(running); return; }
-      lastFail = 0;
+      lastFail = 0; misses = 0;
       if (running) localStorage.setItem('waveReported', '1'); else localStorage.removeItem('waveReported');
     };
     x.onerror = function () { reportFailed(running); };
     x.send(data);
   }
-  var lastFail = 0, lastState = null;
+  var lastFail = 0, lastState = null, misses = 0;
   function reportFailed(running) {
-    if (!running || Date.now() - lastFail < 10 * 60 * 1000) return;
+    // one missed report (a restart, a network blip) is put right by the next one: warn only when it keeps failing
+    if (!running || ++misses < 3 || Date.now() - lastFail < 10 * 60 * 1000) return;
     lastFail = Date.now();
     show('Your timer is running, but WAVE could not record it, so your supervisor cannot see it. Refresh the page or sign in again: your time is kept.', 'warning', 15000);
   }
@@ -307,7 +312,10 @@
             // A searchable box (TomSelect) shows its own copy of the choices: put them back there too.
             if (el.tomselect) el.tomselect.setValue(v.filter(function (x) { return el.tomselect.options[x]; }), true);
           }
-          else if (v[0] && await wait(el, v[0], 50)) {
+          else {
+            // A name typed into a "pick or type" box is not among the page's choices: add it back.
+            if (v[0] && el.hasAttribute('data-create') && ![].some.call(el.options, function (o) { return o.value === v[0]; })) el.add(new Option(v[0], v[0]));
+            if (!(v[0] && await wait(el, v[0], 50))) continue;
             el.value = v[0];
             if (el.tomselect) el.tomselect.setValue(v[0], true);
             el.dispatchEvent(new Event('change', { bubbles: true }));

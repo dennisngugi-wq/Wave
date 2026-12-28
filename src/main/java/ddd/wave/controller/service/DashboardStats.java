@@ -55,8 +55,8 @@ public class DashboardStats {
 				"select s.subtaskName from Subtask s where s.supervisors is empty order by s.subtaskName");
 		issue(list, "Projects", "Subtasks with no productivity target", "/admin/view-all-subtasks",
 				"select s.subtaskName from Subtask s where s.targetProductivity <= 0 order by s.subtaskName");
-		issue(list, "Employees", "Employees not assigned to any subtask", "/admin/view-all-employees",
-				"select e.fullName from Employee e where e.isActive = true and e.subtasks is empty order by e.fullName");
+		issue(list, "Employees", "Employees not assigned to any project or task", "/admin/view-all-employees",
+				"select e.fullName from Employee e where e.isActive = true and e.subtasks is empty and not exists (select a.id from ProjectAssignment a where a.employeeId = e.id) order by e.fullName");
 		issue(list, "Employees", "Assigned employees with no entry in the last 7 days", "/admin/view-all-employees",
 				"select e.fullName from Employee e where e.isActive = true and e.subtasks is not empty and not exists "
 						+ "(select x.id from Productivity x where x.employee = e and x.date >= :since) order by e.fullName",

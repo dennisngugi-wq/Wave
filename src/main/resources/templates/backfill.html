@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WAVE | Backfill requests</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <style>
+    .bf-step { display: flex; align-items: center; gap: .6rem; margin: 1.25rem 0 .75rem; padding-bottom: .5rem; border-bottom: 1px solid #eaecf0; font-weight: 700; color: #1f2a44; }
+    .bf-step span { width: 24px; height: 24px; border-radius: 50%; background: #304675; color: #fff; font-size: .75rem; display: inline-flex; align-items: center; justify-content: center; }
+    #bfForm .form-label { font-size: .85rem; font-weight: 600; margin-bottom: .3rem; }
+    .bf-ask, .bf-why > div { display: flex; gap: .5rem; } .bf-ask[hidden], .bf-why[hidden] { display: none; }
+    .bf-why { display: flex; flex-direction: column; gap: .5rem; }
+    .wave-main .bf-btn { width: 118px; height: 36px; border-radius: 9px; border: 1px solid transparent; font-size: .82rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: 0; white-space: nowrap; }
+    .wave-main .bf-btn.yes { background: #12804a; color: #fff; } .wave-main .bf-btn.yes:hover { background: #0e6b3d; }
+    .wave-main .bf-btn.no { background: #fff; color: #b3261e; border-color: #f1b8b4; } .wave-main .bf-btn.no:hover { background: #fdecea; }
+    .wave-main .bf-btn.stop { background: #b3261e; color: #fff; width: 130px; } .wave-main .bf-btn.stop:hover { background: #951f19; }
+    .wave-main .bf-btn.plain { background: #fff; color: #344054; border-color: #d0d5dd; width: 80px; }
+  </style>
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+</head>
+<body>
+<div class="container-fluid" style="padding: 0;">
+  <div th:replace="~{fragments/topbar :: topbar}"></div>
+  <div class="wave-shell">
+    <div th:replace="~{fragments/sidebar :: menu}"></div>
+    <main class="wave-main">
+      <div class="rpt-page">
+        <div class="rpt-head"><div><h2>Backfill requests</h2>
+          <p>For days that have already passed: work, holidays and leave. A supervisor, the project manager or an admin approves each request, and it then appears in the logs marked Backfill.</p></div></div>
+
+        <section class="rpt-card mb-3" th:if="${isStaff}"><div class="rpt-body">
+          <h5>Fill in a day that has passed</h5>
+          <p class="small text-muted">Your supervisor or manager approves it before it appears in your logs.</p>
+          <form id="bfForm" method="post" autocomplete="off" th:action="@{/backfill/request-work}" th:attr="data-work=@{/backfill/request-work},data-leave=@{/backfill/request-leave}">
+            <div class="bf-step"><span>1</span> What were you on?</div>
+            <div class="row g-3">
+              <div class="col-md-4"><label class="form-label" for="bwProject">Project</label>
+                <select id="bwProject" autocomplete="off" name="projectId" class="form-select" required><option value="">Choose a project</option></select></div>
+              <div class="col-md-4"><label class="form-label" for="bwTask">Task</label>
+                <select id="bwTask" autocomplete="off" disabled name="taskId" class="form-select" required><option value="">Choose a project first</option></select></div>
+              <div class="col-md-4"><label class="form-label" for="bwSub">Subtask</label>
+                <select id="bwSub" autocomplete="off" disabled name="subtaskId" class="form-select" required><option value="">Choose a task first</option></select></div>
+            </div>
+            <div class="bf-step"><span>2</span> When?</div>
+            <div class="row g-3">
+              <div class="col-md-3"><label class="form-label" for="bfDate">Day</label>
+                <input type="date" id="bfDate" name="date" class="form-control" th:attr="min=${workFrom},max=${yesterday}" th:value="${yesterday}" required/></div>
+              <div class="col-6 col-md-2"><label class="form-label" for="bwStart">Start time</label>
+                <input type="text" id="bwStart" name="start" class="form-control bf-time" placeholder="830" autocomplete="off" required/></div>
+              <div class="col-6 col-md-2"><label class="form-label" for="bwEnd">End time</label>
+                <input type="text" id="bwEnd" name="end" class="form-control bf-time" placeholder="530" autocomplete="off" required/></div>
+              <div class="col-4 col-md-1 bf-work"><label class="form-label" for="bwBreak">Break</label><input type="number" id="bwBreak" name="breakMinutes" min="0" value="0" class="form-control" title="Minutes"/></div>
+              <div class="col-4 col-md-1 bf-work"><label class="form-label" for="bwLunch">Lunch</label><input type="number" id="bwLunch" name="lunchMinutes" min="0" value="0" class="form-control" title="Minutes"/></div>
+              <div class="col-4 col-md-2 bf-work"><label class="form-label" for="bwUnits">Units done</label><input type="number" id="bwUnits" name="units" min="0" value="0" class="form-control"/></div>
+              <div class="col-md-2 bf-leave" hidden><label class="form-label" for="bfDays">Working days</label><input type="number" id="bfDays" name="days" min="1" max="31" value="1" class="form-control"/></div>
+              <div class="col-12"><div class="form-text mt-0" id="bfTimeHelp">Type times as you say them: 830 is 8:30, 530 is 5:30 pm. Break and lunch are in minutes.</div></div>
+            </div>
+            <div class="bf-step"><span>3</span> Why is it being filled in now?</div>
+            <div class="row g-3">
+              <div class="col-md-4"><label class="form-label" for="bfType">Reason for backfill</label>
+                <select id="bfType" name="leaveType" class="form-select" autocomplete="off"><option value="">I did not log my work</option><option th:each="t : ${leaveTypes}" th:value="${t}" th:text="${t}"></option></select></div>
+              <div class="col-md-8"><label class="form-label" for="bwReason">Details</label>
+                <input type="text" id="bwReason" name="reason" class="form-control" minlength="5" maxlength="300" placeholder="Say briefly what happened" required/></div>
+              <div class="col-12 text-end"><button class="btn btn-primary px-4" type="submit"><i class="fas fa-paper-plane me-1"></i> Send for approval</button></div>
+            </div>
+          </form>
+        </div></section>
+
+        <div class="d-flex flex-wrap gap-2 mb-3" th:unless="${isAdmin}">
+          <input type="search" id="bfSearch" class="form-control" style="max-width:22rem" placeholder="Search person, date, project, type or reason" aria-label="Search requests"/>
+          <select id="bfStatus" class="form-select" style="max-width:14rem" data-no-search aria-label="Status">
+            <option value="">Any status</option><option>Waiting approval</option><option>Approved</option><option>Declined</option></select>
+        </div>
+
+        <section class="rpt-card mb-3" th:if="${!mineRows.isEmpty()}"><div class="rpt-body">
+          <h5>My requests</h5>
+          <div class="table-responsive"><table data-wv-tools-off class="table bf-table align-middle">
+            <thead><tr><th>Type</th><th>When</th><th>What</th><th>Requested</th><th>Status</th><th>Decided by</th><th>Message</th></tr></thead>
+            <tbody><tr th:each="r : ${mineRows}">
+              <td th:text="${r.kind}">k</td><td th:text="${r.when}">w</td><td th:text="${r.what}">x</td><td th:text="${r.requested}">t</td>
+              <td><span class="badge" th:classappend="${r.status == 'APPROVED'} ? 'bg-success' : (${r.status == 'DECLINED'} ? 'bg-danger' : 'bg-warning text-dark')"
+                        th:text="${r.status == 'APPROVED'} ? 'Approved' : (${r.status == 'DECLINED'} ? 'Declined' : 'Waiting approval')">Waiting approval</span></td>
+              <td th:text="${r.decidedBy != null} ? ${r.decidedBy} : '-'">-</td><td th:classappend="${r.status == 'DECLINED'} ? 'text-danger fw-semibold'" th:text="${r.decisionNote != null and !r.decisionNote.isEmpty()} ? ${r.decisionNote} : '-'">-</td>
+            </tr></tbody></table></div>
+        </div></section>
+
+        <section class="rpt-card mb-3" th:if="${!toDecide.isEmpty()}"><div class="rpt-body">
+          <h5>Waiting for your decision</h5>
+          <div class="table-responsive"><table data-wv-tools-off class="table bf-table align-middle">
+            <thead><tr><th>Person</th><th>Type</th><th>When</th><th>What</th><th>Why it was late</th><th>Requested</th><th style="min-width:17rem">Decision</th></tr></thead>
+            <tbody><tr th:each="r : ${toDecide}">
+              <td class="fw-semibold" th:text="${r.person}">n</td><td th:text="${r.kind}">k</td><td th:text="${r.when}">w</td>
+              <td th:text="${r.what}">x</td><td th:text="${r.reason}">r</td><td th:text="${r.requested}">t</td>
+              <td class="bf-decide">
+                <div class="bf-ask">
+                  <form method="post" th:action="@{/backfill/{id}/approve(id=${r.id})}"><button class="bf-btn yes" type="submit"><i class="fas fa-check"></i> Approve</button></form>
+                  <button type="button" class="bf-btn no js-decline"><i class="fas fa-xmark"></i> Decline</button>
+                </div>
+                <form method="post" th:action="@{/backfill/{id}/decline(id=${r.id})}" class="bf-why" hidden>
+                  <input type="text" name="note" class="form-control form-control-sm" minlength="3" maxlength="300" required
+                         placeholder="Reason for declining" aria-label="Reason for declining"/>
+                  <div><button type="submit" class="bf-btn stop">Confirm decline</button>
+                    <button type="button" class="bf-btn plain js-back">Cancel</button></div>
+                </form>
+              </td>
+            </tr></tbody></table></div>
+        </div></section>
+        <p class="text-muted" th:if="${toDecide.isEmpty() and !isStaff}">Nothing is waiting for your decision.</p>
+
+        <section class="rpt-card mb-3" th:if="${isAdmin}"><div class="rpt-body">
+          <h5>All requests</h5>
+          <p class="small text-muted" th:text="${total} + (${total} == 1 ? ' request' : ' requests') + ', showing ' + ${scope}"></p>
+          <form method="get" th:action="@{/backfill}" class="row g-2 align-items-end mb-3">
+            <div class="col-md-3"><label class="form-label small" for="fq">Search</label><input type="search" id="fq" name="q" class="form-control form-control-sm" th:value="${fQ}" placeholder="Name, Staff ID or reason"></div>
+            <div class="col-md-2" th:if="${offices != null}"><label class="form-label small" for="fo">Office</label><select id="fo" name="office" class="form-select form-select-sm" data-no-search>
+              <option value="">All offices</option><option th:each="o : ${offices}" th:value="${o.name()}" th:text="${o.name()}" th:selected="${o.name() == fOffice}"></option></select></div>
+            <div class="col-md-2"><label class="form-label small" for="fs">Status</label><select id="fs" name="status" class="form-select form-select-sm" data-no-search>
+              <option value="">Any status</option><option value="PENDING" th:selected="${fStatus == 'PENDING'}">Waiting approval</option><option value="APPROVED" th:selected="${fStatus == 'APPROVED'}">Approved</option><option value="DECLINED" th:selected="${fStatus == 'DECLINED'}">Declined</option></select></div>
+            <div class="col-md-1"><label class="form-label small" for="ft">Type</label><select id="ft" name="type" class="form-select form-select-sm" data-no-search>
+              <option value="">Any</option><option th:each="k : ${ {'Work','Leave','Holiday'} }" th:value="${k}" th:text="${k}" th:selected="${k == fType}"></option></select></div>
+            <div class="col-md-2"><label class="form-label small" for="ff">Day from</label><input type="date" id="ff" name="from" class="form-control form-control-sm" th:value="${fFrom}"></div>
+            <div class="col-md-2"><label class="form-label small" for="fu">Day to</label><input type="date" id="fu" name="to" class="form-control form-control-sm" th:value="${fTo}"></div>
+            <div class="col-12"><button class="btn btn-sm btn-primary" type="submit">Filter</button> <a class="btn btn-sm btn-link" th:href="@{/backfill}">Clear</a></div>
+          </form>
+          <p class="text-muted mb-0" th:if="${total == 0}">No requests match.</p>
+          <div class="table-responsive" th:unless="${total == 0}"><table data-wv-tools-off class="table table-sm align-middle">
+            <thead><tr><th>Person</th><th>Type</th><th>When</th><th>What</th><th>Requested</th><th>Status</th><th>Decided by</th><th>Note</th></tr></thead>
+            <tbody><tr th:each="r : ${allRows}">
+              <td class="fw-semibold" th:text="${r.person}"></td><td th:text="${r.kind}"></td><td th:text="${r.when}"></td><td th:text="${r.what}"></td><td th:text="${r.requested}"></td>
+              <td><span class="badge" th:classappend="${r.status == 'APPROVED'} ? 'bg-success' : (${r.status == 'DECLINED'} ? 'bg-danger' : 'bg-warning text-dark')"
+                        th:text="${r.status == 'APPROVED'} ? 'Approved' : (${r.status == 'DECLINED'} ? 'Declined' : 'Waiting approval')"></span></td>
+              <td th:text="${r.decidedBy} ?: '-'"></td><td th:text="${r.decisionNote} ?: '-'"></td>
+            </tr></tbody></table></div>
+          <div class="d-flex gap-2 small" th:if="${pages > 1}">
+            <a th:if="${page > 0}" th:href="@{/backfill(q=${fQ},office=${fOffice},status=${fStatus},type=${fType},from=${fFrom},to=${fTo},page=${page - 1})}">Previous</a>
+            <span th:text="'Page ' + ${page + 1} + ' of ' + ${pages}"></span>
+            <a th:if="${page + 1 < pages}" th:href="@{/backfill(q=${fQ},office=${fOffice},status=${fStatus},type=${fType},from=${fFrom},to=${fTo},page=${page + 1})}">Next</a>
+          </div>
+        </div></section>
+
+        <section class="rpt-card" th:if="${!decided.isEmpty()}"><div class="rpt-body">
+          <h5>Recently decided</h5>
+          <div class="table-responsive"><table data-wv-tools-off class="table bf-table table-sm align-middle">
+            <thead><tr><th>Person</th><th>Type</th><th>When</th><th>What</th><th>Status</th><th>Decided by</th><th>Note</th></tr></thead>
+            <tbody><tr th:each="r : ${decided}">
+              <td th:text="${r.person}">n</td><td th:text="${r.kind}">k</td><td th:text="${r.when}">w</td><td th:text="${r.what}">x</td>
+              <td><span class="badge" th:classappend="${r.status == 'APPROVED'} ? 'bg-success' : (${r.status == 'DECLINED'} ? 'bg-danger' : 'bg-warning text-dark')"
+                        th:text="${r.status == 'APPROVED'} ? 'Approved' : (${r.status == 'DECLINED'} ? 'Declined' : 'Waiting approval')">Waiting approval</span></td><td th:text="${r.decidedBy}">b</td><td th:text="${r.decisionNote != null} ? ${r.decisionNote} : '-'">-</td>
+            </tr></tbody></table></div>
+        </div></section>
+      </div>
+    </main>
+  </div>
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+</div>
+<div th:replace="~{fragments/form-errors :: formErrors}"></div>
+<script th:src="@{/js/toast.js}"></script>
+<script>
+  (function () {
+    const q = document.getElementById('bfSearch'), st = document.getElementById('bfStatus');
+    const run = () => document.querySelectorAll('.bf-table tbody tr').forEach((tr) => {
+      const text = tr.textContent.toLowerCase();
+      // rows without a status column are the ones waiting for a decision
+      const status = tr.querySelector('.badge') ? tr.querySelector('.badge').textContent.trim() : 'Waiting approval';
+      tr.style.display = text.includes(q.value.trim().toLowerCase()) && (!st.value || status === st.value) ? '' : 'none';
+    });
+    if (q) { q.addEventListener('input', run); st.addEventListener('change', run); }
+    // Decline asks for the reason first; Cancel goes back to the two buttons.
+    document.addEventListener('click', (e) => {
+      const open = e.target.closest('.js-decline'), back = e.target.closest('.js-back');
+      if (!open && !back) return;
+      const foot = (open || back).closest('.bf-decide'), why = foot.querySelector('.bf-why');
+      why.hidden = !open; foot.querySelector('.bf-ask').hidden = !!open;
+      if (open) why.querySelector('input').focus();
+    });
+  })();
+</script>
+<script>
+  (function () {
+    const $ = (id) => document.getElementById(id);
+    const form = $('bfForm'); if (!form) return;
+    const p = $('bwProject'), t = $('bwTask'), s = $('bwSub'), type = $('bfType'), start = $('bwStart'), end = $('bwEnd');
+    const text = (box) => ((box.options[box.selectedIndex] || {}).textContent || '').trim();
+    const load = async (box, url, label, first) => {
+      const list = url ? await (await fetch(url)).json() : [];
+      box.length = 0; box.add(new Option(first, ''));
+      list.forEach((x) => box.add(new Option(x[label], x.id)));
+      if (box !== p) box.disabled = !url;   // closed until the box before it is chosen
+      return list;
+    };
+    const choose = (box, value) => { box.value = value; if (box.tomselect) box.tomselect.setValue(String(value), true); };
+    const settle = () => new Promise((r) => setTimeout(r, 150));   // the searchable box rebuilds itself after new options
+
+    // Work counts breaks and units; a holiday or leave counts days.
+    const kind = () => {
+      const work = !type.value;
+      form.action = work ? form.dataset.work : form.dataset.leave;
+      form.querySelectorAll('.bf-work').forEach((b) => { b.hidden = !work; b.querySelectorAll('input').forEach((f) => { f.disabled = !work; }); });
+      form.querySelectorAll('.bf-leave').forEach((b) => { b.hidden = work; });
+      if (!work) { if (!start.value) start.value = '08:00'; if (!end.value) end.value = '17:00'; }
+    };
+
+    // A reason such as Sick Leave picks the Company Downtime task and that subtask, on the project chosen.
+    async function pickLeave(name) {
+      if (!p.value) return;
+      const tasks = await load(t, '/fetch-tasks/' + p.value, 'taskName', 'Choose a task');
+      const task = tasks.find((x) => x.taskName.trim() === 'Company Downtime'); if (!task) return;
+      const subs = await load(s, '/fetch-subtasks/' + task.id, 'subtaskName', 'Choose a subtask');
+      const hit = subs.find((x) => x.subtaskName.trim().toLowerCase() === name.toLowerCase());
+      await settle(); choose(t, task.id); if (hit) choose(s, hit.id);
+    }
+    type.addEventListener('change', () => { kind(); if (type.value) pickLeave(type.value); });
+    // And the other way round: picking a leave subtask sets the reason.
+    s.addEventListener('change', () => {
+      const match = [...type.options].find((o) => o.value && o.value.toLowerCase() === text(s).toLowerCase());
+      choose(type, text(t) === 'Company Downtime' && match ? match.value : ''); kind();
+    });
+    p.addEventListener('change', async () => {
+      load(s, null, '', 'Choose a task first');
+      if (type.value) { kind(); await pickLeave(type.value); return; }
+      await load(t, p.value ? '/fetch-tasks/' + p.value : null, 'taskName', 'Choose a task');
+    });
+    t.addEventListener('change', () => load(s, t.value ? '/fetch-subtasks/' + t.value : null, 'subtaskName', 'Choose a subtask'));
+    load(p, '/fetch-projects', 'projectName', 'Choose a project');
+
+    // "830" -> 08:30, "5:30pm" -> 17:30. Without am/pm, 1 to 6 means the afternoon.
+    function parse(raw) {
+      const m = String(raw).trim().toLowerCase().replace(/\s+/g, '').match(/^(\d{1,2})[:.h]?(\d{2})?(a|p)?m?$/);
+      if (!m) return null;
+      let h = +m[1]; const min = +(m[2] || 0);
+      if (h > 23 || min > 59 || (m[3] && (h < 1 || h > 12))) return null;
+      if (m[3]) h = (h % 12) + (m[3] === 'p' ? 12 : 0);
+      else if (h >= 1 && h <= 6 && m[1].length === 1) h += 12;
+      return { h, min, said: !!m[3] };
+    }
+    const hhmm = (v) => String(v.h).padStart(2, '0') + ':' + String(v.min).padStart(2, '0');
+    function tidy() {
+      const help = $('bfTimeHelp'); let bad = false;
+      [start, end].forEach((box) => {
+        const v = box.value ? parse(box.value) : null;
+        box.classList.toggle('is-invalid', !!box.value && !v);
+        if (v) box.value = hhmm(v); else if (box.value) bad = true;
+      });
+      // "8:30 to 8" or "9 to 7": an end before the start means the evening
+      const a = start.value && parse(start.value), b = end.value && parse(end.value);
+      if (a && b && b.h * 60 + b.min <= a.h * 60 + a.min && b.h < 12) { b.h += 12; end.value = hhmm(b); }
+      help.classList.toggle('text-danger', bad);
+    }
+    [start, end].forEach((box) => box.addEventListener('change', tidy));
+    form.addEventListener('submit', (e) => { tidy(); if (form.querySelector('.bf-time.is-invalid')) e.preventDefault(); });
+    // Every visit starts empty: the browser must not bring back what was filled in last time.
+    window.addEventListener('pageshow', () => setTimeout(() => {
+      form.reset();
+      [p, t, s, type].forEach((box) => choose(box, ''));
+      t.length = 1; s.length = 1; t.disabled = s.disabled = true; kind();
+    }, 0));
+    kind();
+  })();
+</script>
+</body>
+</html>

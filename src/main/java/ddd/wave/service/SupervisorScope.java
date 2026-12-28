@@ -28,6 +28,9 @@ public class SupervisorScope {
 	private final SubtaskRepository subtasks;
 	private final ProjectRepository projects;
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
 	public SupervisorScope(SupervisorRepository supervisors, SubtaskRepository subtasks, ProjectRepository projects) {
 		this.supervisors = supervisors;
 		this.subtasks = subtasks;
@@ -73,6 +76,18 @@ public class SupervisorScope {
 		return out;
 	}
 
+	/** People assigned to a project that holds work this supervisor oversees. */
+	@Transactional(readOnly = true)
+	public java.util.Set<Long> projectPeople(String username) {
+		java.util.Set<Long> mine = new java.util.HashSet<>();
+		for (Work w : workOf(username)) mine.add(w.project().getId());
+		java.util.Set<Long> people = new java.util.HashSet<>();
+		jdbc.query("select project_id, employee_id from project_assignment", rs -> {
+			if (mine.contains(rs.getLong(1))) people.add(rs.getLong(2));
+		});
+		return people;
+	}
+
 	/** Whether the supervisor oversees this subtask (own assignment or their office's). */
 	@Transactional(readOnly = true)
 	public boolean oversees(String username, Long subtaskId) {
@@ -90,6 +105,13 @@ public class SupervisorScope {
 				for (Project p : t.getProjects()) {
 					if (!p.isArchived()) out.putIfAbsent(p.getId() + "/" + t.getId() + "/" + s.getId(), new Work(p, t, s));
 				}
+			}
+		}
+		if (sup != null) {
+			for (Long pid : jdbc.queryForList("select project_id from project_lead where user_id = ? and kind = 'SUPERVISOR'", Long.class, sup.getId())) {
+				projects.findById(pid).filter(p -> !p.isArchived()).ifPresent(p -> p.getTasks().stream()
+						.filter(t -> !CompanyActivity.isSharedDowntimeTask(t.getTaskName()))
+						.forEach(t -> t.getSubtasks().forEach(s -> out.putIfAbsent(p.getId() + "/" + t.getId() + "/" + s.getId(), new Work(p, t, s)))));
 			}
 		}
 		for (Work w : officeWork(sup)) {

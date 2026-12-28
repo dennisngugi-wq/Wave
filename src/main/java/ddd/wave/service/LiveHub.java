@@ -23,6 +23,17 @@ public class LiveHub {
 	/** When each person's last WAVE page closed (since the app started). */
 	private final Map<Long, java.time.LocalDateTime> lastSeen = new ConcurrentHashMap<>();
 
+	/** Passes a message to the servers holding the person's open pages (set only when there are several). */
+	public interface Relay {
+		void send(long userId, String event, Object data);
+	}
+
+	private volatile Relay relay;
+
+	public void relayThrough(Relay r) {
+		relay = r;
+	}
+
 	public SseEmitter connect(long userId) {
 		SseEmitter e = new SseEmitter(15 * 60_000L); // the page reconnects by itself after this
 		Set<SseEmitter> mine = open.computeIfAbsent(userId, k -> new CopyOnWriteArraySet<>());
@@ -76,6 +87,12 @@ public class LiveHub {
 	}
 
 	private void sendNow(long userId, String event, Object data) {
+		if (relay != null) relay.send(userId, event, data);
+		else deliver(userId, event, data);
+	}
+
+	/** To this person's pages that are connected to this server. */
+	public void deliver(long userId, String event, Object data) {
 		Set<SseEmitter> s = open.get(userId);
 		if (s == null) return;
 		for (SseEmitter e : s) {

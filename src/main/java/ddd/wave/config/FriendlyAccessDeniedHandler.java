@@ -7,29 +7,44 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.csrf.CsrfException;
 
+import ddd.wave.activity.ActivityLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * When someone opens a page their role does not allow, keeps them where they were (or takes them to their
- * dashboard) and explains why in an error message. Access is still refused.
+ * Someone asked for a page their role does not allow: they get the 403 page and the attempt goes in the activity log.
+ * A form that had merely expired is not an attempt at anything, so that person is sent back to try again.
  */
 public class FriendlyAccessDeniedHandler implements AccessDeniedHandler {
+
+	private final ActivityLogService activity;
+
+	public FriendlyAccessDeniedHandler(ActivityLogService activity) {
+		this.activity = activity;
+	}
 
 	@Override
 	public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException denied)
 			throws IOException {
 		String accept = request.getHeader("Accept");
-		if ("XMLHttpRequest".equals(request.getHeader("X-Requested-With")) || accept == null
-				|| !accept.contains("text/html")) {
-			response.sendError(HttpServletResponse.SC_FORBIDDEN);
+		if (denied instanceof CsrfException && accept != null && accept.contains("text/html")) {
+			request.getSession().setAttribute("waveNotice", "That form had expired, so nothing was changed. Please try again.");
+			request.getSession().setAttribute("waveNoticeType", "error");
+			response.sendRedirect(back(request));
 			return;
 		}
-		request.getSession().setAttribute("waveNotice", denied instanceof CsrfException
-				? "That form had expired, so nothing was changed. Please try again."
-				: "You do not have access to that page. Ask an Admin if you need it.");
-		request.getSession().setAttribute("waveNoticeType", "error");
-		response.sendRedirect(back(request));
+		// An associate's page left open, or gone back to, after someone else signed in on the same browser.
+		if (!(denied instanceof CsrfException) && request.getUserPrincipal() != null && "GET".equals(request.getMethod())
+				&& request.getRequestURI().startsWith(request.getContextPath() + "/employee/")) {
+			request.getSession().setAttribute("waveNotice", "That page belongs to an associate account. This browser is now signed in as "
+					+ request.getUserPrincipal().getName() + ", so you were brought to your dashboard.");
+			response.sendRedirect(request.getContextPath() + "/dashboard");
+			return;
+		}
+		if (!(denied instanceof CsrfException) && request.getUserPrincipal() != null)
+			activity.record(request.getUserPrincipal().getName(), "Blocked page", request.getMethod() + " " + request.getRequestURI(),
+					false, request.getRemoteAddr(), null);
+		response.sendError(HttpServletResponse.SC_FORBIDDEN);
 	}
 
 	/** The previous page on this application, otherwise the dashboard. */

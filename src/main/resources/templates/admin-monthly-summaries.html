@@ -9,8 +9,9 @@
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
   <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
   <link rel="stylesheet" th:href="@{/css/wave-dash.css}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">
@@ -20,7 +21,7 @@
       <main class="wave-main">
         <div class="rpt-page" style="max-width:1400px">
           <div class="rpt-head"><div><h2>Monthly summaries</h2>
-            <p>Each employee who worked receives one email with their month: days worked, time, units and each subtask against its target. They can also see it at any time under Monthly Timesheet.</p></div>
+            <p>Each associate who worked receives one email with their month: days worked, time, units and each subtask against its target. They can also see it at any time under Monthly Timesheet.</p></div>
             <div class="d-flex flex-wrap gap-2 align-items-end">
               <form method="get" class="ms-month m-0">
                 <label for="mSel">Month</label>
@@ -37,7 +38,7 @@
             </div></div>
 
           <div class="wd-kpis five">
-            <a class="wd-kpi" href="#people"><div><span class="wd-kpi-lbl">Employees</span><b th:text="${employeesTotal}">0</b><small>active accounts</small></div>
+            <a class="wd-kpi" href="#people"><div><span class="wd-kpi-lbl">Associates</span><b th:text="${employeesTotal}">0</b><small>active accounts</small></div>
               <span class="wd-ico navy"><i class="fas fa-users"></i></span></a>
             <a class="wd-kpi" href="#people"><div><span class="wd-kpi-lbl">Worked this month</span><b th:text="${withEntries}">0</b><small th:text="${#temporals.format(month.atDay(1), 'MMMM yyyy')}"></small></div>
               <span class="wd-ico green"><i class="fas fa-briefcase"></i></span></a>

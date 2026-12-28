@@ -22,6 +22,11 @@ public class GlobalExceptionHandler {
 
 	private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
+	/** The live-updates stream reaching its time limit is normal: the browser connects again. */
+	@ExceptionHandler(org.springframework.web.context.request.async.AsyncRequestTimeoutException.class)
+	public void liveStreamEnded() {
+	}
+
 	@ExceptionHandler(AccessDeniedException.class)
 	public void rethrowAccessDenied(AccessDeniedException e) {
 		throw e; // let Spring Security produce its normal 403 handling

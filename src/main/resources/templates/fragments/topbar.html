@@ -3,7 +3,6 @@
 <body>
 <!-- Top bar: brand on the left; notifications and the profile menu on the right. -->
 <div th:fragment="topbar" class="row header align-items-center wave-topbar">
-  <link rel="stylesheet" th:href="@{/css/topbar.css}">
   <div class="col-auto d-flex align-items-center gap-3">
     <button type="button" class="tb-btn d-lg-none" id="tbMenuBtn" aria-label="Open menu" hidden><i class="fas fa-bars"></i></button>
     <a href="/dashboard" title="Dashboard"><img th:src="@{/images/logo.png}" alt="WAVE Logo" class="logo"></a>
@@ -45,7 +44,7 @@
         </li>
         <li><a class="dropdown-item" href="/profile"><i class="far fa-id-card"></i> My profile</a></li>
         <li><a class="dropdown-item" href="/changePassword"><i class="fas fa-key"></i> Change password</a></li>
-        <li th:if="${canResetPasswords}"><a class="dropdown-item" href="/manage/reset-password"><i class="fas fa-user-lock"></i> Reset user passwords</a></li>
+        <li th:if="${canResetPasswords}"><a class="dropdown-item" href="/manage/reset-password"><i class="fas fa-user-lock"></i> Send login email</a></li>
         <li><hr class="dropdown-divider"></li>
         <li>
           <form th:action="@{/logout}" method="post" class="m-0">
@@ -132,7 +131,7 @@
       document.getElementById('tbClear').addEventListener('click', function () { localStorage.setItem('waveNotifs', '[]'); render(); });
       document.addEventListener('wave:notify', render); window.addEventListener('storage', render);
       localStorage.removeItem('waveNotifs');   // earlier versions stored toast messages here
-      window.addEventListener('load', function () { var f = document.getElementById('waveFlash'); if (f && window.WaveToast) window.WaveToast.info(f.getAttribute('data-msg'), 9000); });
+      window.addEventListener('load', function () { var f = document.getElementById('waveFlash'); if (f && window.WaveToast && !document.getElementById('wave-notice')) window.WaveToast.info(f.getAttribute('data-msg'), 9000); });
       render();
     })();
   </script>

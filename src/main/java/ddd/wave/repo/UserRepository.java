@@ -9,9 +9,15 @@ import ddd.wave.entity.User;
 
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
+
+	long countByArchivedTrue();
 	Optional<User> findByUsername(String username);
 
+	java.util.List<User> findAllByUsernameIgnoreCase(String username);
+
 	Optional<User> findByEmail(String email);
+
+	java.util.List<User> findAllByEmailIgnoreCase(String email);
 	
 	boolean existsByEmail(String email);
 

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WAVE | Catalogue entry</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet">
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+</head>
+<body>
+  <div th:replace="~{fragments/topbar :: topbar}"></div>
+  <div class="wave-shell">
+    <div th:replace="~{fragments/sidebar :: menu}"></div>
+    <main class="wave-main">
+      <div class="table-wrapper p-4" style="max-width:960px">
+        <h4 class="mb-3" th:text="${entry.id == null} ? 'Add a catalogue entry' : 'Edit catalogue entry'">Catalogue entry</h4>
+        <form method="post" th:action="@{/admin/work-catalogue/save}">
+          <input type="hidden" name="id" th:value="${entry.id}">
+          <div class="row g-3">
+            <div class="col-md-4"><label class="form-label" for="source">List</label><select class="form-select" id="source" name="source" data-no-search>
+              <option th:each="s : ${ {'Current', 'Proposed standard', 'Proposed rework', 'Proposed manager'} }" th:value="${s}" th:text="${s}" th:selected="${s == entry.source}"></option></select></div>
+            <div class="col-md-4"><label class="form-label" for="taskName">Task</label><input class="form-control" id="taskName" name="taskName" th:value="${entry.taskName}" maxlength="255" autocomplete="off" list="tasks" required></div>
+            <div class="col-md-4"><label class="form-label" for="subtaskName">Subtask</label><input class="form-control" id="subtaskName" name="subtaskName" th:value="${entry.subtaskName}" maxlength="255" autocomplete="off" required></div>
+            <div class="col-md-6"><label class="form-label" for="classification">Classification</label><input class="form-control" id="classification" name="classification" th:value="${entry.classification}" maxlength="255" autocomplete="off" list="classes"></div>
+            <div class="col-md-6"><label class="form-label" for="workState">Work state</label><input class="form-control" id="workState" name="workState" th:value="${entry.workState}" maxlength="255" autocomplete="off" list="states"></div>
+            <div class="col-md-6"><label class="form-label" for="proposedTaskName">Proposed task</label><input class="form-control" id="proposedTaskName" name="proposedTaskName" th:value="${entry.proposedTaskName}" maxlength="255" autocomplete="off"></div>
+            <div class="col-md-6"><label class="form-label" for="proposedSubtaskName">Proposed subtask</label><input class="form-control" id="proposedSubtaskName" name="proposedSubtaskName" th:value="${entry.proposedSubtaskName}" maxlength="255" autocomplete="off"></div>
+            <div class="col-md-6"><label class="form-label" for="billingStatus">Billing status</label><input class="form-control" id="billingStatus" name="billingStatus" th:value="${entry.billingStatus}" maxlength="255" autocomplete="off"></div>
+            <div class="col-md-6"><label class="form-label" for="applicableRole">Applicable role</label><input class="form-control" id="applicableRole" name="applicableRole" th:value="${entry.applicableRole}" maxlength="255" autocomplete="off"></div>
+            <div class="col-12"><label class="form-label" for="guidance">Guidance (when to use it)</label><textarea class="form-control" id="guidance" name="guidance" rows="3" maxlength="1000" th:text="${entry.guidance}"></textarea></div>
+            <div class="col-md-12"><label class="form-label" for="decision">Management decision</label><input class="form-control" id="decision" name="decision" th:value="${entry.decision}" maxlength="255" autocomplete="off"></div>
+          </div>
+          <datalist id="tasks"><option th:each="v : ${tasks}" th:value="${v}"></option></datalist>
+          <datalist id="classes"><option th:each="v : ${classes}" th:value="${v}"></option></datalist>
+          <datalist id="states"><option th:each="v : ${states}" th:value="${v}"></option></datalist>
+          <div class="d-flex justify-content-end gap-2 mt-4">
+            <a class="btn btn-outline-secondary" th:href="@{/admin/work-catalogue}">Cancel</a>
+            <button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk me-1"></i> Save</button>
+          </div>
+        </form>
+      </div>
+    </main>
+  </div>
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
+  <script th:src="@{/js/toast.js}"></script>
+</body>
+</html>

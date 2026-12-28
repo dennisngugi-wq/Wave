@@ -105,7 +105,12 @@ public class Project {
 		this.id = id;
 	}
 
+	/** The number and the name, as shown everywhere. Use getBareName() to match names. */
 	public String getProjectName() {
+		return ddd.wave.util.Numbered.label(projectCode, projectName);
+	}
+
+	public String getBareName() {
 		return projectName;
 	}
 
@@ -178,7 +183,7 @@ public class Project {
 		ProjectForm projectForm = new ProjectForm();
 		projectForm.setId(id);
 		projectForm.setClientId(client.getId());
-		projectForm.setProjectName(projectName);
+		projectForm.setProjectName(getProjectName());
 		projectForm.setProjectCode(projectCode);
 		projectForm.setDescription(description);
 		projectForm.setSubTaskStatus(subTaskStatus);

@@ -9,7 +9,8 @@
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
   <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">
@@ -25,7 +26,7 @@
               <p th:unless="${officeSupervisor}">The subtasks you supervise. Pick one to see its people and performance.</p>
             </div>
             <div class="btn-group" role="group" aria-label="Period">
-              <a class="btn btn-sm" th:each="o : ${ {'today','week','month','all'} }" th:href="@{/supervisor/my-subtasks(range=${o})}"
+              <a class="btn btn-sm" th:each="o : ${ {'today','week','month','all'} }" th:href="@{/supervisor/my-subtasks(range=${o},q=${q})}"
                  th:classappend="${range == o} ? 'btn-primary' : 'btn-outline-secondary'"
                  th:text="${o == 'today'} ? 'Today' : (${o == 'week'} ? 'This week' : (${o == 'month'} ? 'This month' : 'All time'))">Today</a>
             </div>
@@ -34,7 +35,15 @@
           <div class="alert alert-danger" role="alert" th:if="${memberError}" th:text="${memberError}"></div>
           <section class="rpt-card">
             <div class="rpt-body">
-              <p class="mb-0 text-muted" th:if="${rows.isEmpty()}">No subtasks yet. An admin or your office supervisor assigns them.</p>
+              <form method="get" th:action="@{/supervisor/my-subtasks}" class="d-flex gap-2 mb-3" role="search">
+                <input type="hidden" name="range" th:value="${range}" />
+                <input type="search" name="q" class="form-control form-control-sm" th:value="${q}" maxlength="80"
+                       placeholder="Search project, task, subtask or supervisor" aria-label="Search my subtasks" />
+                <button type="submit" class="btn btn-sm btn-primary">Search</button>
+                <a class="btn btn-sm btn-outline-secondary" th:if="${!q.isEmpty()}" th:href="@{/supervisor/my-subtasks(range=${range})}">Clear</a>
+              </form>
+              <p class="mb-0 text-muted" th:if="${rows.isEmpty() && q.isEmpty()}">No subtasks yet. An admin or your office supervisor assigns them.</p>
+              <p class="mb-0 text-muted" th:if="${rows.isEmpty() && !q.isEmpty()}">Nothing matches that search.</p>
               <div class="table-responsive" th:unless="${rows.isEmpty()}">
                 <table class="table align-middle mb-0">
                   <thead><tr><th>Project</th><th>Subtask</th><th>Unit</th><th>Target / hr</th><th>People</th>
@@ -72,6 +81,16 @@
                     </tr>
                   </tbody>
                 </table>
+              </div>
+              <div class="d-flex justify-content-between align-items-center mt-3" th:unless="${rows.isEmpty()}">
+                <span class="small text-muted" th:text="'Showing ' + ${shownFrom} + ' to ' + ${shownTo} + ' of ' + ${total}"></span>
+                <nav aria-label="Pages" th:if="${pages > 1}">
+                  <a class="btn btn-sm btn-outline-secondary" th:classappend="${pageNo == 0} ? 'disabled'"
+                     th:href="@{/supervisor/my-subtasks(range=${range},q=${q},page=${pageNo - 1})}">Previous</a>
+                  <span class="small mx-2" th:text="'Page ' + ${pageNo + 1} + ' of ' + ${pages}"></span>
+                  <a class="btn btn-sm btn-outline-secondary" th:classappend="${pageNo + 1 >= pages} ? 'disabled'"
+                     th:href="@{/supervisor/my-subtasks(range=${range},q=${q},page=${pageNo + 1})}">Next</a>
+                </nav>
               </div>
             </div>
           </section>

@@ -8,7 +8,7 @@
   <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
   <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
   <style>
     .wave-main.chat-main { padding: 1.25rem 1.5rem; }
@@ -124,6 +124,11 @@
     .qa-facts dt { font-size: .64rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #667085; margin-bottom: .1rem; }
     .qa-facts dd { margin: 0; font-size: .88rem; font-weight: 600; color: #101828; }
     .qa-note { padding: .8rem 1.1rem 1rem; font-size: .92rem; line-height: 1.55; color: #344054; white-space: pre-line; border-top: 1px solid #eef1f5; }
+    .chat .score-table { width: 100%; margin: 0; border-collapse: collapse; }
+    .chat .score-table th, .chat .score-table td { padding: .5rem 1.1rem; border-top: 1px solid #eef1f5; text-align: left; font-size: .88rem; }
+    .chat .score-table th { background: #304675; color: #fff; font-size: .68rem; letter-spacing: .05em; text-transform: uppercase; }
+    .chat .score-table td:last-child, .chat .score-table th:last-child { text-align: right; }
+    .chat .score-table td:last-child { font-weight: 700; font-variant-numeric: tabular-nums; }
     .qa-note-h { font-size: .64rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #667085; margin-bottom: .3rem; white-space: normal; }
     .rich-title { font-weight: 700; font-size: .9rem; color: #101828; }
     .rich-tag { font-size: .66rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #667085; }
@@ -180,6 +185,7 @@
       .chat-body { padding: 1rem; }
     }
   </style>
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">
@@ -194,6 +200,7 @@
               <form th:if="${unread > 0}" method="post" th:action="@{/inbox/read-all}" class="m-0" id="chatReadAll">
                 <button type="submit" class="chat-icon-btn" title="Mark all as read" aria-label="Mark all as read"><i class="fas fa-check-double"></i></button>
               </form>
+              <a class="chat-icon-btn" th:href="@{/scores}" th:if="${currentRoleKey == 'supervisor' or currentRoleKey == 'pm' or currentRoleKey == 'admin' or currentRoleKey == 'superadmin'}" title="AC and QA scores" aria-label="AC and QA scores"><i class="fas fa-star-half-stroke"></i></a>
               <button type="button" class="chat-icon-btn primary" id="chatNewBtn" th:if="${canStart}" title="New conversation" aria-label="New conversation"><i class="fas fa-pen"></i></button>
             </div>
             <div class="chat-search"><div class="wrap"><i class="fas fa-search"></i>
@@ -364,14 +371,30 @@
         if (m.body) h += '<div class="qa-note"><div class="qa-note-h">Note from your reviewer</div>' + esc(m.body) + '</div>';
         return h + '</div>';
       }
+      function scoreCard(m) {
+        var facts = {}; (m.details || []).forEach(function (d) { facts[d[0]] = d[1]; });
+        var h = '<div class="bubble qa"><div class="qa-top"><div class="qa-what"><div class="rich-tag">' + esc(m.title) + '</div>'
+          + '<div class="qa-work">' + esc(facts.Project || '') + '</div></div></div><table class="score-table"><thead><tr><th>Measure</th><th>Score</th></tr></thead><tbody>';
+        ['AC', 'QA'].forEach(function (k) { h += '<tr><td>' + k + '</td><td>' + (facts[k] ? esc(facts[k]) + ' / 100' : '-') + '</td></tr>'; });
+        h += '</tbody></table>';
+        if (m.body) h += '<div class="qa-note"><div class="qa-note-h">Comment</div>' + esc(m.body) + '</div>';
+        return h + '</div>';
+      }
+      // Backfill messages: the person's name and their reason stand out.
+      function boldBackfill(text) {
+        return text.replace(/^(.+?)(?= (asks you to approve|approved your|declined your) )/, '<b>$1</b>')
+          .replace(/(Reason: )([\s\S]+)$/, '$1<b>$2</b>');
+      }
       function bubble(m) {
         if (m.kind === 'QA') return qaCard(m);
+        if (m.kind === 'SCORE') return scoreCard(m);
         if (m.kind === 'UPDATE') {
           var h = '<div class="bubble rich"><div class="rich-head">';
           if (m.score != null) h += '<span class="rich-score ' + esc(m.tone || '') + '">' + m.score + '%</span>';
           h += '<div><div class="rich-tag">' + (m.kind === 'QA' ? 'Quality result' : 'Update') + '</div><div class="rich-title">' + esc(m.title) + '</div></div></div>';
-          if (m.body) h += '<div class="rich-text">' + esc(m.body) + '</div>';
-          if (m.details && m.details.length) {
+          var backfill = /^Backfill /.test(m.title || '');
+          if (m.body) h += '<div class="rich-text">' + (backfill ? boldBackfill(esc(m.body)) : esc(m.body)) + '</div>';
+          if (!backfill && m.details && m.details.length) {
             h += '<dl class="rich-facts m-0">';
             m.details.forEach(function (d) { h += '<div><dt>' + esc(d[0]) + '</dt><dd>' + esc(d[1]) + '</dd></div>'; });
             h += '</dl>';

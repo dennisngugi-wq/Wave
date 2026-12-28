@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title th:text="'WAVE | ' + ${p.projectName}">WAVE | Project</title>
+  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
+  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
+  <link rel="stylesheet" th:href="@{/css/wave-base.css}">
+  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <style>
+    .pp-head { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.5rem; margin-bottom: .9rem; }
+    .pp-title { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-right: auto; min-width: 0; }
+    .pp-title > i { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #304675; color: #fff; }
+    .pp-title h2 { margin: 0; font-size: 1.3rem; font-weight: 700; color: #101828; overflow-wrap: anywhere; } .pp-code { color: #667085; font-size: 1.1rem; }
+    .pp-sum { display: flex; flex-wrap: wrap; gap: .4rem 1.1rem; color: #344054; font-size: .85rem; font-weight: 600; } .pp-sum i { color: #98a2b3; margin-right: .35rem; }
+    .pp-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin: 0 0 1rem; }
+    .pp-kpi { background: #fff; border-radius: 12px; padding: .85rem 1.1rem; box-shadow: 0 1px 3px rgba(16,24,40,.07); display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+    .pp-kpi span { display: block; font-size: .8rem; color: #667085; } .pp-kpi b { font-size: 1.5rem; color: #101828; line-height: 1.25; } .pp-kpi small { color: #98a2b3; font-size: .74rem; display: block; }
+    .pp-kpi i { color: #304675; opacity: .5; font-size: 1.15rem; }
+    .pp-bar { display: flex; flex-wrap: wrap; gap: .5rem; background: #eef1f8; border-radius: 12px; padding: .75rem 1rem; }
+    .pp-bar .pp-end { margin-left: auto; display: flex; flex-wrap: wrap; gap: .5rem; }
+    .wave-main .pp-bar .btn { display: inline-flex; align-items: center; gap: .4rem; background: #fff; border: 1px solid #d0d5dd; border-radius: 8px; color: #344054; font-size: .82rem; font-weight: 600; padding: .4rem .8rem; }
+    .wave-main .pp-bar .btn:hover { border-color: #304675; color: #304675; }
+    .wave-main .pp-bar .btn.active, .wave-main .pp-bar .btn.main { background: #304675; border-color: #304675; color: #fff; }
+    .pp-tabs { display: flex; flex-wrap: wrap; gap: .25rem; padding: 0 1rem; border-bottom: 1px solid #e4e7ec; }
+    .wave-main .pp-tabs > a, .wave-main .pp-tabs .dropdown > a { display: inline-flex; align-items: center; gap: .45rem; padding: .8rem .9rem .65rem; font-size: .9rem; font-weight: 700; color: #1d2939; text-decoration: none; border-bottom: 3px solid transparent; white-space: nowrap; }
+    .wave-main .pp-tabs a.on { color: #304675; border-bottom-color: #304675; } .wave-main .pp-tabs a:hover:not(.on) { color: #304675; border-bottom-color: #cbd3e6; }
+    .pp-count { min-width: 22px; height: 22px; padding: 0 5px; border-radius: 999px; border: 1.5px solid #304675; color: #304675; font-size: .72rem; display: inline-grid; place-items: center; }
+    .pp-panel { background: #eef1f8; border-radius: 0 0 14px 14px; padding: 1rem; }
+    .pp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 1rem; align-items: start; }
+    @media (max-width: 1200px) { .pp-grid { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 900px) { .pp-kpis { grid-template-columns: 1fr 1fr; } }
+    .pp-rows { margin: 0; } .pp-rows > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .6rem 0; border-top: 1px solid #eef1f5; }
+    .pp-rows > div:first-child { border-top: 0; padding-top: 0; } .pp-rows dt { font-weight: 400; color: #667085; font-size: .84rem; white-space: nowrap; }
+    .pp-rows dd { margin: 0; text-align: right; font-weight: 700; color: #101828; font-size: .86rem; overflow-wrap: anywhere; min-width: 0; }
+    .pp-card { background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgba(16,24,40,.07); padding: 1.1rem 1.25rem; margin-bottom: 1rem; min-width: 0; } .pp-panel > section:last-child, .pp-grid > * > .pp-card:last-child { margin-bottom: 0 !important; }
+    .pp-card > h6, .rpt-card h5 { font-weight: 700; color: #101828; margin: 0 0 .8rem; font-size: 1.05rem; }
+    .pp-card > h6 small { font-weight: 400; color: #667085; margin-left: .5rem; font-size: .8rem; }
+    .pp-on { color: #12804a; font-weight: 700; } .pp-off { color: #b3261e; font-weight: 700; }
+    .pp-pill { display: inline-flex; align-items: center; gap: .3rem; border-radius: 999px; padding: .15rem .65rem; font-size: .76rem; font-weight: 700; }
+    .pp-pill.on { background: #e7f6ee; color: #12804a; } .pp-pill.off { background: #fdecea; color: #b3261e; }
+    .pp-link { border: 0; background: none; padding: 0; font-size: .78rem; font-weight: 600; color: #304675; cursor: pointer; }
+    .pp-link:hover { text-decoration: underline; } .pp-link.danger { color: #b3261e; }
+    .pp-num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pp-card .table { margin-bottom: 0; }
+    .pp-log { list-style: none; margin: 0; padding: 0; }
+    .pp-log li { display: flex; gap: .8rem; padding: .65rem 0; border-top: 1px solid #eef1f5; }
+    .pp-log li:first-child { border-top: 0; padding-top: 0; }
+    .pp-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; margin-top: .4rem; }
+    .pp-dot.on { background: #12b76a; } .pp-dot.off { background: #d92d20; }
+    .pp-kind { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #98a2b3; margin: 0 .3rem; }
+    .pp-why { color: #344054; font-size: .88rem; margin-top: .1rem; }
+    .pp-by { color: #98a2b3; font-size: .78rem; margin-top: .1rem; }
+    .wave-main .pp-switch { width: 40px; height: 22px; border: 0; border-radius: 999px; background: #cbd2dd; padding: 0; position: relative; cursor: pointer; }
+    .wave-main .pp-switch span { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: left .15s; }
+    .wave-main .pp-switch.on { background: #12b76a; } .wave-main .pp-switch.on span { left: 21px; }
+    .op-pick { border: 1px solid #e6eaf1; border-radius: 14px; overflow: hidden; margin-bottom: 1.1rem; }
+    .op-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; padding: .65rem .75rem; background: #f6f8fc; border-bottom: 1px solid #e6eaf1; }
+    .op-find { position: relative; flex: 1 1 260px; } .op-find i { position: absolute; left: .8rem; top: 50%; transform: translateY(-50%); color: #98a2b3; }
+    .wave-main .op-find input { padding-left: 2.3rem !important; } .op-find i { z-index: 2; pointer-events: none; }
+    .op-count { font-size: .8rem; font-weight: 600; color: #667085; white-space: nowrap; }
+    .op-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: .4rem; align-content: start; max-height: 460px; overflow-y: auto; padding: .7rem; }
+    .op-item { display: flex; align-items: center; gap: .6rem; border: 1px solid #eaecf0; border-radius: 10px; padding: .45rem .65rem; margin: 0; cursor: pointer; min-width: 0; }
+    .op-item[hidden] { display: none; }
+    .op-group { grid-column: 1 / -1; margin: .3rem 0 0; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: #667085; }
+    .op-empty { grid-column: 1 / -1; margin: 0; color: #98a2b3; font-size: .85rem; }
+    .op-item:hover { border-color: #9db0d6; background: #f6f8fc; }
+    .op-item:has(input:checked) { border-color: #304675; background: #eef2fa; }
+    .op-item input { flex: none; margin: 0; }
+    .op-item span { min-width: 0; } .op-item b { display: block; font-size: .83rem; color: #101828; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .op-item small { display: block; font-size: .73rem; color: #667085; }
+    .op-none { grid-column: 1 / -1; text-align: center; color: #667085; margin: .5rem 0; font-size: .85rem; }
+  </style>
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
+</head>
+<body>
+<div class="container-fluid" style="padding: 0;">
+  <div th:replace="~{fragments/topbar :: topbar}"></div>
+  <div class="wave-shell">
+    <div th:replace="~{fragments/sidebar :: menu}"></div>
+    <main class="wave-main">
+      <div class="rpt-page">
+        <div class="pp-head">
+          <div class="pp-title">
+            <i class="fas fa-diagram-project" aria-hidden="true"></i>
+            <h2 th:text="${p.projectName}">Project</h2>
+            <span class="pp-pill" th:classappend="${p.enabled} ? 'on' : 'off'" th:text="${p.enabled ? p.subTaskStatus : 'Disabled'}">Live</span>
+          </div>
+          <div class="pp-sum">
+            <span><i class="fas fa-building"></i><th:block th:text="${p.client != null ? p.client.clientName : 'No client'}">-</th:block></span>
+            <span><i class="fas fa-location-dot"></i><th:block th:text="${p.office}">NBO</th:block></span>
+          </div>
+        </div>
+
+        <div class="pp-bar" th:if="${canEdit}" th:with="base=${#strings.concat('/project-page/', p.id)}">
+          <a class="btn btn-sm main" th:href="@{/admin/add-task(projectId=${p.id})}" th:if="${mayOrganise}"><i class="fas fa-plus"></i> Add task &amp; subtasks</a>
+          <a class="btn btn-sm main" th:href="@{/project-page/{id}(id=${p.id},tab='people')}"><i class="fas fa-user-plus"></i> Assign people</a>
+          <a class="btn btn-sm" th:href="@{/project-page/{id}(id=${p.id},tab='plan')}" th:classappend="${tab == 'plan'} ? 'active'"><i class="fas fa-calendar-days"></i> Plan tasks</a>
+          <a class="btn btn-sm" th:href="@{/project-page/{id}(id=${p.id},tab='units')}" th:classappend="${tab == 'units'} ? 'active'"><i class="fas fa-cubes"></i> Add units</a>
+          <a class="btn btn-sm" th:href="@{/project-page/{id}(id=${p.id},tab='targets')}" th:classappend="${tab == 'targets'} ? 'active'"><i class="fas fa-bullseye"></i> Targets</a>
+          <a class="btn btn-sm" th:href="@{/project-page/{id}(id=${p.id},tab='invoices')}" th:classappend="${tab == 'invoices'} ? 'active'"><i class="fas fa-file-invoice"></i> Invoices</a>
+          <a class="btn btn-sm" th:if="${isAdmin}" th:href="@{/project-page/{id}(id=${p.id},tab='clone')}" th:classappend="${tab == 'clone'} ? 'active'"><i class="fas fa-clone"></i> Clone tasks</a>
+          <span class="pp-end">
+            <a class="btn btn-sm" th:href="@{/project-page/{id}/export.xlsx(id=${p.id})}" data-no-loader download><i class="fas fa-file-excel"></i> Excel</a>
+            <a class="btn btn-sm" th:if="${isAdmin}" th:href="@{/admin/edit-project/{id}(id=${p.id})}"><i class="fas fa-pen"></i> Edit details</a>
+          </span>
+        </div>
+
+        <nav class="pp-tabs" aria-label="Project sections">
+          <a th:href="@{/project-page/{id}(id=${p.id},tab='info')}" th:classappend="${tab == 'info' or tab == 'plan' or tab == 'units' or tab == 'targets' or tab == 'invoices' or tab == 'clone'} ? 'on'">Overview</a>
+          <a th:href="@{/project-page/{id}(id=${p.id},tab='people')}" th:classappend="${tab == 'people'} ? 'on'">People <span class="pp-count" th:if="${!operators.isEmpty()}" th:text="${operators.size()}"></span></a>
+          <a th:href="@{/project-page/{id}(id=${p.id},tab='attachments')}" th:classappend="${tab == 'attachments'} ? 'on'">Files <span class="pp-count" th:if="${!files.isEmpty()}" th:text="${files.size()}"></span></a>
+          <a th:href="@{/project-page/{id}(id=${p.id},tab='comments')}" th:classappend="${tab == 'comments'} ? 'on'">Comments <span class="pp-count" th:if="${!commentList.isEmpty()}" th:text="${commentList.size()}"></span></a>
+          <a th:href="@{/project-page/{id}(id=${p.id},tab='pricing')}" th:classappend="${tab == 'pricing'} ? 'on'">Pricing</a>
+          <a th:href="@{/project-page/{id}(id=${p.id},tab='forecast')}" th:classappend="${tab == 'forecast'} ? 'on'">Forecast</a>
+          <div class="dropdown">
+            <a href="#" class="dropdown-toggle" data-bs-toggle="dropdown" role="button" aria-expanded="false" th:classappend="${tab == 'fixed' or tab == 'wiki' or tab == 'description'} ? 'on'">More</a>
+            <ul class="dropdown-menu">
+              <li><a class="dropdown-item" th:href="@{/project-page/{id}(id=${p.id},tab='description')}">Description</a></li>
+              <li><a class="dropdown-item" th:href="@{/project-page/{id}(id=${p.id},tab='wiki')}">Wiki</a></li>
+              <li><a class="dropdown-item" th:href="@{/project-page/{id}(id=${p.id},tab='fixed')}">Other fixed revenue</a></li>
+              <li th:if="${currentRoleKey != 'solutions'}"><a class="dropdown-item" href="/project-manager/pull-summary-reports">Summary reports</a></li>
+              <li th:if="${currentRoleKey != 'solutions'}"><a class="dropdown-item" href="/project-manager/pull-full-reports">Full reports</a></li>
+            </ul>
+          </div>
+        </nav>
+
+        <div class="pp-panel">
+        <!-- ===== Project Info ===== -->
+        <section th:if="${tab == 'info' or tab == 'plan' or tab == 'units' or tab == 'targets' or tab == 'invoices' or tab == 'clone'}">
+          <div class="pp-kpis">
+            <div class="pp-kpi"><div><span>Tasks</span><b th:text="${rows.size()}">0</b><small th:text="${rows.?[enabled].size()} + ' active'">0 active</small></div><i class="fas fa-list-check" aria-hidden="true"></i></div>
+            <div class="pp-kpi"><div><span>Hours logged</span><b th:text="${#numbers.formatDecimal(totalHours, 1, 'COMMA', 1, 'POINT')}">0</b><small>all tasks</small></div><i class="fas fa-clock" aria-hidden="true"></i></div>
+            <div class="pp-kpi"><div><span>Units completed</span><b th:text="${totalUnits}">0</b><small>all tasks</small></div><i class="fas fa-cubes" aria-hidden="true"></i></div>
+            <div class="pp-kpi"><div><span>People</span><b th:text="${operators.size()}">0</b><small>assigned</small></div><i class="fas fa-users" aria-hidden="true"></i></div>
+          </div>
+          <div class="pp-grid">
+          <div>
+            <!-- Clone tasks from another project -->
+            <div th:if="${tab == 'clone' and isAdmin}" class="rpt-card mb-3"><div class="rpt-body">
+              <h5>Assign / clone multiple task / subtask</h5>
+              <p class="text-muted small">Copy tasks, with their subtasks and targets, from another project into this one. People are not copied.</p>
+              <form method="get" th:action="@{/project-page/{id}(id=${p.id})}" class="d-flex gap-2 mb-3" role="search">
+                <input type="hidden" name="tab" value="clone"/>
+                <input type="search" name="src" class="form-control form-control-sm" th:value="${src}" maxlength="80" placeholder="Find the project to copy from (name or code)" aria-label="Find the project to copy from"/>
+                <button class="btn btn-sm btn-primary" type="submit">Find</button>
+              </form>
+              <p class="text-muted" th:if="${sourceProjects != null and sourceProjects.isEmpty()}">No other project matches.</p>
+              <ul class="list-unstyled" th:if="${sourceProjects != null and !sourceProjects.isEmpty()}">
+                <li th:each="sp : ${sourceProjects}"><a th:href="@{/project-page/{id}(id=${p.id},tab='clone',src=${src},sourceId=${sp.id})}" th:text="${sp.projectName}">Project</a></li>
+              </ul>
+              <form method="post" th:if="${sourceProject != null}" th:action="@{/project-page/{id}/clone(id=${p.id})}">
+                <input type="hidden" name="sourceId" th:value="${sourceProject.id}"/>
+                <h6 th:text="'Tasks in ' + ${sourceProject.projectName}">Tasks</h6>
+                <p class="text-muted" th:if="${sourceTasks.isEmpty()}">That project has no tasks to copy.</p>
+                <div class="form-check" th:each="st : ${sourceTasks}">
+                  <input class="form-check-input" type="checkbox" name="taskIds" th:value="${st.id}" th:id="'ct' + ${st.id}"/>
+                  <label class="form-check-label" th:for="'ct' + ${st.id}" th:text="${st.taskName + ' (' + st.subtasks.size() + ' subtasks)'}">Task</label>
+                </div>
+                <button class="btn btn-sm btn-primary mt-2" type="submit" th:unless="${sourceTasks.isEmpty()}">Copy selected tasks here</button>
+              </form>
+            </div></div>
+
+            <!-- Plan tasks -->
+            <div th:if="${tab == 'plan'}" class="rpt-card mb-3"><div class="rpt-body">
+              <h5>Plan tasks</h5>
+              <p class="text-muted small">Sort order, dates and forecasts for each task. Leave a box empty if it does not apply.</p>
+              <p class="text-muted" th:if="${rows.isEmpty()}">This project has no tasks yet.</p>
+              <div class="table-responsive" th:unless="${rows.isEmpty()}"><table data-wv-tools-off class="table align-middle">
+                <thead><tr><th>Task</th><th>Order</th><th>Start</th><th>End</th><th>Volume forecast</th><th>Hours forecast</th><th></th></tr></thead>
+                <tbody><tr th:each="r : ${rows}">
+                  <td class="fw-semibold" th:text="${r.name}">Task</td>
+                  <td><input type="number" name="sortOrder" th:attr="form='plan-' + ${r.id}" min="0" max="100000" class="form-control form-control-sm" style="width:5rem" th:value="${r.sortOrder}" th:aria-label="'Sort order for ' + ${r.name}"/></td>
+                  <td><input type="date" name="startDate" min="2015-01-01" max="2035-12-31" th:attr="form='plan-' + ${r.id}" class="form-control form-control-sm" th:value="${r.start}" th:aria-label="'Start date for ' + ${r.name}"/></td>
+                  <td><input type="date" name="endDate" min="2015-01-01" max="2035-12-31" th:attr="form='plan-' + ${r.id}" class="form-control form-control-sm" th:value="${r.end}" th:aria-label="'End date for ' + ${r.name}"/></td>
+                  <td><input type="number" name="volumeForecast" th:attr="form='plan-' + ${r.id}" min="0" class="form-control form-control-sm" style="width:8rem" th:value="${r.volumeForecast}" th:aria-label="'Volume forecast for ' + ${r.name}"/></td>
+                  <td><input type="number" name="hoursForecast" th:attr="form='plan-' + ${r.id}" min="0" step="0.01" class="form-control form-control-sm" style="width:8rem" th:value="${r.hoursForecast}" th:aria-label="'Hours forecast for ' + ${r.name}"/></td>
+                  <td><button class="btn btn-sm btn-primary" type="submit" th:attr="form='plan-' + ${r.id}">Save</button>
+                    <form method="post" th:id="'plan-' + ${r.id}" th:action="@{/project-page/{id}/task/{t}/plan(id=${p.id},t=${r.id})}"></form></td>
+                </tr></tbody></table></div>
+            </div></div>
+
+            <!-- Add completed unit -->
+            <div th:if="${tab == 'units'}" class="rpt-card mb-3"><div class="rpt-body">
+              <h5>Add completed unit to task</h5>
+              <p class="text-muted small">For work finished outside a logged entry. It counts toward the task's actual volume.</p>
+              <form method="post" th:action="@{/project-page/{id}/units(id=${p.id})}" class="row g-2 align-items-end">
+                <div class="col-md-4"><label class="form-label small mb-1" for="uTask">Task</label>
+                  <select id="uTask" name="taskId" class="form-select form-select-sm" required>
+                    <option th:each="r : ${rows}" th:value="${r.id}" th:text="${r.name}">Task</option></select></div>
+                <div class="col-md-2"><label class="form-label small mb-1" for="uUnits">Units</label>
+                  <input id="uUnits" type="number" name="units" min="1" max="100000000" class="form-control form-control-sm" required/></div>
+                <div class="col-md-2"><label class="form-label small mb-1" for="uDay">Date</label>
+                  <input id="uDay" type="date" name="day" class="form-control form-control-sm" th:value="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"/></div>
+                <div class="col-md-3"><label class="form-label small mb-1" for="uNote">Note</label>
+                  <input id="uNote" type="text" name="note" maxlength="300" class="form-control form-control-sm"/></div>
+                <div class="col-md-1"><button class="btn btn-sm btn-primary" type="submit">Add</button></div>
+              </form>
+            </div></div>
+
+            <!-- Update ops target productivity -->
+            <div th:if="${tab == 'targets'}" class="rpt-card mb-3"><div class="rpt-body">
+              <h5>Update ops target productivity</h5>
+              <p class="text-muted small">Target units per hour for each subtask in this project.</p>
+              <p class="text-muted" th:if="${subtaskList.isEmpty()}">This project has no subtasks yet.</p>
+              <form method="post" th:action="@{/project-page/{id}/targets(id=${p.id})}" th:unless="${subtaskList.isEmpty()}">
+                <div class="table-responsive"><table data-wv-tools-off class="table align-middle">
+                  <thead><tr><th>Subtask</th><th>Unit</th><th>Target / hr</th></tr></thead>
+                  <tbody><tr th:each="s : ${subtaskList}">
+                    <td th:text="${s.subtaskName}">Subtask</td><td th:text="${s.unitType}">HOURS</td>
+                    <td><input type="number" min="0" max="100000" th:name="'target_' + ${s.id}" th:value="${s.targetProductivity}"
+                               class="form-control form-control-sm" style="width:7rem" th:aria-label="'Target per hour for ' + ${s.subtaskName}"/></td>
+                  </tr></tbody></table></div>
+                <button class="btn btn-sm btn-primary" type="submit">Save targets</button>
+              </form>
+            </div></div>
+
+            <!-- Add invoice actual -->
+            <div th:if="${tab == 'invoices'}" class="rpt-card mb-3"><div class="rpt-body">
+              <h5>Invoice actuals</h5>
+              <form method="post" th:if="${canEdit}" th:action="@{/project-page/{id}/revenue(id=${p.id})}" class="row g-2 align-items-end mb-3 js-money">
+                <input type="hidden" name="kind" value="INVOICE"/>
+                <div class="col-md-3"><label class="form-label small mb-1" for="iMonth">Month</label>
+                  <input id="iMonth" type="month" name="month" class="form-control form-control-sm" th:value="${thisMonth}" required/></div>
+                <div class="col-md-4"><label class="form-label small mb-1" for="iLabel">Invoice / note</label>
+                  <input id="iLabel" type="text" name="label" maxlength="200" class="form-control form-control-sm"/></div>
+                <div class="col-md-3"><label class="form-label small mb-1" for="iAmt">Amount</label>
+                  <input id="iAmt" type="number" name="amount" min="0" step="0.01" class="form-control form-control-sm" required/></div>
+                <div class="col-md-2"><button class="btn btn-sm btn-primary" type="submit">Add</button></div>
+              </form>
+              <p class="text-muted" th:if="${invoiceList.isEmpty()}">No invoices recorded yet.</p>
+              <table class="table table-sm align-middle" th:unless="${invoiceList.isEmpty()}">
+                <thead><tr><th>Month</th><th>Invoice / note</th><th class="pp-num">Amount</th><th>Added by</th><th th:if="${canEdit}">Actions</th></tr></thead>
+                <tbody><tr th:each="r : ${invoiceList}">
+                  <td th:text="${#temporals.format(r.month, 'MMM yyyy')}">Jan 2026</td><td th:text="${r.label}">-</td>
+                  <td class="pp-num" th:text="${#numbers.formatDecimal(r.amount, 1, 'COMMA', 2, 'POINT')}">0</td><td th:text="${r.addedBy}">x</td>
+                  <td th:if="${canEdit}"><div class="d-flex gap-1"><button type="button" class="btn btn-sm btn-outline-primary js-edit" th:data-id="${r.id}" th:data-month="${#temporals.format(r.month, 'yyyy-MM')}" th:data-label="${r.label}" th:data-amount="${r.amount}"><i class="fas fa-pen"></i> Edit</button><form method="post" th:action="@{/project-page/{id}/revenue/{r}/delete(id=${p.id},r=${r.id})}"><button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form></div></td>
+                </tr></tbody>
+                <tfoot><tr><th colspan="2">Total invoiced</th><th class="pp-num" th:text="${#numbers.formatDecimal(invoicedTotal, 1, 'COMMA', 2, 'POINT')}">0</th><th colspan="2"></th></tr></tfoot>
+              </table>
+            </div></div>
+
+            <!-- Tasks and their subtasks (always on the info tab) -->
+            <div class="pp-card">
+              <div class="wk-head">
+                <h6 class="mb-0">Tasks and subtasks <small th:text="${rows.size()} + (${rows.size() == 1} ? ' task' : ' tasks')"></small></h6>
+                <input type="search" id="wkFind" class="form-control form-control-sm" placeholder="Find a task or subtask" aria-label="Find a task or subtask" th:unless="${rows.isEmpty()}">
+                <a class="btn btn-sm btn-primary" th:if="${canEdit and mayOrganise}" th:href="@{/admin/add-task(projectId=${p.id})}"><i class="fas fa-plus"></i> Add task</a>
+              </div>
+              <p class="text-muted mb-0" th:if="${rows.isEmpty()}">This project has no tasks yet.</p>
+              <article class="wk-task" th:each="r, n : ${rows}" th:with="subs=${taskSubs.get(r.id)},shared=${sharedTasks.contains(r.id)},across=${inProjects.get(r.id)}">
+                <header>
+                  <div class="wk-name">
+                    <span class="wk-no" th:text="'Task ' + ${n.count}">Task 1</span>
+                    <b th:text="${r.name}">Task</b>
+                    <span class="pp-pill" th:classappend="${r.enabled} ? 'on' : 'off'" th:text="${r.enabled} ? 'Active' : 'Disabled'">Active</span>
+                    <span class="pp-pill off" th:if="${across > 1}" th:text="'Shared by ' + ${across} + ' projects'"></span>
+                    <span class="wk-meta" th:text="${(r.start != null ? #temporals.format(r.start, 'MMM d, yyyy') : 'No start date') + ' to ' + (r.end != null ? #temporals.format(r.end, 'MMM d, yyyy') : 'no end date')}"></span>
+                  </div>
+                  <div class="wk-figs">
+                    <span>Volume <b th:text="${r.volumeActual + ' / ' + (r.volumeForecast != null ? r.volumeForecast : 0)}">0</b></span>
+                    <span>Hours <b th:text="${#numbers.formatDecimal(r.hoursActual, 1, 'COMMA', 1, 'POINT') + ' / ' + (r.hoursForecast != null ? r.hoursForecast : 0)}">0</b></span>
+                    <span>Done <b th:text="${r.pct}">-</b></span>
+                  </div>
+                  <div class="wk-acts" th:if="${canEdit}">
+                    <a class="btn btn-sm btn-outline-primary" th:if="${mayOrganise and r.name != 'Project Down Time'}" th:href="@{/admin/add-subtask(taskId=${r.id},add=true)}"><i class="fas fa-plus"></i> Add subtask</a>
+                    <a class="btn btn-sm btn-outline-secondary" th:if="${isAdmin and !shared}" th:href="@{/admin/edit-task/{t}(t=${r.id})}"><i class="fas fa-pen"></i> Edit</a>
+                    <a class="wk-ico del" th:if="${isAdmin and !shared}" th:href="@{/admin/delete-task/{t}(t=${r.id})}" title="Delete task" th:aria-label="'Delete ' + ${r.name}" th:attr="data-wc-what=${r.name}"
+                       data-wc-title="Delete this task?" th:attrappend="data-wc-text=${across > 1 ? 'This task is shared by ' + across + ' projects. It is removed from ALL of them, with its subtasks and every time entry logged on them. This cannot be undone.' : 'Its subtasks and every time entry logged on them are removed. This cannot be undone.'}" data-wc-yes="Delete task"><i class="fas fa-trash-can"></i></a>
+                    <button type="button" class="pp-switch on js-disable" th:if="${r.enabled}" th:data-action="@{/project-page/{id}/task/{t}/enabled(id=${p.id},t=${r.id})}" data-what="Task" th:data-name="${r.name}" th:aria-label="'Disable ' + ${r.name}" title="On. Click to disable"><span></span></button>
+                      <form class="d-inline" th:unless="${r.enabled}" method="post" th:action="@{/project-page/{id}/task/{t}/enabled(id=${p.id},t=${r.id})}"><button type="submit" class="pp-switch" th:aria-label="'Enable ' + ${r.name}" title="Off. Click to enable"><span></span></button></form>
+                  </div>
+                </header>
+                <p class="wk-none" th:if="${subs.isEmpty()}">No subtasks yet.</p>
+                <table class="wk-subs" th:unless="${subs.isEmpty()}" data-wv-tools-off data-keep data-wv-done="1">
+                  <thead><tr><th th:text="${subs.size()} + (${subs.size() == 1} ? ' subtask' : ' subtasks')">Subtask</th><th>Unit</th><th>Target / hr</th><th>Status</th><th class="wk-end" th:if="${canEdit and isAdmin and !shared}">Actions</th></tr></thead>
+                  <tbody><tr th:each="x : ${subs}">
+                    <td class="wk-sub" th:text="${x.subtaskName}">Subtask</td>
+                    <td th:text="${x.unitType}"></td>
+                    <td th:text="${x.targetProductivity != null ? x.targetProductivity : '-'}"></td>
+                    <td><span class="pp-pill" th:classappend="${x.approval == 'PENDING' or x.approval == 'DECLINED'} ? 'off' : 'on'" th:text="${x.approval == 'PENDING'} ? 'Pending approval' : (${x.approval == 'DECLINED'} ? 'Declined' : 'Active')">Active</span></td>
+                    <td class="wk-end" th:if="${canEdit and isAdmin and !shared}">
+                    <span class="wk-acts" th:if="${canEdit and isAdmin and !shared}">
+                      <a class="wk-ico" th:href="@{/supervisor/view-employees/{s}(s=${x.id})}" title="People on this subtask" th:aria-label="'People on ' + ${x.subtaskName}"><i class="fas fa-users"></i></a>
+                      <a class="wk-ico" th:href="@{/admin/edit-subtask/{s}(s=${x.id})}" title="Edit subtask" th:aria-label="'Edit ' + ${x.subtaskName}"><i class="fas fa-pen"></i></a>
+                      <a class="wk-ico del" th:href="@{/admin/delete-subtask/{s}(s=${x.id})}" title="Delete subtask" th:aria-label="'Delete ' + ${x.subtaskName}" th:attr="data-wc-what=${x.subtaskName}"
+                         data-wc-title="Delete this subtask?" th:attrappend="data-wc-text=${across > 1 ? 'This subtask is shared by ' + across + ' projects. It is removed from ALL of them, with every time entry logged on it. This cannot be undone.' : 'It is removed from its task together with every time entry logged on it. This cannot be undone.'}" data-wc-yes="Delete subtask"><i class="fas fa-trash-can"></i></a>
+                    </span>
+                    </td>
+                  </tr></tbody>
+                </table>
+              </article>
+              <style>
+                .wk-head { display:flex; flex-wrap:wrap; gap:.75rem; align-items:center; margin-bottom:.9rem; } .wk-head h6 { margin-right:auto !important; } .wk-head input { max-width:280px; }
+                .wk-task { border:1px solid #d6dcea; border-left:4px solid #304675; border-radius:10px; margin-bottom:1.25rem; overflow:hidden; }
+                .wk-task header { display:flex; flex-wrap:wrap; gap:.6rem 1.5rem; align-items:center; background:#eef1f8; padding:.75rem 1rem; }
+                .wk-name { display:flex; flex-wrap:wrap; gap:.55rem; align-items:center; margin-right:auto; } .wk-name b { color:#101828; font-size:1.05rem; }
+                .wk-no { background:#304675; color:#fff; border-radius:6px; padding:.1rem .55rem; font-size:.72rem; font-weight:700; text-transform:uppercase; }
+                .wk-meta { color:#667085; font-size:.8rem; } .wk-figs { display:flex; gap:1.25rem; font-size:.8rem; color:#667085; } .wk-figs b { color:#1d2939; }
+                .wk-acts { display:inline-flex; gap:.4rem; align-items:center; }
+                .wk-subs { width:100%; border-collapse:collapse; font-size:.86rem; margin:0; }
+                .wave-main .wk-subs th { text-align:left !important; font-size:.72rem !important; font-weight:700 !important; text-transform:uppercase; letter-spacing:.04em; color:#667085 !important; background:#fff !important; border:0 !important; border-bottom:1px solid #e4e7ec !important; padding:.5rem .75rem !important; position:static !important; }
+                .wave-main .wk-subs td { text-align:left !important; padding:.55rem .75rem !important; border:0 !important; border-top:1px solid #f0f2f6 !important; color:#475467; background:#fff !important; vertical-align:middle; }
+                .wave-main .wk-subs th:first-child, .wave-main .wk-subs td:first-child { padding-left:2.5rem !important; width:46%; }
+                .wave-main .wk-subs td.wk-sub { color:#101828; font-weight:600; position:relative; }
+                .wk-subs td.wk-sub::before { content:''; position:absolute; left:1.2rem; top:50%; width:.75rem; border-top:2px solid #b9c3da; }
+                .wave-main .wk-subs .wk-end { text-align:right !important; white-space:nowrap; }
+                .wave-main .wk-subs tbody tr:hover td { background:#fafbfe !important; }
+                .wk-ico { display:inline-flex; width:32px; height:32px; align-items:center; justify-content:center; border-radius:8px; border:1px solid #d0d5dd; background:#fff; color:#304675; }
+                .wk-ico:hover { background:#f2f4f7; } .wk-ico.del { color:#b42318; border-color:#fecdca; } .wk-ico.del:hover { background:#b42318; color:#fff; }
+                .wk-none { margin:0; padding:.6rem 2rem; color:#98a2b3; font-size:.85rem; border-top:1px solid #eaecf0; }
+              </style>
+              <script>
+                document.getElementById('wkFind')?.addEventListener('input', function () {
+                  var q = this.value.trim().toLowerCase();
+                  document.querySelectorAll('.wk-task').forEach(function (t) {
+                    var whole = !q || t.querySelector('.wk-name b').textContent.toLowerCase().indexOf(q) > -1, any = false;
+                    t.querySelectorAll('.wk-subs tbody tr').forEach(function (l) { var hit = whole || l.querySelector('.wk-sub').textContent.toLowerCase().indexOf(q) > -1; l.style.display = hit ? '' : 'none'; if (hit) any = true; });
+                    t.style.display = whole || any ? '' : 'none';
+                  });
+                });
+              </script>
+            </div>
+
+            <div class="pp-card">
+              <h6>Enable and disable history</h6>
+              <p class="text-muted mb-0" th:if="${history.isEmpty()}">Nothing has been enabled or disabled yet.</p>
+              <div class="table-responsive" th:unless="${history.isEmpty()}">
+                <table class="table align-middle">
+                  <thead><tr><th>Date</th><th>Item</th><th>Name</th><th>Change</th><th>Reason</th><th>By</th></tr></thead>
+                  <tbody><tr th:each="h : ${history}">
+                    <td class="text-nowrap" th:text="${#temporals.format(h.changedAt, 'yyyy-MM-dd HH:mm')}">when</td>
+                    <td th:text="${#strings.capitalize(#strings.toLowerCase(h.kind))}">Task</td>
+                    <td class="fw-semibold" th:text="${h.targetName}">name</td>
+                    <td><span class="pp-pill" th:classappend="${h.enabled} ? 'on' : 'off'" th:text="${h.enabled} ? 'Enabled' : 'Disabled'">Enabled</span></td>
+                    <td th:text="${h.reason} ?: '-'">reason</td>
+                    <td th:text="${h.changedBy}">who</td>
+                  </tr></tbody></table>
+              </div>
+            </div>
+          </div>
+          <aside class="pp-card">
+            <h6>Project details</h6>
+            <dl class="pp-rows">
+              <div><dt>Project manager</dt><dd th:text="${managers.isEmpty()} ? '-' : ${managers}">-</dd></div>
+              <div><dt>Supervisor</dt><dd th:text="${supervisors.isEmpty()} ? '-' : ${supervisors}">-</dd></div>
+              <div><dt>Service line</dt><dd th:text="${p.serviceLine} ?: '-'">-</dd></div>
+              <div><dt>Start date</dt><dd th:text="${info != null and info.startDate != null} ? ${#temporals.format(info.startDate, 'd MMM yyyy')} : '-'">-</dd></div>
+              <div><dt>End date</dt><dd th:text="${info != null and info.endDate != null} ? ${#temporals.format(info.endDate, 'd MMM yyyy')} : '-'">-</dd></div>
+              <div><dt>Created</dt><dd th:text="${info != null and info.createdAt != null} ? ${#temporals.format(info.createdAt, 'd MMM yyyy')} : '-'">-</dd></div>
+              <div><dt>Created by</dt><dd th:text="${info != null and info.createdBy != null} ? ${info.createdBy} : '-'">-</dd></div>
+            </dl>
+            <details th:if="${canEdit}" class="pp-dates">
+              <summary><i class="fas fa-pen"></i> Change start and end dates</summary>
+              <form method="post" th:action="@{/project-page/{id}/dates(id=${p.id})}" class="d-flex flex-wrap gap-2 align-items-end mt-2">
+                <div><label class="form-label small mb-1" for="dStart">Start</label>
+                  <input id="dStart" type="date" min="2015-01-01" max="2035-12-31" name="startDate" class="form-control form-control-sm" th:value="${info != null} ? ${info.startDate}"/></div>
+                <div><label class="form-label small mb-1" for="dEnd">End</label>
+                  <input id="dEnd" type="date" min="2015-01-01" max="2035-12-31" name="endDate" class="form-control form-control-sm" th:value="${info != null} ? ${info.endDate}"/></div>
+                <button class="btn btn-sm btn-primary" type="submit">Save dates</button>
+              </form>
+            </details>
+          </aside>
+          </div>
+        </section>
+
+        <!-- ===== Pricing & Productivity Summary ===== -->
+        <section th:if="${tab == 'pricing'}">
+          <div class="pp-kpis">
+            <div class="pp-kpi k2"><div><span>Total earned</span><b th:text="${#numbers.formatDecimal(earnedTotal, 1, 'COMMA', 2, 'POINT')}">0</b><small th:text="${info != null and info.currency != null and !info.currency.isEmpty()} ? ${info.currency} : 'currency not set'">USD</small></div><i class="fas fa-money-bill-wave"></i></div>
+            <div class="pp-kpi k3"><div><span>Fixed revenue</span><b th:text="${#numbers.formatDecimal(fixedTotal, 1, 'COMMA', 2, 'POINT')}">0</b><small><a th:href="@{/project-page/{id}(id=${p.id},tab='fixed')}">add or edit</a></small></div><i class="fas fa-coins"></i></div>
+            <div class="pp-kpi k1"><div><span>Invoiced</span><b th:text="${#numbers.formatDecimal(invoicedTotal, 1, 'COMMA', 2, 'POINT')}">0</b><small><a th:href="@{/project-page/{id}(id=${p.id},tab='invoices')}">add or edit</a></small></div><i class="fas fa-file-invoice"></i></div>
+            <div class="pp-kpi k4"><div><span>Left to invoice</span><b th:text="${#numbers.formatDecimal(earnedTotal.subtract(invoicedTotal), 1, 'COMMA', 2, 'POINT')}">0</b><small>earned less invoiced</small></div><i class="fas fa-hourglass-half"></i></div>
+          </div>
+          <div class="rpt-card mb-3"><div class="rpt-body">
+            <h5>Pricing</h5>
+            <form method="post" th:if="${canEdit}" th:action="@{/project-page/{id}/pricing(id=${p.id})}" class="row g-2 align-items-end">
+              <div class="col-md-3"><label class="form-label small mb-1" for="pModel">Pricing model</label>
+                <select id="pModel" name="pricingModel" class="form-select form-select-sm">
+                  <option value="" th:selected="${info == null or info.pricingModel == null or info.pricingModel == ''}">Not set</option>
+                  <option th:each="m : ${ {'Per unit','Per hour','Fixed price','Mixed'} }" th:value="${m}" th:text="${m}" th:selected="${info != null and m == info.pricingModel}">m</option></select></div>
+              <div class="col-md-2"><label class="form-label small mb-1" for="pUnit">Rate per unit</label>
+                <input id="pUnit" type="number" min="0" step="0.0001" name="ratePerUnit" class="form-control form-control-sm" th:value="${info != null} ? ${info.ratePerUnit}"/></div>
+              <div class="col-md-2"><label class="form-label small mb-1" for="pHour">Rate per hour</label>
+                <input id="pHour" type="number" min="0" step="0.0001" name="ratePerHour" class="form-control form-control-sm" th:value="${info != null} ? ${info.ratePerHour}"/></div>
+              <div class="col-md-2"><label class="form-label small mb-1" for="pCur">Currency</label>
+                <input id="pCur" type="text" maxlength="8" name="currency" class="form-control form-control-sm" placeholder="USD" th:value="${info != null} ? ${info.currency}"/></div>
+              <div class="col-md-2"><button class="btn btn-sm btn-primary" type="submit">Save pricing</button></div>
+            </form>
+            <p class="text-muted mb-0" th:unless="${canEdit}">Pricing is set by the project's manager.</p>
+          </div></div>
+          <div class="rpt-card"><div class="rpt-body">
+            <h5>Productivity and revenue summary</h5>
+            <p class="small text-muted">Revenue earned = units done x rate per unit + hours worked x rate per hour + other fixed revenue.</p>
+            <div class="table-responsive"><table class="table table-sm align-middle">
+              <thead><tr><th>Task</th><th>Unit</th><th class="pp-num">Volume forecast</th><th class="pp-num">Volume actual</th><th class="pp-num">Hours forecast</th><th class="pp-num">Hours actual</th><th class="pp-num">% complete</th></tr></thead>
+              <tbody><tr th:each="r : ${rows}">
+                <td th:text="${r.name}">t</td><td th:text="${r.unit}">u</td>
+                <td class="pp-num" th:text="${r.volumeForecast != null} ? ${r.volumeForecast} : 0">0</td><td class="pp-num" th:text="${r.volumeActual}">0</td>
+                <td class="pp-num" th:text="${r.hoursForecast != null} ? ${r.hoursForecast} : 0">0</td>
+                <td class="pp-num" th:text="${#numbers.formatDecimal(r.hoursActual, 1, 'COMMA', 2, 'POINT')}">0</td><td class="pp-num" th:text="${r.pct}">0%</td>
+              </tr></tbody>
+              <tfoot><tr><th colspan="3">Totals</th><th class="pp-num" th:text="${totalUnits}">0</th><th></th>
+                <th class="pp-num" th:text="${#numbers.formatDecimal(totalHours, 1, 'COMMA', 2, 'POINT')}">0</th><th></th></tr></tfoot>
+            </table></div>
+            <dl class="row mb-0 mt-3" style="max-width:34rem">
+              <dt class="col-7">Earned from units</dt><dd class="col-5 pp-num" th:text="${#numbers.formatDecimal(earnedByUnit, 1, 'COMMA', 2, 'POINT')}">0</dd>
+              <dt class="col-7">Earned from hours</dt><dd class="col-5 pp-num" th:text="${#numbers.formatDecimal(earnedByHour, 1, 'COMMA', 2, 'POINT')}">0</dd>
+              <dt class="col-7">Other fixed revenue</dt><dd class="col-5 pp-num" th:text="${#numbers.formatDecimal(fixedTotal, 1, 'COMMA', 2, 'POINT')}">0</dd>
+              <dt class="col-7">Total earned</dt><dd class="col-5 pp-num fw-bold" th:text="${#numbers.formatDecimal(earnedTotal, 1, 'COMMA', 2, 'POINT')}">0</dd>
+              <dt class="col-7">Invoiced so far</dt><dd class="col-5 pp-num" th:text="${#numbers.formatDecimal(invoicedTotal, 1, 'COMMA', 2, 'POINT')}">0</dd>
+              <dt class="col-7">Left to invoice</dt><dd class="col-5 pp-num" th:text="${#numbers.formatDecimal(earnedTotal.subtract(invoicedTotal), 1, 'COMMA', 2, 'POINT')}">0</dd>
+            </dl>
+          </div></div>
+        </section>
+
+        <!-- ===== Other Fixed Revenue ===== -->
+        <section th:if="${tab == 'fixed'}" class="rpt-card"><div class="rpt-body">
+          <h5>Other fixed revenue</h5>
+          <form method="post" th:if="${canEdit}" th:action="@{/project-page/{id}/revenue(id=${p.id})}" class="row g-2 align-items-end mb-3 js-money">
+            <input type="hidden" name="kind" value="FIXED"/>
+            <div class="col-md-3"><label class="form-label small mb-1" for="fMonth">Month</label>
+              <input id="fMonth" type="month" name="month" class="form-control form-control-sm" th:value="${thisMonth}" required/></div>
+            <div class="col-md-4"><label class="form-label small mb-1" for="fLabel">What it is for</label>
+              <input id="fLabel" type="text" name="label" maxlength="200" class="form-control form-control-sm"/></div>
+            <div class="col-md-3"><label class="form-label small mb-1" for="fAmt">Amount</label>
+              <input id="fAmt" type="number" name="amount" min="0" step="0.01" class="form-control form-control-sm" required/></div>
+            <div class="col-md-2"><button class="btn btn-sm btn-primary" type="submit">Add</button></div>
+          </form>
+          <p class="text-muted" th:if="${fixedList.isEmpty()}">No fixed revenue recorded.</p>
+          <table class="table table-sm align-middle" th:unless="${fixedList.isEmpty()}">
+            <thead><tr><th>Month</th><th>What it is for</th><th class="pp-num">Amount</th><th>Added by</th><th th:if="${canEdit}">Actions</th></tr></thead>
+            <tbody><tr th:each="r : ${fixedList}">
+              <td th:text="${#temporals.format(r.month, 'MMM yyyy')}">m</td><td th:text="${r.label}">l</td>
+              <td class="pp-num" th:text="${#numbers.formatDecimal(r.amount, 1, 'COMMA', 2, 'POINT')}">0</td><td th:text="${r.addedBy}">x</td>
+              <td th:if="${canEdit}"><div class="d-flex gap-1"><button type="button" class="btn btn-sm btn-outline-primary js-edit" th:data-id="${r.id}" th:data-month="${#temporals.format(r.month, 'yyyy-MM')}" th:data-label="${r.label}" th:data-amount="${r.amount}"><i class="fas fa-pen"></i> Edit</button><form method="post" th:action="@{/project-page/{id}/revenue/{r}/delete(id=${p.id},r=${r.id})}"><button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form></div></td>
+            </tr></tbody>
+            <tfoot><tr><th colspan="2">Total</th><th class="pp-num" th:text="${#numbers.formatDecimal(fixedTotal, 1, 'COMMA', 2, 'POINT')}">0</th><th colspan="2"></th></tr></tfoot>
+          </table>
+        </div></section>
+
+        <!-- ===== Wiki ===== -->
+        <section th:if="${tab == 'wiki'}" class="rpt-card"><div class="rpt-body">
+          <h5>Project wiki</h5>
+          <form method="post" th:if="${canEdit}" th:action="@{/project-page/{id}/wiki(id=${p.id})}">
+            <label class="visually-hidden" for="wikiText">Project wiki</label>
+            <textarea id="wikiText" name="wiki" rows="14" maxlength="20000" class="form-control" th:text="${info != null} ? ${info.wiki}"></textarea>
+            <button class="btn btn-sm btn-primary mt-2" type="submit">Save wiki</button>
+          </form>
+          <pre class="mb-0" style="white-space:pre-wrap;font-family:inherit" th:unless="${canEdit}" th:text="${info != null and info.wiki != null} ? ${info.wiki} : 'Nothing written yet.'"></pre>
+        </div></section>
+
+        <!-- ===== Comments ===== -->
+        <section th:if="${tab == 'comments'}" class="rpt-card"><div class="rpt-body">
+          <h5>Comments</h5>
+          <form method="post" th:if="${canEdit}" th:action="@{/project-page/{id}/comments(id=${p.id})}" class="mb-3">
+            <label class="visually-hidden" for="cBody">Comment</label>
+            <textarea id="cBody" name="body" rows="3" maxlength="2000" class="form-control" placeholder="Write a comment" required></textarea>
+            <button class="btn btn-sm btn-primary mt-2" type="submit">Post comment</button>
+          </form>
+          <p class="text-muted" th:if="${commentList.isEmpty()}">No comments yet.</p>
+          <div th:each="c : ${commentList}" class="border-bottom py-2">
+            <div class="small text-muted"><strong th:text="${c.author}">who</strong> · <span th:text="${#temporals.format(c.createdAt, 'MMM d, yyyy HH:mm')}">when</span></div>
+            <div style="white-space:pre-wrap" th:text="${c.body}">text</div>
+            <form method="post" th:if="${canEdit}" th:action="@{/project-page/{id}/comments/{c}/delete(id=${p.id},c=${c.id})}" class="mt-1">
+              <button class="btn btn-link btn-sm p-0 text-danger" type="submit">Delete</button></form>
+          </div>
+        </div></section>
+
+        <!-- ===== Operators ===== -->
+        <section th:if="${tab == 'people'}" class="rpt-card"><div class="rpt-body">
+          <h5>People on this project</h5>
+          <p class="text-muted small">Tick to assign, untick to remove, then save. Someone assigned here can pick any open task and subtask of this project.</p>
+          <form method="post" th:if="${canEdit and candidates != null}" th:action="@{/project-page/{id}/people/set(id=${p.id})}" class="op-pick" id="opForm">
+            <div class="op-bar">
+              <div class="op-find"><i class="fas fa-magnifying-glass"></i>
+                <input type="search" id="opFind" class="form-control" placeholder="Search by name or staff ID" aria-label="Search people" autocomplete="off"></div>
+              <span class="op-count" id="opCount" aria-live="polite"></span>
+              <button class="btn btn-sm btn-primary" type="submit" id="opGo" disabled><i class="fas fa-floppy-disk"></i> <span>Save</span></button>
+            </div>
+            <div class="op-list" th:with="on=${candidates.?[wholeProject]}, rest=${candidates.?[!wholeProject]}">
+              <h6 class="op-group" th:text="'Assigned to this project (' + ${on.size()} + ')'">Assigned</h6>
+              <p class="op-empty" th:if="${on.isEmpty()}">Nobody yet. Tick people below.</p>
+              <th:block th:each="c : ${on}">
+                <label class="op-item">
+                  <input type="checkbox" class="form-check-input" name="employeeIds" th:value="${c.id}" checked>
+                  <span><b th:text="${c.name}">Name</b><small th:text="${c.staffId} + (${c.active} ? '' : ' · locked')">ID</small></span>
+                </label>
+                <input type="hidden" name="wasAssigned" th:value="${c.id}">
+              </th:block>
+              <h6 class="op-group" th:text="'Everyone else (' + ${rest.size()} + ')'">Everyone else</h6>
+              <label class="op-item" th:each="c : ${rest}">
+                <input type="checkbox" class="form-check-input" name="employeeIds" th:value="${c.id}">
+                <span><b th:text="${c.name}">Name</b><small th:text="${c.staffId} + (${c.subtasks > 0} ? ' · on ' + ${c.subtasks} + ' of its subtasks' : '')">ID</small></span>
+              </label>
+              <p class="op-none" hidden>Nobody matches that search.</p>
+            </div>
+          </form>
+          <script>
+            (function () {
+              var form = document.getElementById('opForm'); if (!form) return;
+              var find = document.getElementById('opFind'), count = document.getElementById('opCount'), go = document.getElementById('opGo');
+              var items = [].slice.call(form.querySelectorAll('.op-item'));
+              function update() {
+                var q = find.value.trim().toLowerCase(), shown = 0, picked = 0, add = 0, drop = 0;
+                items.forEach(function (it) {
+                  var box = it.firstElementChild, hit = !q || it.textContent.toLowerCase().indexOf(q) > -1;
+                  it.hidden = !hit; if (hit) shown++; if (box.checked) picked++;
+                  if (box.checked && !box.defaultChecked) add++; if (!box.checked && box.defaultChecked) drop++;
+                });
+                form.querySelector('.op-none').hidden = shown > 0;
+                count.textContent = picked + ' ticked';
+                go.disabled = !add && !drop;
+                go.querySelector('span').textContent = add || drop ? 'Save (' + [add ? 'add ' + add : '', drop ? 'remove ' + drop : ''].filter(Boolean).join(', ') + ')' : 'Save';
+              }
+              find.addEventListener('input', update);
+              find.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+              form.addEventListener('change', update);
+              update();
+            })();
+          </script>
+          <ul class="list-unstyled mb-0" th:unless="${canEdit}">
+            <li th:each="o : ${operators}" th:text="${o.name} + ' (' + ${o.staffId} + ')'"></li>
+          </ul>
+        </div></section>
+
+        <!-- ===== Description ===== -->
+        <section th:if="${tab == 'description'}" class="rpt-card"><div class="rpt-body">
+          <h5>Project description</h5>
+          <form method="post" th:if="${canEdit}" th:action="@{/project-page/{id}/description(id=${p.id})}">
+            <label class="visually-hidden" for="descText">Description</label>
+            <textarea id="descText" name="description" rows="6" maxlength="1000" class="form-control" th:text="${p.description}"></textarea>
+            <button class="btn btn-sm btn-primary mt-2" type="submit">Save description</button>
+          </form>
+          <p class="mb-0" style="white-space:pre-wrap" th:unless="${canEdit}" th:text="${p.description != null and !p.description.isEmpty()} ? ${p.description} : 'No description.'"></p>
+        </div></section>
+
+        <!-- ===== Attachments ===== -->
+        <section th:if="${tab == 'attachments'}" class="rpt-card"><div class="rpt-body">
+          <h5>Project attachments</h5>
+          <form method="post" enctype="multipart/form-data" th:if="${canEdit}" th:action="@{/project-page/{id}/attachments(id=${p.id})}" class="d-flex gap-2 mb-3">
+            <label class="visually-hidden" for="aFile">File</label>
+            <input id="aFile" type="file" name="file" class="form-control form-control-sm" required/>
+            <button class="btn btn-sm btn-primary" type="submit">Attach</button>
+          </form>
+          <p class="text-muted" th:if="${files.isEmpty()}">No files attached.</p>
+          <table class="table table-sm align-middle" th:unless="${files.isEmpty()}">
+            <thead><tr><th>File</th><th class="pp-num">Size</th><th>Uploaded</th><th>By</th><th></th></tr></thead>
+            <tbody><tr th:each="f : ${files}">
+              <td><a th:href="@{/project-page/{id}/attachments/{a}(id=${p.id},a=${f.id})}" th:text="${f.fileName}">file</a></td>
+              <td class="pp-num" th:text="${f.sizeBytes < 1048576} ? ${#numbers.formatDecimal(f.sizeBytes / 1024.0, 1, 1)} + ' KB' : ${#numbers.formatDecimal(f.sizeBytes / 1048576.0, 1, 1)} + ' MB'">1 KB</td>
+              <td th:text="${#temporals.format(f.uploadedAt, 'MMM d, yyyy HH:mm')}">when</td><td th:text="${f.uploadedBy}">who</td>
+              <td th:if="${canEdit}"><form method="post" th:action="@{/project-page/{id}/attachments/{a}/delete(id=${p.id},a=${f.id})}"><button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form></td>
+            </tr></tbody></table>
+        </div></section>
+
+        <!-- ===== Monthly forecast ===== -->
+        <section th:if="${tab == 'forecast'}" class="rpt-card"><div class="rpt-body">
+          <h5>Monthly forecast</h5>
+          <form method="post" th:if="${canEdit}" th:action="@{/project-page/{id}/forecast(id=${p.id})}" class="row g-2 align-items-end mb-3 js-money">
+            <div class="col-md-3"><label class="form-label small mb-1" for="mMonth">Month</label>
+              <input id="mMonth" type="month" name="month" class="form-control form-control-sm" th:value="${thisMonth}" required/></div>
+            <div class="col-md-2"><label class="form-label small mb-1" for="mHours">Hours</label>
+              <input id="mHours" type="number" min="0" step="0.01" name="hours" class="form-control form-control-sm"/></div>
+            <div class="col-md-2"><label class="form-label small mb-1" for="mVol">Volume</label>
+              <input id="mVol" type="number" min="0" step="0.01" name="volume" class="form-control form-control-sm"/></div>
+            <div class="col-md-3"><label class="form-label small mb-1" for="mRev">Revenue</label>
+              <input id="mRev" type="number" min="0" step="0.01" name="revenue" class="form-control form-control-sm"/></div>
+            <div class="col-md-2"><button class="btn btn-sm btn-primary" type="submit">Save month</button></div>
+          </form>
+          <p class="small text-muted">Saving a month that already exists replaces its figures.</p>
+          <p class="text-muted" th:if="${forecastList.isEmpty()}">No forecast yet.</p>
+          <table class="table table-sm" th:unless="${forecastList.isEmpty()}">
+            <thead><tr><th>Month</th><th class="pp-num">Hours</th><th class="pp-num">Volume</th><th class="pp-num">Revenue</th><th></th></tr></thead>
+            <tbody><tr th:each="f : ${forecastList}">
+              <td th:text="${#temporals.format(f.month, 'MMM yyyy')}">m</td>
+              <td class="pp-num" th:text="${f.hours != null} ? ${#numbers.formatDecimal(f.hours, 1, 'COMMA', 2, 'POINT')} : '-'">0</td>
+              <td class="pp-num" th:text="${f.volume != null} ? ${#numbers.formatDecimal(f.volume, 1, 'COMMA', 2, 'POINT')} : '-'">0</td>
+              <td class="pp-num" th:text="${f.revenue != null} ? ${#numbers.formatDecimal(f.revenue, 1, 'COMMA', 2, 'POINT')} : '-'">0</td>
+              <td th:if="${canEdit}"><div class="d-flex gap-1"><button type="button" class="btn btn-sm btn-outline-primary js-edit" th:data-month="${#temporals.format(f.month, 'yyyy-MM')}" th:data-hours="${f.hours}" th:data-volume="${f.volume}" th:data-revenue="${f.revenue}"><i class="fas fa-pen"></i> Edit</button><form method="post" th:action="@{/project-page/{id}/forecast/{f}/delete(id=${p.id},f=${f.id})}"><button class="btn btn-sm btn-outline-danger" type="submit">Remove</button></form></div></td>
+            </tr></tbody></table>
+        </div></section>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div class="sb-backdrop" id="sbBackdrop"></div>
+</div>
+<div th:replace="~{fragments/form-errors :: formErrors}"></div>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/toast.js}"></script>
+<script>
+  // Edit puts a line back into the form above the table; saving then changes that line.
+  document.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.js-edit'), form = document.querySelector('form.js-money');
+    if (!b || !form) return;
+    ['month', 'label', 'amount', 'hours', 'volume', 'revenue'].forEach(function (n) {
+      var box = form.querySelector('[name="' + n + '"]'); if (box) box.value = b.getAttribute('data-' + n) || '';
+    });
+    var id = form.querySelector('[name="rid"]');
+    if (b.dataset.id) {
+      if (!id) { id = document.createElement('input'); id.type = 'hidden'; id.name = 'rid'; form.appendChild(id); }
+      id.value = b.dataset.id;
+    }
+    var save = form.querySelector('[type="submit"]'); save.textContent = 'Save changes';
+    if (!form.querySelector('.js-cancel')) {
+      var c = document.createElement('button'); c.type = 'button'; c.className = 'btn btn-sm btn-link js-cancel'; c.textContent = 'Cancel';
+      c.onclick = function () { location.reload(); }; save.insertAdjacentElement('afterend', c);
+    }
+    form.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    form.querySelector('input:not([type="hidden"])').focus({ preventScroll: true });
+  });
+</script>
+<th:block th:replace="~{fragments/disable-reason :: dialog}"></th:block>
+</body>
+</html>

@@ -20,21 +20,34 @@ import ddd.wave.repo.UserRepository;
 @Controller
 public class HomeController {
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.security.GoogleSignIn google;
+
 	@Autowired
 	BCryptPasswordEncoder bcryptPassEncoder;
 
 	@Autowired
 	UserRepository userRepository;
 
+	@Autowired
+	private ddd.wave.security.SamlSignIn saml;
+
 	@GetMapping("/")
-	public String home(Authentication authentication) {
+	public String home(Authentication authentication, Model model) {
 
 		// Already signed in (this browser session or "remember me"): skip the login page.
 		if (authentication != null && authentication.isAuthenticated()
 				&& !(authentication instanceof org.springframework.security.authentication.AnonymousAuthenticationToken)) {
 			return "redirect:/dashboard";
 		}
+		// SAML is what the company's Google is set up for, so it takes the button when both are on.
+		model.addAttribute("googleSignIn", saml.enabled() || google.enabled());
+		model.addAttribute("googleHref", saml.enabled() ? "/saml2/authenticate/google" : "/oauth2/authorization/google");
 		return "index";
+	}
+
+	private static boolean has(Authentication a, String role) {
+		return a.getAuthorities().stream().anyMatch(x -> x.getAuthority().equals(role));
 	}
 
 	@GetMapping("/dashboard")
@@ -76,6 +89,10 @@ public class HomeController {
 			return "redirect:/solutions-manager/panel";
 		else if (isEmployee)
 			return "redirect:/employee/panel";
+		else if (has(authentication, "ROLE_DIRECTOR") || has(authentication, "ROLE_CLIENT"))
+			return "redirect:/my-projects";
+		else if (has(authentication, "ROLE_HR"))
+			return "redirect:/staff";
 		else
 			return "/";
 
@@ -92,15 +109,6 @@ public class HomeController {
 	public String firstLogin(Principal principal) {
 		boolean ask = userRepository.findByUsername(principal.getName()).map(User::isMustChangePassword).orElse(false);
 		return ask ? "first-login" : "redirect:/dashboard";
-	}
-
-	@PostMapping("/first-login/keep")
-	public String keepPassword(Principal principal) {
-		userRepository.findByUsername(principal.getName()).ifPresent(u -> {
-			u.setMustChangePassword(false);
-			userRepository.save(u);
-		});
-		return "redirect:/dashboard";
 	}
 
 	@PostMapping("/changePassword")
@@ -123,6 +131,10 @@ public class HomeController {
 
 		if (newPassword.length() < 4) {
 			return FormErrors.back("newPassword", "The new password must be at least 4 characters.");
+		}
+
+		if (newPassword.equals(currentPassword)) {
+			return FormErrors.back("newPassword", "Choose a password different from the current one.");
 		}
 
 		if (!newPassword.equals(confirmPassword)) {

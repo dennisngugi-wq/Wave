@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>WAVE | Set your password</title>
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
 <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet">
 <style>
   body { background: #f5f7fb; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 1rem; }
@@ -16,7 +16,7 @@
 <body>
   <div class="box">
     <h1>Set your password</h1>
-    <p class="text-muted small">You are signed in with the password you were given. We recommend choosing your own (at least 4 characters).</p>
+    <p class="text-muted small">You are signed in with the password you were given. Choose your own to continue (at least 4 characters).</p>
     <form th:action="@{/changePassword}" method="post" novalidate>
       <label class="form-label" for="currentPassword">Current password</label>
       <input type="password" class="form-control mb-2" id="currentPassword" name="currentPassword" autocomplete="current-password">
@@ -25,9 +25,6 @@
       <label class="form-label" for="confirmPassword">Confirm new password</label>
       <input type="password" class="form-control mb-3" id="confirmPassword" name="confirmPassword" autocomplete="new-password">
       <button type="submit" class="btn btn-main w-100">Change password</button>
-    </form>
-    <form th:action="@{/first-login/keep}" method="post" class="mt-2">
-      <button type="submit" class="btn btn-outline-secondary w-100">Keep my current password</button>
     </form>
     <form th:action="@{/logout}" method="post" class="text-center mt-2"><button type="submit" class="btn btn-link btn-sm">Sign out</button></form>
   </div>

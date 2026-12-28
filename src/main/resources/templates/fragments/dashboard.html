@@ -3,7 +3,8 @@
 <body>
 <!-- Dashboard body shared by the Admin and Super Admin panels. -->
 <main th:fragment="admin(superAdmin)" class="wave-main">
-  <div class="wd">
+  <style>.wd-scope { margin: .25rem 0 .6rem; font-weight: 700; color: #304675; font-size: 1rem; }</style>
+  <div class="wd" th:classappend="${team != null} ? 'wd-long'">
     <section class="wd-card wd-head">
       <div>
         <h4>Dashboard</h4>
@@ -11,12 +12,13 @@
       </div>
       <div class="wd-actions">
         <a th:if="${superAdmin}" href="/superadmin/add-admin" class="wd-btn ghost"><i class="fas fa-user-shield"></i> Add admin</a>
-        <a href="/admin/add-client" class="wd-btn ghost"><i class="fas fa-building"></i> Add client</a>
+        <a href="/admin/data-sources" class="wd-btn ghost"><i class="fas fa-building"></i> Data sources</a>
         <a href="/admin/add-task" class="wd-btn ghost"><i class="fas fa-list-check"></i> Set up task</a>
         <a href="/admin/add-project" class="wd-btn"><i class="fas fa-plus"></i> Add project</a>
       </div>
     </section>
 
+    <h5 class="wd-scope" th:if="${team != null}">All projects</h5>
     <div class="wd-kpis">
       <a class="wd-kpi" href="/admin/view-clients">
         <div><span class="wd-kpi-lbl">Active clients</span><b th:text="${clientCount}">0</b><small><span th:text="${archivedClients}">0</span> archived</small></div>
@@ -27,7 +29,7 @@
         <span class="wd-ico green"><i class="fas fa-diagram-project"></i></span>
       </a>
       <a class="wd-kpi" href="/admin/view-all-employees">
-        <div><span class="wd-kpi-lbl">Employees</span><b th:text="${employeeCount}">0</b><small><span th:text="${disabledEmployees}">0</span> inactive</small></div>
+        <div><span class="wd-kpi-lbl">Associates</span><b th:text="${employeeCount}">0</b><small><span th:text="${disabledEmployees}">0</span> inactive</small></div>
         <span class="wd-ico steel"><i class="fas fa-users"></i></span>
       </a>
       <a class="wd-kpi" href="/admin/view-all-subtasks">
@@ -35,6 +37,11 @@
         <span class="wd-ico amber"><i class="fas fa-list-check"></i></span>
       </a>
     </div>
+
+    <th:block th:if="${team != null}">
+      <h5 class="wd-scope" th:text="${team.filter.project != null and team.choices.projects[team.filter.project] != null} ? 'Selected project: ' + ${team.choices.projects[team.filter.project]} : (${team.filter.active()} ? 'Filtered results' : 'Filter by project')">Filter by project</h5>
+      <section th:replace="~{fragments/team-dash :: dash}"></section>
+    </th:block>
 
     <div class="wd-row wide">
       <section class="wd-card">
@@ -89,7 +96,7 @@
       <header><div><h6>Latest entries</h6><small>Most recent productivity records</small></div></header>
       <div class="wd-scroll">
         <table class="wd-table" data-wv-tools-off>
-          <thead><tr><th>Employee</th><th>Project</th><th>Date</th><th>Time</th></tr></thead>
+          <thead><tr><th>Associate</th><th>Project</th><th>Date</th><th>Time</th></tr></thead>
           <tbody>
             <tr th:each="r : ${recent}"><td th:text="${r['who']}">Name</td><td th:text="${r['project']}">Project</td><td th:text="${r['date']}">1 Jan</td><td th:text="${r['time']}">0h</td></tr>
             <tr th:if="${#lists.isEmpty(recent)}"><td colspan="4" class="wd-none">No productivity entries yet.</td></tr>

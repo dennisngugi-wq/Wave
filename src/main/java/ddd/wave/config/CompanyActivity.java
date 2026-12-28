@@ -16,7 +16,8 @@ public final class CompanyActivity {
 
 	public static final Map<String, List<String>> LEAVE = new LinkedHashMap<>();
 	static {
-		LEAVE.put(PLANNED, List.of("Annual Leave", "Public Holiday", "Sick Leave", "Project downtime"));
+		LEAVE.put(PLANNED, List.of("Annual Leave", "Public Holiday", "Sick Leave", "Compassionate Leave", "Maternity Leave",
+				"Paternity Leave", "Study Leave", "Unpaid Leave", "Project downtime"));
 		LEAVE.put("Annual_Unplanned", List.of("Personal Leave", "Sick Leave", "Project downtime"));
 		LEAVE.put("Company Downtime", List.of("Meeting", "Team Engagement"));
 		LEAVE.put("Training (Operator)", List.of("Training (Operator)"));
@@ -29,6 +30,12 @@ public final class CompanyActivity {
 	public static final List<String> LEAVE_TYPES = List.of("Annual Leave", "Sick Leave", "Personal Leave",
 			"Compassionate Leave", "Maternity Leave", "Paternity Leave", "Study Leave", "Unpaid Leave");
 
+	/** A holiday or leave: a whole day booked by date, never timed. */
+	public static boolean isDayOff(String subtaskName) {
+		return subtaskName != null && ("Public Holiday".equalsIgnoreCase(subtaskName.trim())
+				|| LEAVE_TYPES.stream().anyMatch(subtaskName.trim()::equalsIgnoreCase));
+	}
+
 	/** Live's downtime tasks: every project has them and every employee is on them. */
 	public static boolean isSharedDowntimeTask(String taskName) {
 		if (taskName == null) return false;
@@ -38,8 +45,7 @@ public final class CompanyActivity {
 
 	/** How a project is shown, as in PRS: "101806 Bovitz - CS" (code, then name). */
 	public static String projectLabel(ddd.wave.entity.Project p) {
-		String code = p.getProjectCode() == null ? "" : p.getProjectCode().trim();
-		return code.isEmpty() || code.equalsIgnoreCase(p.getProjectName()) ? p.getProjectName() : code + " " + p.getProjectName();
+		return p.getProjectName();
 	}
 
 	/**

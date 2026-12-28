@@ -19,10 +19,10 @@
     .st-low { background: #fdecec; color: #b42318; }
   </style>
   <div class="st-head">
-    <h5><i class="fas fa-users me-2"></i>Employees on <span th:text="${teamSubtask.subtaskName}">subtask</span>
+    <h5><i class="fas fa-users me-2"></i>Associates on <span th:text="${teamSubtask.subtaskName}">subtask</span>
       <small th:text="'Productivity on this subtask' + (${teamFrom} == '' ? ', all time' : ' since ' + ${teamFrom}) + '. Target: ' + ${teamSubtask.targetProductivity} + ' per hour.'"></small></h5>
     <a class="btn text-white ms-auto me-2" style="background-color:#304675" th:if="${currentRoleKey == 'admin' or currentRoleKey == 'superadmin'}"
-       th:href="@{'/admin/assign-employees/' + ${teamSubtask.id}}"><i class="fas fa-user-check me-1"></i> Assign employees</a>
+       th:href="@{'/admin/assign-employees/' + ${teamSubtask.id}}"><i class="fas fa-user-check me-1"></i> Assign associates</a>
     <nav class="st-tabs" aria-label="Period">
       <a href="?range=today#team" th:classappend="${teamPeriod == 'today'} ? 'is-on'">Today</a>
       <a href="?range=week#team" th:classappend="${teamPeriod == 'week'} ? 'is-on'">This week</a>
@@ -31,12 +31,12 @@
     </nav>
   </div>
   <div class="st-sum">
-    <div><b th:text="${teamAssigned}">0</b><span>Employees assigned</span></div>
+    <div><b th:text="${teamAssigned}">0</b><span>Associates assigned</span></div>
     <div><b th:text="${teamHours}">0h 00m</b><span>Time worked</span></div>
     <div><b th:text="${teamUnits}">0</b><span>Units completed</span></div>
     <div><b th:text="${teamRate}">-</b><span>Units per hour</span></div>
   </div>
-  <p class="text-muted mb-0" th:if="${#lists.isEmpty(team)}">No employees have been assigned to this subtask yet.</p>
+  <p class="text-muted mb-0" th:if="${#lists.isEmpty(team)}">No associates have been assigned to this subtask yet.</p>
   <div class="table-responsive" th:unless="${#lists.isEmpty(team)}">
     <table class="table custom-table">
       <thead><tr><th>Staff ID</th><th>Name</th><th>Entries</th><th>Time worked</th><th>Units</th><th>Units / hr</th><th>Result</th><th>Last entry</th><th>Logs</th></tr></thead>

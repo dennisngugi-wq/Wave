@@ -14,10 +14,11 @@
     modal = document.createElement('div');
     modal.className = 'wc-back'; modal.hidden = true;
     modal.innerHTML = '<div class="wc-box" role="alertdialog" aria-modal="true" aria-labelledby="wcTitle" aria-describedby="wcText">' +
-      '<div class="wc-ico"><i class="fas fa-circle-question"></i></div><h5 id="wcTitle"></h5><p class="wc-what"></p><p id="wcText"></p>' +
+      '<div class="wm-head"><h5 id="wcTitle"></h5><button type="button" class="wm-x" aria-label="Close">&times;</button></div><p class="wc-what"></p><p id="wcText"></p>' +
       '<div class="wc-btns"><button type="button" class="wc-no">Cancel</button><button type="button" class="wc-yes"></button></div></div>';
     document.body.appendChild(modal);
     modal.querySelector('.wc-no').onclick = close;
+    modal.querySelector('.wm-x').onclick = close;
     modal.querySelector('.wc-yes').onclick = function () { var f = go; close(); if (f) f(); };
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
     modal.addEventListener('keydown', function (e) {
@@ -35,7 +36,6 @@
     var w = modal.querySelector('.wc-what'); w.textContent = what || ''; w.hidden = !what;
     modal.querySelector('.wc-yes').textContent = yes;
     modal.classList.toggle('danger', !!danger);
-    modal.querySelector('.wc-ico i').className = 'fas ' + (danger ? 'fa-triangle-exclamation' : 'fa-circle-question');
     modal.hidden = false;
     modal.querySelector('.wc-no').focus();
   }

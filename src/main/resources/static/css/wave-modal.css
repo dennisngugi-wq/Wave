@@ -1,0 +1,53 @@
+/* One look for every pop-up: grey title bar with a close cross, white body, flat buttons on the right.
+   Loaded last so it wins over the older per-page styles. */
+.modal-content, .wc-box, dialog#delBox, dialog.tk-more, .lead-box, .wt-modal .wt-modal-win.wave-main {
+  border: 0 !important; border-radius: 4px !important; box-shadow: 0 12px 40px rgba(0,0,0,.3) !important; overflow: hidden; }
+.wm-head, .modal-header, .wc-box .wm-head, dialog.tk-more .tk-more-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; padding: .8rem 1rem !important;
+  background: #f5f5f5 !important; border: 0 !important; border-radius: 0 !important; text-align: left; }
+.wm-head h5, .modal-header .modal-title, dialog.tk-more .tk-more-head h5 {
+  margin: 0 !important; color: #222 !important; font-size: 1.05rem !important; font-weight: 700 !important; }
+.wm-x, .modal-header .btn-close, dialog.tk-more .tk-more-x { border: 0; background-color: transparent; color: #999; line-height: 1; cursor: pointer; }
+.wm-x, dialog.tk-more .tk-more-x { font-size: 1.6rem; font-weight: 300; padding: 0 .2rem; }
+.wm-x:hover, dialog.tk-more .tk-more-x:hover { color: #444; }
+.modal-header .btn-close { filter: none !important; margin: 0 0 0 auto; }
+.modal-body { padding: 1.5rem !important; text-align: left !important; color: #333; }
+.modal-footer { border: 0 !important; justify-content: flex-end !important; gap: .25rem; padding: 0 1.5rem 1.5rem !important; }
+.modal-content .form-control, .modal-content .form-select, .lead-box .form-select, dialog#delBox .form-control { border-radius: 4px !important; border-color: #ddd !important; }
+
+/* buttons: grey Cancel, green go-ahead, red for anything destructive */
+.modal-footer .btn, .wm-foot .btn, .wc-btns button, .lead-box .lead-foot .btn, dialog#delBox .btn {
+  min-width: 86px; min-height: 40px; padding: .5rem 1rem !important; border: 0 !important; border-radius: 4px !important; font-size: .95rem; font-weight: 700; }
+.modal-footer .btn-secondary, .modal-footer .btn-outline-secondary, .wc-btns button.wc-no, .lead-box .lead-foot #lCancel, dialog#delBox #delCancel {
+  background: #f4f4f4 !important; color: #777 !important; }
+.modal-footer .btn-primary, .modal-footer .btn-success, .wc-btns button.wc-yes, .lead-box .lead-foot #lSave {
+  background: #4caf50 !important; color: #fff !important; box-shadow: inset 0 -2px 0 rgba(0,0,0,.14); }
+.modal-footer .btn-danger, .wc-back.danger .wc-btns button.wc-yes, dialog#delBox .btn-danger {
+  background: #d9534f !important; color: #fff !important; box-shadow: inset 0 -2px 0 rgba(0,0,0,.14); }
+
+/* confirmation window */
+.wc-box { padding: 0 !important; text-align: left !important; width: min(460px, 100%) !important; }
+.wc-box p { margin: 0 1.5rem .5rem !important; }
+.wc-box .wm-head + p { margin-top: 1.3rem !important; }
+.wc-btns { justify-content: flex-end; gap: .25rem !important; margin: 0 !important; padding: 1rem 1.5rem 1.5rem; }
+.wc-btns button { flex: 0 0 auto !important; }
+
+/* pop-up add / upload forms */
+.wt-modal .wt-modal-win.wave-main { background: #fff !important; }
+.wt-modal .wt-modal-win .form-wrapper, .wt-modal .wt-modal-win .pf-sec, .wt-modal .wt-modal-win .pf-actions { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; }
+
+/* Change the person */
+.lead-box { padding: 0 !important; }
+.lead-body { padding: 1.5rem; }
+.lead-now { display: flex; margin-bottom: 1.1rem; font-size: .92rem; }
+.lead-now span { width: 120px; color: #888; }
+.lead-box form { margin: 0; --bs-gutter-y: 1rem; }
+.lead-box form > div:not(.lead-foot) { display: flex; align-items: stretch; }
+.lead-box form > div:not(.lead-foot) > .form-label { flex: 0 0 110px; display: flex !important; align-items: center; margin: 0 !important; padding: 0 .75rem;
+  background: #f5f5f5; border: 1px solid #ddd; border-right: 0; border-radius: 4px 0 0 4px; color: #333; font-weight: 400; }
+.lead-box form > div:not(.lead-foot) > .form-label ~ * { flex: 1; min-width: 0; margin: 0; }
+.lead-box form .ts-control, .lead-box form > div > .form-select, .lead-box .lead-kind { border-radius: 0 4px 4px 0 !important; border-color: #ddd !important; min-height: 42px; }
+.lead-box .lead-kind { border: 1px solid #ddd; background: #fff; padding: 3px; }
+.lead-box .lead-kind label { border-radius: 3px; }
+.lead-box .lead-kind input:checked + label { background: #eef1f6; box-shadow: none; }
+.lead-box .lead-foot { gap: .25rem !important; margin-top: .5rem; }

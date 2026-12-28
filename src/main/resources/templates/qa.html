@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WAVE | QA</title>
+  <title>WAVE | Productivity target</title>
   <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
   <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
   <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">
@@ -18,8 +19,8 @@
       <div th:replace="~{fragments/sidebar :: menu}"></div>
       <main class="wave-main">
         <div class="rpt-page">
-          <div class="rpt-head"><div><h2>QA follow-ups</h2>
-            <p th:text="'People below 90% of their target (or the team average), and people with no entries. ' + ${scopeLabel} + '. Give a QA score or a follow-up: it goes to their WAVE Messages, and by email if you tick it.'"></p></div></div>
+          <div class="rpt-head"><div><h2>Productivity target</h2>
+            <p th:text="'Each person\'s units per hour against the subtask target: Met or Not met. ' + ${scopeLabel} + '. Add a follow-up for anyone who has not met it: it goes to their WAVE Messages, and by email if you tick it.'"></p></div></div>
           <div class="alert alert-info" role="status" th:if="${qaNotice}" th:text="${qaNotice}"></div>
           <div class="alert alert-danger" role="alert" th:if="${qaError}" th:text="${qaError}"></div>
           <section class="rpt-card mb-3"><div class="rpt-body">
@@ -36,10 +37,9 @@
                 <div class="d-flex gap-1"><input type="date" name="from" class="form-control" th:value="${from}"><input type="date" name="to" class="form-control" th:value="${to}"></div></div>
               <div class="col-md-3"><label class="form-label" for="qaShow">Show</label>
                 <select id="qaShow" name="show" class="form-select" data-no-search>
-                  <option value="target" th:selected="${show == 'target'}">Below 90% of target</option>
-                  <option value="average" th:selected="${show == 'average'}">Below the team average</option>
-                  <option value="either" th:selected="${show == 'either'}">Below either</option>
                   <option value="all" th:selected="${show == 'all'}">Everyone measured</option>
+                  <option value="notmet" th:selected="${show == 'notmet'}">Not met</option>
+                  <option value="met" th:selected="${show == 'met'}">Met</option>
                 </select></div>
               <div class="col-md-2"><label class="form-label" for="qaMin">At least (minutes)</label>
                 <input id="qaMin" type="number" min="0" name="minMinutes" class="form-control" th:value="${minMinutes}"></div>
@@ -48,9 +48,9 @@
             </form>
             <p class="small text-muted mt-2 mb-0" th:text="${from} + ' to ' + ${to} + ': ' + ${rows.size()} + ' shown of ' + ${measured} + ' people measured. Work logged in hours only (no units), leave and downtime are left out.'"></p>
           </div></section>
-          <nav class="qa-tabs" aria-label="QA views">
+          <nav class="qa-tabs" aria-label="Productivity target views">
             <a th:href="@{/qa(range=custom, from=${from}, to=${to}, show=${show}, minMinutes=${minMinutes}, view='speed')}" th:classappend="${view == 'speed'} ? 'on'"
-               th:attr="aria-current=${view == 'speed'} ? 'page' : null"><i class="fas fa-gauge-simple"></i> Low speed <span th:text="${rows.size()}">0</span></a>
+               th:attr="aria-current=${view == 'speed'} ? 'page' : null"><i class="fas fa-gauge-simple"></i> Target <span th:text="${rows.size()}">0</span></a>
             <a th:href="@{/qa(range=custom, from=${from}, to=${to}, show=${show}, minMinutes=${minMinutes}, view='idle')}" th:classappend="${view == 'idle'} ? 'on'"
                th:attr="aria-current=${view == 'idle'} ? 'page' : null"><i class="fas fa-user-clock"></i> No entries <span th:text="${idle.size()}">0</span></a>
           </nav>
@@ -75,19 +75,19 @@
               <h3 class="h6 mb-0 me-auto">People</h3>
               <form th:action="@{/qa/send}" method="post" class="m-0">
                 <input type="hidden" name="from" th:value="${from}"><input type="hidden" name="to" th:value="${to}">
-                <button class="btn btn-sm btn-outline-primary" type="submit" th:title="${mailOn} ? 'Emails each subtask\'s supervisors the people below its average' : 'Email is switched off'">Send QA report to supervisors</button></form>
+                <button class="btn btn-sm btn-outline-primary" type="submit" th:title="${mailOn} ? 'Emails each subtask\'s supervisors the people below its average' : 'Email is switched off'">Email list to supervisors</button></form>
             </div>
             <p class="text-muted mb-0" th:if="${rows.isEmpty()}">Nobody to show for this period.</p>
             <div class="table-responsive" th:unless="${rows.isEmpty()}"><table class="table align-middle mb-0">
-              <thead><tr><th>Staff ID</th><th>Name</th><th>Project</th><th>Subtask</th><th>Time</th><th>Units</th><th>Units / hr</th><th>Average</th><th>Of average</th><th>Target</th><th>Of target</th><th>Follow-ups</th><th>Respond</th></tr></thead>
+              <thead><tr><th>Staff ID</th><th>Name</th><th>Project</th><th>Subtask</th><th>Time</th><th>Units</th><th>Units / hr</th><th>Target / hr</th><th>Result</th><th>Follow-ups</th><th>Respond</th></tr></thead>
               <tbody><tr th:each="r, it : ${rows}">
                 <td th:text="${r.staffId}"></td><td><a th:href="@{'/people/' + ${r.employeeId}}"><strong th:text="${r.name}"></strong></a></td><td th:text="${r.project}"></td><td th:text="${r.subtask}"></td>
-                <td th:text="${r.time()}"></td><td th:text="${r.units}"></td><td th:text="${r.perHour}"></td><td th:text="${r.average}"></td>
-                <td><span class="wv-pill" th:classappend="${r.ofAverage < 80} ? 'text-danger' : ''" th:text="${r.ofAverage} + '%'"></span></td>
-                <td th:text="${r.target}"></td><td th:text="${r.ofTarget}"></td>
+                <td th:text="${r.time()}"></td><td th:text="${r.units}"></td><td th:text="${r.perHour}"></td>
+                <td th:text="${r.target}"></td>
+                <td><span class="wt-pill" th:classappend="${r.perHour >= r.target} ? 'ok' : 'off'" th:text="${r.perHour >= r.target} ? 'Met' : 'Not met'">Met</span></td>
                 <td th:text="${r.followUps == 0} ? 'None' : (${r.followUps} + (${r.open} ? ' (open)' : '') + ': ' + ${r.lastAction})"></td>
                 <td><button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#qaModal"
-                      th:attr="data-emp=${r.employeeId}, data-sub=${r.subtaskId}, data-who=${r.name} + ' on ' + ${r.subtask} + ': ' + ${r.perHour} + ' units/hr (average ' + ${r.average} + ')'">Respond</button></td>
+                      th:attr="data-emp=${r.employeeId}, data-sub=${r.subtaskId}, data-who=${r.name} + ' on ' + ${r.subtask} + ': ' + ${r.perHour} + ' units/hr (target ' + ${r.target} + ')'">Respond</button></td>
               </tr></tbody></table></div>
           </div></section>
           <section class="rpt-card"><div class="rpt-body">
@@ -107,7 +107,7 @@
 
           <div class="modal fade" id="qaModal" tabindex="-1" aria-labelledby="qaTitle" aria-hidden="true"><div class="modal-dialog"><div class="modal-content">
             <form th:action="@{/qa/respond}" method="post">
-              <div class="modal-header"><h5 class="modal-title" id="qaTitle">QA score and follow-up</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+              <div class="modal-header"><h5 class="modal-title" id="qaTitle">Follow-up</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
               <div class="modal-body">
                 <p class="small text-muted" id="qaWho"></p>
                 <input type="hidden" name="employeeId" id="qaEmp"><input type="hidden" name="subtaskId" id="qaSub">
@@ -116,8 +116,6 @@
                 <label class="form-label" for="qaAction">Next step</label>
                 <select id="qaAction" name="action" class="form-select mb-2" data-no-search required>
                   <option th:each="a : ${actions}" th:value="${a}" th:text="${a}"></option></select>
-                <label class="form-label" for="qaScore">QA score <span class="text-muted fw-normal">(optional, 0 to 100%)</span></label>
-                <div class="input-group mb-2" style="max-width:180px"><input id="qaScore" name="score" type="number" min="0" max="100" step="1" class="form-control" placeholder="e.g. 85"><span class="input-group-text">%</span></div>
                 <label class="form-label" for="qaComment">Message to them</label>
                 <textarea id="qaComment" name="comment" class="form-control mb-2" rows="4" maxlength="1900" placeholder="e.g. Your quality on this subtask is too low: please re-check each label before you submit."></textarea>
                 <p class="small text-muted mb-2"><i class="fas fa-bell me-1"></i> They see this in their WAVE Messages and under the bell.</p>
@@ -130,7 +128,7 @@
             document.getElementById('qaModal').addEventListener('show.bs.modal', function (e) {
               var b = e.relatedTarget; document.getElementById('qaEmp').value = b.dataset.emp; document.getElementById('qaSub').value = b.dataset.sub;
               document.getElementById('qaWho').textContent = b.dataset.who;
-              document.getElementById('qaScore').value = ''; document.getElementById('qaComment').value = '';
+              document.getElementById('qaComment').value = '';
             });
           </script>
         </div>

@@ -1,80 +1,72 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WAVE | Message</title>
-  <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
-  <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
-    <link rel="stylesheet" th:href="@{/css/wave-base.css}">
-    <style>
-        .message-container { background: #ffffff; border-radius: 1rem; padding: 2rem; margin: 2rem auto; box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1); max-width: 600px; }
-        .message-box { padding: 1.5rem; border-radius: 0.75rem; }
-        .message-success { background-color: #d4edda; border: 1px solid #c3e6cb; color: #155724; }
-        .message-error { background-color: #f8d7da; border: 1px solid #f5c6cb; color: #721c24; }
-        .message-info { background-color: #cce5ff; border: 1px solid #b8daff; color: #004085; }
-        .message-container h4 { color: #304675; margin-bottom: 1.5rem; }
-    </style>
-  <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${status != null} ? 'WAVE | ' + ${status} : 'WAVE | Message'">WAVE</title>
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <!-- Stands on its own (no menu, no other style sheet) so that it still looks right when something else has failed. -->
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px;
+      background: linear-gradient(160deg, #eef2fb, #f8f9fc); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2a44; }
+    main { width: 100%; max-width: 520px; background: #fff; border: 1px solid #e3e8f3; border-radius: 18px; padding: 44px 32px;
+      text-align: center; box-shadow: 0 18px 45px rgba(48, 70, 117, .12); }
+    .code { font-size: 64px; font-weight: 800; letter-spacing: 2px; line-height: 1; color: #304675; }
+    .bar { width: 46px; height: 4px; border-radius: 4px; margin: 16px auto 20px; background: #b4232a; }
+    h1 { font-size: 22px; margin-bottom: 10px; }
+    p { color: #5c6784; line-height: 1.55; }
+    .actions { margin-top: 26px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .btn { border: 1px solid #304675; border-radius: 10px; padding: 10px 18px; font: inherit; font-weight: 600; cursor: pointer;
+      text-decoration: none; background: #fff; color: #304675; }
+    .btn.main { background: #304675; color: #fff; }
+    small { display: block; margin-top: 22px; color: #9aa3b8; word-break: break-all; }
+    footer { margin-top: 22px; color: #9aa3b8; font-size: 12px; text-align: center; }
+  </style>
 </head>
-
 <body>
-  <!-- Main container -->
-  <div class="container-fluid gx-0">
-    <!-- Header -->
-    <div th:replace="~{fragments/topbar :: topbar}"></div>
-    <div class="wave-shell">
-      <div th:replace="~{fragments/sidebar :: menu}"></div>
-      <main class="wave-main">
-
-    <section class="state-card" th:with="code=${status != null ? status : 0}">
-      <th:block th:switch="${code}">
-        <th:block th:case="403">
-          <div class="state-ico warn"><i class="fas fa-lock"></i></div>
-          <h2>You don't have access to this page</h2>
-          <p>You are signed in as <strong th:text="${currentUserRole}">your role</strong>, and this page is meant for a different role.
-             Nothing was changed. If you think you should have access, ask an Admin to check your account.</p>
-        </th:block>
-        <th:block th:case="404">
-          <div class="state-ico info"><i class="fas fa-compass"></i></div>
-          <h2>We can't find that page</h2>
-          <p>The link may be old or mistyped. Use the menu on the left to find what you need.</p>
-        </th:block>
-        <th:block th:case="401">
-          <div class="state-ico warn"><i class="fas fa-user-clock"></i></div>
-          <h2>Please sign in again</h2>
-          <p>Your session has ended. Sign in to continue.</p>
-        </th:block>
-        <th:block th:case="*">
-          <div class="state-ico bad"><i class="fas fa-triangle-exclamation"></i></div>
-          <h2>We couldn't complete that</h2>
-          <p th:if="${message != null and !#strings.isEmpty(message) and message != 'No message available'}" th:text="${message}">Something went wrong. Please try again.</p>
-          <p th:unless="${message != null and !#strings.isEmpty(message) and message != 'No message available'}">Something went wrong on our side. Please try again; if it keeps happening, tell your supervisor or Admin.</p>
-        </th:block>
+  <main th:with="code=${status != null ? status : 0}">
+    <th:block th:switch="${code}">
+      <th:block th:case="403">
+        <div class="code">403</div><div class="bar"></div>
+        <h1>You don't have access to this page</h1>
+        <p>Your account is not allowed to open it. Nothing was changed, and the attempt was recorded. If you need this page, ask an Admin.</p>
       </th:block>
-      <div class="state-actions">
-        <a href="/dashboard" class="btn btn-primary"><i class="fas fa-house"></i> Go to my dashboard</a>
-        <button type="button" class="btn btn-secondary" onclick="history.length > 1 ? history.back() : (location.href='/dashboard')"><i class="fas fa-arrow-left"></i> Go back</button>
-      </div>
-      <div class="state-meta" th:if="${path != null and code != 0}" th:text="'Error ' + ${code} + ' · ' + ${path}">Error</div>
-    </section>
-
-      </main>
+      <th:block th:case="404">
+        <div class="code">404</div><div class="bar"></div>
+        <h1>We can't find that page</h1>
+        <p>The link may be old or mistyped. Go to your dashboard and use the menu from there.</p>
+      </th:block>
+      <th:block th:case="500">
+        <div class="code">500</div><div class="bar"></div>
+        <h1>Something went wrong</h1>
+        <p>The problem is on our side. Please try again; if it keeps happening, tell your supervisor or Admin.</p>
+      </th:block>
+      <th:block th:case="502">
+        <div class="code">502</div><div class="bar"></div>
+        <h1>WAVE is not responding</h1>
+        <p>The system may be restarting. Wait a minute, then try again.</p>
+      </th:block>
+      <th:block th:case="503">
+        <div class="code">503</div><div class="bar"></div>
+        <h1>WAVE is temporarily unavailable</h1>
+        <p>We are busy or doing maintenance. Wait a minute, then try again.</p>
+      </th:block>
+      <!-- Also used by pages that explain a refusal themselves: they pass "message" and no status. -->
+      <th:block th:case="*">
+        <th:block th:if="${code > 0}"><div class="code" th:text="${code}">400</div></th:block>
+        <div class="bar"></div>
+        <h1>We couldn't complete that</h1>
+        <p th:text="${message != null and message != '' and message != 'No message available'} ? ${message} : 'Please go back and try again. If it keeps happening, tell your supervisor or Admin.'">Why</p>
+      </th:block>
+    </th:block>
+    <div class="actions">
+      <a class="btn main" href="/dashboard">Go to my dashboard</a>
+      <button type="button" class="btn" th:if="${code >= 500}" onclick="location.reload()">Try again</button>
+      <button type="button" class="btn" th:unless="${code >= 500}" onclick="history.length > 1 ? history.back() : (location.href='/dashboard')">Go back</button>
     </div>
-    <div class="sb-backdrop" id="sbBackdrop"></div>
-
-    <div class="row footer mt-4">
-      <div class="col-12">
-        Work Analytics Value Evaluation Tool<br />
-        Copyright &copy; 2025 by Digital Divide Data.<br />
-        All Rights Reserved.
-      </div>
-    </div>
-  </div>
-  <div th:replace="~{fragments/form-errors :: formErrors}"></div>
-  <script th:src="@{/js/toast.js}"></script>
+    <small th:if="${path != null}" th:text="${path}"></small>
+  </main>
+  <footer>Work Analytics Value Evaluation Tool · Digital Divide Data</footer>
 </body>
-
 </html>

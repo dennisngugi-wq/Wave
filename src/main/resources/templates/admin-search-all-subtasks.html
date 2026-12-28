@@ -9,7 +9,8 @@
     <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -69,7 +70,7 @@
                             <th>Target</th>
                             <th>Status</th>
                             <th>Supervisor</th>
-                            <th>Employees</th>
+                            <th>Associates</th>
                             <th>Delete SubTask</th>
                             <th>Edit SubTask</th>
                         </tr>

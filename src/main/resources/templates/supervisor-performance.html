@@ -9,7 +9,8 @@
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
   <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">
@@ -43,7 +44,7 @@
               <div class="col-md-7"><label class="form-label" for="pfProject">Project</label>
                 <select id="pfProject" name="project" class="form-select ts" onchange="this.form.submit()">
                   <option value="">All projects</option>
-                  <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.projectCode} + ' ' + ${p.projectName}" th:selected="${p.id == project}"></option>
+                  <option th:each="p : ${projects}" th:value="${p.id}" th:text="${p.projectName}" th:selected="${p.id == project}"></option>
                 </select></div>
             </form>
           </div></section>

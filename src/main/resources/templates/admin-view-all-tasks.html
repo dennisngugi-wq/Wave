@@ -9,7 +9,8 @@
     <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -67,16 +68,15 @@
                             <th>Offices</th>
                             <th>Project Managers</th>
                             <th>Subtasks</th>
-                            <th>Employees</th>
-                            <th>Subtask</th>
-                            <th>Delete Task</th>
-                            <th>Edit Task</th>
+                            <th>Associates</th>
+                            <th>Status</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr th:each="task : ${tasks}">
 
-                            <td><span th:text="${task.taskName}">Task Name</span><span th:unless="${task.enabled}" class="badge bg-secondary ms-1">Disabled</span></td>
+                            <td><span th:text="${task.taskName}">Task Name</span></td>
 
                             <td>
                                 <span th:if="${task.getProjectNames()?.size() > 0}"
@@ -111,26 +111,22 @@
                             <td th:unless="${disabledTaskNames.contains(task.taskName)}"><span th:if="${#lists.isEmpty(task.employeeNames)}">None</span><span th:if="${#lists.size(task.employeeNames) == 1}" th:text="${task.employeeNames[0]}"></span><details th:if="${#lists.size(task.employeeNames) > 1}"><summary th:text="${#lists.size(task.employeeNames) + ' people'}"></summary><span th:text="${#strings.listJoin(task.employeeNames, ', ')}"></span></details></td>
 
                             <td>
-                                <button class="btn-view"
-                                    th:onclick="'window.location.href=\'/admin/view-subtasks/' + ${task.id} + '\';'">
-                                    View Subtasks
-                                </button>
-                                <a th:unless="${disabledTaskNames.contains(task.taskName)}" class="btn btn-sm btn-outline-primary ms-1" th:href="@{/admin/add-subtask(taskId=${task.id})}" th:title="'Add a subtask to ' + ${task.taskName}"><i class="fas fa-plus"></i> Add subtask</a>
-                                <form class="d-inline ms-1" th:unless="${disabledTaskNames.contains(task.taskName)}" method="post" th:action="@{/admin/task/{id}/enabled(id=${task.id})}"><button type="submit" class="btn btn-sm" th:classappend="${task.enabled} ? 'btn-outline-danger' : 'btn-outline-success'" th:title="${task.enabled} ? 'Disable: nobody can log work on it' : 'Enable: people can log work on it again'"><i class="fas fa-power-off"></i> <span th:text="${task.enabled} ? 'Disable' : 'Enable'">Disable</span></button></form>
+                                <span class="badge bg-success" th:if="${task.enabled}">Active</span>
+                                <span class="badge bg-secondary" th:unless="${task.enabled}">Disabled</span>
+                                <div class="small text-muted" th:unless="${task.enabled}" th:text="${@statusHistory.reason('TASK', task.id)}"></div>
                             </td>
 
                             <td>
-                                <button class="btn btn-danger btn-delete"
-                                    th:disabled="${disabledTaskNames.contains(task.taskName)}"
-                                    th:attr="data-task-id=${task.id}">
-                                    <i class="fas fa-trash-alt"></i>
-                                </button>
-                            </td>
-
-                            <td>
-                                <i class="fas fa-edit edit-icon"
-                                    th:classappend="${disabledTaskNames.contains(task.taskName)} ? 'disabled-icon'"
-                                    th:onclick="'window.location.href=\'/admin/edit-task/' + ${task.id} + '\''"></i>
+                                <div class="row-actions">
+                                    <a class="btn btn-sm btn-outline-secondary" th:href="@{/admin/view-subtasks/{id}(id=${task.id})}" title="See this task's subtasks"><i class="fas fa-list"></i> Subtasks</a>
+                                    <a th:unless="${disabledTaskNames.contains(task.taskName)}" class="btn btn-sm btn-outline-primary" th:href="@{/admin/add-subtask(taskId=${task.id},add=true)}" th:title="'Add a subtask to ' + ${task.taskName}"><i class="fas fa-plus"></i> Add subtask</a>
+                                    <a th:unless="${disabledTaskNames.contains(task.taskName)}" class="btn btn-sm btn-outline-secondary" th:href="@{/admin/edit-task/{id}(id=${task.id})}" title="Edit this task"><i class="fas fa-pen"></i> Edit</a>
+                                    <th:block th:unless="${disabledTaskNames.contains(task.taskName)}">
+                                        <button type="button" class="btn btn-sm btn-outline-danger js-disable" th:if="${task.enabled}" th:data-action="@{/admin/task/{id}/enabled(id=${task.id})}" data-what="Task" th:data-name="${task.taskName}" title="Disable: nobody can log work on it. You will be asked why."><i class="fas fa-power-off"></i> Disable</button>
+                                        <form class="d-inline" th:unless="${task.enabled}" method="post" th:action="@{/admin/task/{id}/enabled(id=${task.id})}"><button type="submit" class="btn btn-sm btn-outline-success" title="Enable: people can log work on it again"><i class="fas fa-power-off"></i> Enable</button></form>
+                                    </th:block>
+                                    <button type="button" class="btn btn-sm btn-danger btn-delete" th:disabled="${disabledTaskNames.contains(task.taskName)}" th:attr="data-task-id=${task.id}" title="Delete this task and its subtasks"><i class="fas fa-trash-alt"></i></button>
+                                </div>
                             </td>
                         </tr>
 
@@ -269,6 +265,8 @@
 
   <div th:replace="~{fragments/form-errors :: formErrors}"></div>
   <script th:src="@{/js/toast.js}"></script>
+<script src="/vendor/bootstrap/bootstrap.bundle.min.js"></script>
+<th:block th:replace="~{fragments/disable-reason :: dialog}"></th:block>
 </body>
 
 </html>

@@ -8,7 +8,7 @@
   <link href="/vendor/fontawesome/css/all.min.css" rel="stylesheet" />
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
   <style>
     .st-tabs { display:flex; gap:.4rem; margin-bottom:1rem; flex-wrap:wrap; }
     .st-tabs a { padding:.45rem .95rem; border-radius:999px; border:1px solid #e4e7ec; background:#fff; color:#344054; text-decoration:none; font-size:.88rem; }
@@ -38,6 +38,7 @@
     @media (max-width: 640px) { .st-state { flex-wrap:wrap; } }
     .st-foot { display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap; padding:1rem 1.5rem; background:#f9fafb; border-radius:0 0 16px 16px; }
   </style>
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">
@@ -73,18 +74,20 @@
           </div>
 
           <form method="post" th:action="@{/settings/email}" class="rpt-card" id="stForm" autocomplete="off">
+            <div class="alert alert-info m-3" th:if="${currentRoleKey != 'superadmin'}">Only a Super Admin can change the mail account. You can send a test using the saved settings.</div>
+
             <div class="st-sec">
               <h6><i class="fas fa-key"></i> Email account <span class="st-must">fill these in</span></h6>
               <p>The mailbox WAVE sends from. For Gmail or Google Workspace, create an <b>App Password</b> (Google Account › Security › 2-Step Verification › App passwords) and paste it here; the normal password will not work.</p>
               <div class="row g-3">
                 <div class="col-md-6">
                   <label class="form-label fw-semibold" for="username">Email account</label>
-                  <input class="form-control" id="username" name="username" type="email" th:value="${c.username}" placeholder="wave@digitaldividedata.com" autocomplete="off">
+                  <input class="form-control" id="username" th:disabled="${currentRoleKey != 'superadmin'}" name="username" type="email" th:value="${c.username}" placeholder="wave@digitaldividedata.com" autocomplete="off">
                 </div>
                 <div class="col-md-6">
                   <label class="form-label fw-semibold" for="password">App password</label>
                   <div class="input-group">
-                    <input class="form-control" id="password" name="password" type="password" autocomplete="new-password"
+                    <input class="form-control" id="password" th:disabled="${currentRoleKey != 'superadmin'}" name="password" type="password" autocomplete="new-password"
                            th:placeholder="${passwordSaved} ? 'Saved · leave empty to keep it' : '16 letters, e.g. abcd efgh ijkl mnop'">
                     <button class="btn btn-outline-secondary" type="button" id="pwShow" aria-label="Show password"><i class="fas fa-eye"></i></button>
                   </div>
@@ -99,18 +102,18 @@
               <div class="row g-3">
                 <div class="col-md-5">
                   <label class="form-label fw-semibold" for="host">SMTP server</label>
-                  <input class="form-control" id="host" name="host" th:value="${c.host}" placeholder="smtp.gmail.com">
+                  <input class="form-control" id="host" th:disabled="${currentRoleKey != 'superadmin'}" name="host" th:value="${c.host}" placeholder="smtp.gmail.com">
                 </div>
                 <div class="col-md-4">
                   <label class="form-label fw-semibold" for="port">Port</label>
-                  <select class="form-select" id="port" name="port" data-no-search>
+                  <select class="form-select" id="port" th:disabled="${currentRoleKey != 'superadmin'}" name="port" data-no-search>
                     <option th:each="p : ${ports}" th:value="${p.port}" th:text="${p.label}" th:attr="data-sec=${p.security}" th:selected="${p.port == c.port}"></option>
                     <option th:if="${ports.?[port == #root.c.port].isEmpty()}" th:value="${c.port}" th:text="${c.port} + ' · saved earlier'" selected></option>
                   </select>
                 </div>
                 <div class="col-md-3">
                   <label class="form-label fw-semibold" for="security">Security</label>
-                  <select class="form-select" id="security" name="security" data-no-search>
+                  <select class="form-select" id="security" th:disabled="${currentRoleKey != 'superadmin'}" name="security" data-no-search>
                     <option value="STARTTLS" th:selected="${c.security == 'STARTTLS'}">STARTTLS</option>
                     <option value="SSL" th:selected="${c.security == 'SSL'}">SSL/TLS</option>
                     <option value="NONE" th:selected="${c.security == 'NONE'}">None</option>
@@ -125,16 +128,16 @@
               <div class="row g-3">
                 <div class="col-md-4">
                   <label class="form-label fw-semibold" for="fromName">Sender name</label>
-                  <input class="form-control" id="fromName" name="fromName" th:value="${c.fromName}" placeholder="WAVE">
+                  <input class="form-control" id="fromName" th:disabled="${currentRoleKey != 'superadmin'}" name="fromName" th:value="${c.fromName}" placeholder="WAVE">
                 </div>
                 <div class="col-md-8">
                   <label class="form-label fw-semibold" for="fromAddress">Send as <span class="text-muted fw-normal">(optional)</span></label>
-                  <input class="form-control" id="fromAddress" name="fromAddress" type="email" th:value="${c.fromAddress}" placeholder="Same as the email account">
+                  <input class="form-control" id="fromAddress" th:disabled="${currentRoleKey != 'superadmin'}" name="fromAddress" type="email" th:value="${c.fromAddress}" placeholder="Same as the email account">
                   <div class="st-help">Gmail only allows an address you have added to the account as "Send mail as".</div>
                 </div>
                 <div class="col-12">
                   <label class="form-label fw-semibold" for="baseUrl">WAVE address</label>
-                  <input class="form-control" id="baseUrl" name="baseUrl" th:value="${c.baseUrl}" placeholder="https://wave.digitaldividedata.com">
+                  <input class="form-control" id="baseUrl" th:disabled="${currentRoleKey != 'superadmin'}" name="baseUrl" th:value="${c.baseUrl}" placeholder="https://wave.digitaldividedata.com">
                   <div class="st-help">Links in emails (approve, open my month …) start with this address.</div>
                 </div>
               </div>
@@ -145,11 +148,11 @@
               <p>Email itself is switched on and off at the top of this page.</p>
               <div class="d-grid gap-2">
                 <input type="hidden" name="enabled" th:value="${mailOn}">
-                <label class="st-switch form-switch"><input class="form-check-input" type="checkbox" role="switch" name="monthlyOn" value="true" th:checked="${monthlyOn}">
-                  <span><b>Monthly summaries on the 1st</b><small>Every active employee gets last month's figures at 07:00 on the 1st.</small></span></label>
+                <label class="st-switch form-switch"><input class="form-check-input" type="checkbox" role="switch" name="monthlyOn" value="true" th:disabled="${currentRoleKey != 'superadmin'}" th:checked="${monthlyOn}">
+                  <span><b>Monthly summaries on the 1st</b><small>Every active associate gets last month's figures at 07:00 on the 1st.</small></span></label>
                 <div>
                   <label class="form-label fw-semibold mt-1" for="redirectTo">Send everything to <span class="text-muted fw-normal">(trial mode, optional)</span></label>
-                  <input class="form-control" id="redirectTo" name="redirectTo" type="email" th:value="${c.redirectTo}" placeholder="Leave empty to send to the real people">
+                  <input class="form-control" id="redirectTo" th:disabled="${currentRoleKey != 'superadmin'}" name="redirectTo" type="email" th:value="${c.redirectTo}" placeholder="Leave empty to send to the real people">
                   <div class="st-help">While trying WAVE out, every email goes to this one address instead, with the real recipient in the subject.</div>
                 </div>
               </div>
@@ -170,11 +173,11 @@
             </div>
 
             <div class="st-foot">
-              <button class="btn btn-link text-danger p-0 small" type="button" th:if="${passwordSaved}" data-wc-post="true"
+              <button class="btn btn-link text-danger p-0 small" type="button" th:if="${passwordSaved and currentRoleKey == 'superadmin'}" data-wc-post="true"
                       th:attr="data-wc-url=@{/settings/email/forget-password}" data-wc-yes="Remove"
                       data-wc-title="Remove the saved app password?" data-wc-text="Email will be switched off until a new app password is saved."><i class="fas fa-trash-can me-1"></i>Remove saved password</button>
               <span th:unless="${passwordSaved}"></span>
-              <button class="btn btn-primary px-4" type="submit" name="action" value="save" id="stSave"><i class="fas fa-floppy-disk me-1"></i> Save settings</button>
+              <button class="btn btn-primary px-4" type="submit" name="action" value="save" id="stSave" th:if="${currentRoleKey == 'superadmin'}"><i class="fas fa-floppy-disk me-1"></i> Save settings</button>
             </div>
           </form>
         </div>

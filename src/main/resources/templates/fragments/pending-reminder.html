@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <!-- The newest request still waiting. An approver can close it for 30 minutes, or until a newer one arrives.
+       Someone waiting on their own request closes it until that request's status changes. -->
+  <div th:fragment="card">
+    <div class="wave-remind" id="waveRemind" role="status" hidden th:if="${latestRequestJson != null and latestRequestJson != ''}" th:attr="data-latest=${latestRequestJson}">
+      <button type="button" class="wr-close" aria-label="Close reminder">&times;</button>
+      <p class="wr-title"><i class="fas fa-triangle-exclamation"></i> <span></span></p>
+      <p class="wr-item"></p>
+      <div class="wr-foot"><small></small><a></a></div>
+    </div>
+    <script>
+      document.addEventListener('DOMContentLoaded', function () {
+        var card = document.getElementById('waveRemind');
+        if (!card) return;
+        var r = JSON.parse(card.getAttribute('data-latest')), seen = {};
+        var key = 'waveRemind:' + document.getElementById('waveRole').getAttribute('data-user');
+        try { seen = JSON.parse(sessionStorage.getItem(key)) || {}; } catch (e) {}
+        // Nothing to remind about on the page that already shows it.
+        if (r.href.split('?')[0] === location.pathname) return;
+        var dismissed = [];
+        try { dismissed = JSON.parse(localStorage.getItem(key)) || []; } catch (e) {}
+        if (r.own ? dismissed.indexOf(r.href) > -1
+            : !(r.at > (seen.newest || '')) && Date.now() - (seen.closed || 0) < 30 * 60 * 1000) return;
+        card.querySelector('.wr-title span').textContent = r.title;
+        card.querySelector('.wr-item').textContent = r.item;
+        card.querySelector('small').textContent = r.meta;
+        var go = card.querySelector('a'); go.href = r.href; go.textContent = r.action;
+        document.body.appendChild(card);
+        card.hidden = false;
+        card.querySelector('.wr-close').addEventListener('click', function () {
+          card.hidden = true;
+          if (r.own) localStorage.setItem(key, JSON.stringify(dismissed.concat(r.href).slice(-50)));
+          else sessionStorage.setItem(key, JSON.stringify({ closed: Date.now(), newest: r.at }));
+        });
+      });
+    </script>
+  </div>
+</body>
+</html>

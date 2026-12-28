@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Confirm box for removing accounts. Buttons with class "js-del" (data-id, data-name) or id "delSelected" open it. -->
+<th:block th:fragment="box(archivedList, total)">
+  <dialog id="delBox" style="border:0;border-radius:16px;padding:0;max-width:460px;width:92%;box-shadow:0 24px 60px rgba(16,24,40,.35);">
+    <form method="post" th:action="@{/admin/users/delete}" >
+      <div class="wm-head"><h5>Delete permanently?</h5><button type="button" class="wm-x" aria-label="Close" onclick="document.getElementById('delBox').close()">&times;</button></div>
+      <div class="p-4">
+      <p class="mb-2" id="delWho"></p>
+      <p class="small text-muted">Their time entries, leave and assignments are deleted with them. Projects, tasks and subtasks stay.
+        This cannot be undone. To keep the history, archive the account instead.</p>
+      <div id="delIds"></div>
+      <input type="hidden" name="archivedList" th:value="${archivedList}">
+      <th:block th:unless="${archivedList}">
+        <input type="hidden" name="status" th:value="${status}"><input type="hidden" name="group" th:value="${group}">
+        <input type="hidden" name="office" th:value="${office}"><input type="hidden" name="q" th:value="${q}">
+        <div class="form-check mb-3" id="delAllRow">
+          <input class="form-check-input" type="checkbox" name="allMatching" value="true" id="delAll">
+          <label class="form-check-label" for="delAll" th:text="'All ' + ${total} + ' people these filters show, on every page'">All</label>
+        </div>
+      </th:block>
+      <label class="form-label small" for="delConfirm">Type <b>DELETE</b> to confirm</label>
+      <input class="form-control mb-3" id="delConfirm" name="confirm" autocomplete="off">
+      <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn btn-outline-secondary" id="delCancel">Cancel</button>
+        <button type="submit" class="btn btn-danger" id="delGo" disabled><i class="fas fa-trash-can me-1"></i> Delete</button>
+      </div>
+      </div>
+    </form>
+  </dialog>
+  <script>
+    (function () {
+      var box = document.getElementById('delBox'), ids = document.getElementById('delIds'), who = document.getElementById('delWho');
+      var word = document.getElementById('delConfirm'), go = document.getElementById('delGo');
+      var all = document.getElementById('delAll'), allRow = document.getElementById('delAllRow');
+      function open(list, text, many) {
+        ids.innerHTML = ''; list.forEach(function (id) { var i = document.createElement('input'); i.type = 'hidden'; i.name = 'ids'; i.value = id; ids.appendChild(i); });
+        who.textContent = text; word.value = ''; go.disabled = true;
+        if (all) { all.checked = false; allRow.hidden = !many; }
+        box.showModal();
+      }
+      word.addEventListener('input', function () { go.disabled = word.value.trim() !== 'DELETE'; });
+      document.getElementById('delCancel').addEventListener('click', function () { box.close(); });
+      document.addEventListener('click', function (e) {
+        var one = e.target.closest('.js-del');
+        if (one) { open([one.dataset.id], 'You are about to delete ' + one.dataset.name + '.', false); return; }
+        if (e.target.closest('#delSelected')) {
+          var ticked = [].map.call(document.querySelectorAll('input.pick:checked'), function (c) { return c.value; });
+          open(ticked, ticked.length ? 'You are about to delete the ' + ticked.length + ' ticked account(s).' : 'Nothing is ticked. Tick people first, or choose everyone below.', true);
+        }
+      });
+    })();
+  </script>
+</th:block>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <body>
   <!-- Carries a failed form's errors + entered values to static/js/toast.js (shown inside the form). -->
   <div th:fragment="formErrors">
-    <div id="wave-notice" hidden th:if="${waveNotice != null}" th:attr="data-msg=${waveNotice},data-type=${waveNoticeType}"></div>
+    <div id="wave-notice" hidden th:if="${waveNotice != null}" th:attr="data-msg=${waveNotice},data-type=${waveNoticeType ?: 'info'}"></div>
     <div id="wave-form-state" hidden th:if="${formErrorsJson != null}"
       th:attr="data-errors=${formErrorsJson},data-values=${formValuesJson},data-title=${formErrorsTitle}"></div>
   </div>

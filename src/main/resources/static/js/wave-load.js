@@ -7,7 +7,10 @@
     timer = setTimeout(function () {
       if (!cover) { cover = document.createElement('div'); cover.className = 'wl-cover'; cover.setAttribute('role', 'status'); cover.innerHTML = '<span class="wl-spin"></span><span>Loading…</span>'; }
       document.body.appendChild(cover);
-      clearTimeout(giveUp); giveUp = setTimeout(hide, 20000);
+      clearTimeout(giveUp); giveUp = setTimeout(function () {
+        hide();
+        if (window.WaveToast) WaveToast.error('The server did not answer. Check your internet connection, then try again.', 0);
+      }, 20000);
     }, 120);
   }
   function hide() { clearTimeout(timer); clearTimeout(giveUp); if (cover) cover.remove(); }

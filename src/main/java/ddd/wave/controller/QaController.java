@@ -98,7 +98,7 @@ public class QaController {
 
 	@GetMapping("/qa")
 	public String page(@RequestParam(required = false) String range, @RequestParam(required = false) LocalDate from,
-			@RequestParam(required = false) LocalDate to, @RequestParam(defaultValue = "target") String show,
+			@RequestParam(required = false) LocalDate to, @RequestParam(defaultValue = "all") String show,
 			@RequestParam(defaultValue = "60") int minMinutes, @RequestParam(defaultValue = "speed") String view,
 			Authentication auth, Model model) {
 		LocalDate[] p = period(range, from, to);
@@ -108,10 +108,9 @@ public class QaController {
 		model.addAttribute("idle", idle);
 		List<Row> all = rows(auth, p[0], p[1], Math.max(0, minMinutes));
 		List<Row> shown = all.stream().filter(r -> switch (show) {
-		case "target" -> r.belowTarget();
-		case "either" -> r.belowAverage() || r.belowTarget();
-		case "all" -> true;
-		default -> r.belowAverage();
+		case "notmet" -> r.perHour() < r.target();
+		case "met" -> r.perHour() >= r.target();
+		default -> true;
 		}).toList();
 		Set<Long> subIds = scope.layoutFor(auth).allowed();
 		model.addAttribute("rows", shown);
@@ -180,7 +179,7 @@ public class QaController {
 				: row.minutes() > 0 ? "Please look at your speed on " + row.subtask() + " and talk to me if anything slows you down."
 						: "No work was recorded on " + row.subtask() + " in this period. Please let me know if you worked on it.";
 		var posted = inbox.post(employeeId, ddd.wave.entity.UserNotice.QA,
-				(score != null ? "Quality result for " : "Quality follow-up on ") + row.subtask(), note, score, row.subtask(), me,
+				(score != null ? "Quality result for " : "Productivity target follow-up on ") + row.subtask(), note, score, row.subtask(), me,
 				tell && mail.isEnabled());
 		inbox.details(posted, "Subtask", row.subtask(), "Period", from.format(DAY) + " – " + to.format(DAY),
 				"Your speed", row.minutes() > 0 ? row.perHour() + " units / hour" : "No work recorded",

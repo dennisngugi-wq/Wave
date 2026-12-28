@@ -18,7 +18,8 @@
         .filter-bar { background: #ffffff; border-radius: .75rem; padding: .75rem 1rem; margin-bottom: 1rem; }
     </style>
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -77,7 +78,7 @@
                   <input class="form-check-input proj-check" type="checkbox" />
                   <i class="far fa-folder-open"></i>
                   <span class="proj-name" th:text="${projEntry.key.name()}">Project</span>
-                  <span class="badge bg-light text-muted border" th:text="${projEntry.key.code()}">Code</span>
+                  <span class="badge bg-light text-muted border" th:if="${projEntry.key.code() != null and !projEntry.key.code().startsWith('P-')}" th:text="'Project ID ' + ${projEntry.key.code()}">Code</span>
                 </label>
 
                 <div th:each="taskEntry : ${projEntry.value}" class="rpt-task">
@@ -217,7 +218,10 @@
         fetch(`/project-manager/full-reports-status/${jobId}`)
           .then(res => res.json())
           .then(data => {
-            if (data.status === "DONE") {
+            if (data.status === "DONE" && data.empty) {
+              clearInterval(interval);
+              statusEl.innerText = "No entries match these subtasks and dates. Please choose other dates or subtasks.";
+            } else if (data.status === "DONE") {
               clearInterval(interval);
               statusEl.innerText = "Report is ready. Downloading…";
               window.location.href = `/project-manager/download-full-report/${jobId}?format=` + (document.querySelector('input[name=format]:checked')?.value || 'xlsx');

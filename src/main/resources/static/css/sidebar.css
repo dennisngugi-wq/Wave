@@ -96,3 +96,16 @@ body:has(.wave-shell) > .container .wave-topbar, body:has(.wave-shell) > .wave-t
 .sb-badge.amber { background:#f39c12; }
 .sb-badge.aqua { background:#00c0ef; }
 body.sb-rail .sb-badge { display:none; }
+
+/* Reminder of requests not yet acted on (fragments/pending-reminder.html). */
+.wave-remind { position:fixed; left:16px; bottom:16px; z-index:99999; width:min(380px, calc(100vw - 32px)); color:#2b3340; border-radius:8px; padding:16px 16px 8px; font-size:14px;
+  background:repeating-linear-gradient(45deg,#fff 0 28px,#fff4e0 28px 56px); border:1px solid #e4e9f2; border-left:5px solid #ff9500; box-shadow:0 8px 28px rgba(20,30,50,.20), 0 1px 4px rgba(20,30,50,.10); }
+.wave-remind[hidden] { display:none; }
+.wave-remind .wr-title { margin:0 28px 4px 0; font-weight:700; } .wave-remind .wr-title i { color:#ff9500; margin-right:6px; }
+.wave-remind .wr-close { position:absolute; top:6px; right:10px; border:0; background:none; font-size:22px; line-height:1; color:#667085; cursor:pointer; }
+.wave-remind .wr-item { margin:0 0 10px; font-weight:600; overflow-wrap:anywhere; }
+.wave-remind .wr-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:8px; } .wave-remind small { color:#667085; }
+.wave-remind .wr-foot a { flex:0 0 auto; background:#12b76a; color:#fff; border-radius:6px; padding:6px 16px; font-size:13px; font-weight:700; text-decoration:none; }
+/* The collapsed menu has no room for the number: show a dot instead. */
+body.sb-rail .sb-toggle { position:relative; }
+body.sb-rail .sb-toggle span.sb-badge { display:block !important; position:absolute; top:4px; right:12px; min-width:0; width:9px !important; height:9px; padding:0; font-size:0; border-radius:50%; }

@@ -17,6 +17,8 @@ public class SupervisorForm {
 	@Email(message = "Enter a valid email address, e.g. name@digitaldividedata.com.")
 	private String email;
 
+	private String office;
+
 	// Getters and Setters
 
 	public String getFullName() {
@@ -49,6 +51,14 @@ public class SupervisorForm {
 
 	public void setEmail(String email) {
 		this.email = email;
+	}
+
+	public String getOffice() {
+		return office;
+	}
+
+	public void setOffice(String office) {
+		this.office = office;
 	}
 
 	// Convert form to entity

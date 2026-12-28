@@ -41,3 +41,12 @@ Description files/
 deploy/*.jar
 *.xlsx
 Files to be used/
+uploads/
+deploy/*.sql
+
+# Passwords handed to testers
+deploy/UAT-credentials.txt
+deploy/UAT-message.txt
+
+# Identity provider metadata
+GoogleIDPMetadata*.xml

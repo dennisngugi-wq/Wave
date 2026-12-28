@@ -13,7 +13,8 @@
     </style>
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
 <link rel="stylesheet" th:href="@{/css/wave-dash.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -40,13 +41,20 @@
 
     <div class="wd-row">
       <section class="wd-card">
-        <header><div><h6>Account details</h6><small>To correct these, ask your administrator</small></div></header>
-        <dl class="wd-dl">
-          <div><dt>Full name</dt><dd th:text="${account.fullName}">-</dd></div>
-          <div><dt>Staff ID / username</dt><dd th:text="${account.username}">-</dd></div>
-          <div><dt>Email</dt><dd th:text="${#strings.isEmpty(account.email) ? '-' : account.email}">-</dd></div>
-          <div><dt>Role</dt><dd th:text="${currentUserRole}">-</dd></div>
-        </dl>
+        <header><div><h6>Account details</h6><small>Your staff ID links your work to you, so it cannot be changed</small></div></header>
+        <form th:action="@{/profile}" method="post" style="padding: 0 0 .5rem;">
+          <label class="form-label" for="staffId">Staff ID / username</label>
+          <input class="form-control mb-3" id="staffId" th:value="${account.username}" readonly disabled>
+          <label class="form-label" for="fullName">Full name</label>
+          <input class="form-control mb-3" id="fullName" name="fullName" th:value="${account.fullName}" minlength="2" maxlength="100" required>
+          <label class="form-label" for="email">Email</label>
+          <input type="email" class="form-control mb-3" id="email" name="email" th:value="${account.email}" maxlength="254" required>
+          <div th:if="${needsPassword}">
+            <label class="form-label" for="currentPassword">Current password <small class="text-muted">(only to change your email)</small></label>
+            <input type="password" class="form-control mb-3" id="currentPassword" name="currentPassword" autocomplete="current-password">
+          </div>
+          <button class="btn btn-primary" type="submit"><i class="fas fa-floppy-disk me-1"></i> Save changes</button>
+        </form>
       </section>
       <section class="wd-card">
         <header><div><h6>What you can do</h6><small th:text="${superAdmin} ? 'Super Admin: full access, cannot be restricted' : 'Set by your role and your administrator'">Access</small></div></header>

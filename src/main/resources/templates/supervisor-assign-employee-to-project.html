@@ -4,11 +4,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WAVE | Assign Employee</title>
+  <title>WAVE | Assign Associate</title>
   <link href="/vendor/bootstrap/bootstrap.min.css" rel="stylesheet" />
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -21,12 +22,12 @@
 
     <!-- Assign Employee Form -->
     <div class="form-wrapper">
-      <h4>Assign Employee to Project</h4>
+      <h4>Assign Associate to Project</h4>
       <form novalidate>
         <div class="mb-3">
-          <label for="employeeSelect" class="form-label">Select Employee</label>
+          <label for="employeeSelect" class="form-label">Select Associate</label>
           <select class="form-select" id="employeeSelect">
-            <option selected disabled>Select Employee</option>
+            <option selected disabled>Select Associate</option>
             <option>John Doe</option>
             <option>Jane Smith</option>
             <option>Michael Johnson</option>

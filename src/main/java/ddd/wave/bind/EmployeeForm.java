@@ -2,7 +2,6 @@ package ddd.wave.bind;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 
 import java.util.List;
 
@@ -15,8 +14,25 @@ public class EmployeeForm {
     @NotBlank(message = "Email is required.")
     @Email(message = "Enter a valid email address, e.g. name@digitaldividedata.com.")
     private String email;
-    @NotEmpty(message = "Select at least one subtask.")
     private List<Long> subtaskIds; // For selected subtask IDs
+    private List<Long> projectIds; // projects the person is on
+    private List<String> limits; // "t:<task>" or "s:<subtask>": the only work they may pick (admins)
+
+    public List<Long> getProjectIds() {
+        return projectIds;
+    }
+
+    public void setProjectIds(List<Long> projectIds) {
+        this.projectIds = projectIds;
+    }
+
+    public List<String> getLimits() {
+        return limits;
+    }
+
+    public void setLimits(List<String> limits) {
+        this.limits = limits;
+    }
 
     // Getters and Setters
     

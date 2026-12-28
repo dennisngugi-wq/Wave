@@ -90,8 +90,8 @@ public class MonthlySummaryService {
 	private static final String SQL = "select x.employee_id, coalesce(concat(p.project_code, ' ', p.project_name), '-') proj, "
 			+ "trim(s.subtask_name) sub, s.unit_type, s.target_productivity, count(*) n, coalesce(sum(x.duration), 0) dur, "
 			+ "coalesce(sum(x.units_completed), 0) units, count(distinct x.date) days, "
-			+ "max(case when exists (select 1 from task_subtask ts_d join task t_d on t_d.id = ts_d.task_id where ts_d.subtask_id = s.id "
-			+ "and lower(trim(t_d.task_name)) in ('company downtime', 'project downtime', 'project down time')) then 1 else 0 end) dt "
+			+ "max(case when s.id in (select ts_d.subtask_id from task_subtask ts_d join task t_d on t_d.id = ts_d.task_id "
+			+ "where lower(trim(t_d.task_name)) in ('company downtime', 'project downtime', 'project down time')) then 1 else 0 end) dt "
 			+ "from productivity x join subtask s on s.id = x.subtask_id left join project p on p.id = x.project_id "
 			+ "where x.date between ? and ? %s group by x.employee_id, proj, sub, s.unit_type, s.target_productivity "
 			+ "order by x.employee_id, proj, sub";
@@ -207,9 +207,13 @@ public class MonthlySummaryService {
 		return sendAll(month, MailService.newBatch(), null);
 	}
 
+	@org.springframework.beans.factory.annotation.Autowired
+	private ddd.wave.cluster.SharedCounters counts;
+
 	@Scheduled(cron = "${wave.mail.monthly.cron:0 0 7 1 * *}")
 	public void monthly() {
 		if (!monthlyOn() || !mail.isEnabled()) return;
+		if (!counts.claim("monthly-summaries", java.time.Duration.ofHours(12))) return; // one server sends them
 		sendAll(YearMonth.now().minusMonths(1));
 	}
 }

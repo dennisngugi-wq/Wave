@@ -96,8 +96,7 @@ public class ProjectBatchUploadService {
 
 	private String getString(Row row, int idx) {
 		Cell c = row.getCell(idx, Row.MissingCellPolicy.CREATE_NULL_AS_BLANK);
-		c.setCellType(CellType.STRING);
-		return c.getStringCellValue().trim();
+		return SheetGrid.text(new org.apache.poi.ss.usermodel.DataFormatter(Locale.ROOT), c);
 	}
 
 	/** "40", "40.0" and " 40 " all read as 40; "40.5" or text is refused. */
@@ -144,22 +143,18 @@ public class ProjectBatchUploadService {
 		ParseResult pr = new ParseResult();
 
 		try (Workbook wb = new XSSFWorkbook(file.getInputStream())) {
-			Sheet sheet = wb.getSheetAt(0);
-			if (sheet == null) {
-				pr.error = "Excel file has no sheets.";
-				return pr;
-			}
-
+			// Every tab that has the columns is read; other tabs (notes, lists) are passed over.
+			Set<String> seenTriples = new HashSet<>(); // duplicates within the FILE (same project+task+subtask)
+			String lacking = null;
+			boolean any = false;
+			for (Sheet sheet : wb) {
 			Row header = sheet.getRow(0);
-			if (header == null) {
-				pr.error = "Missing header row.";
-				return pr;
-			}
+			if (header == null) continue;
+			String where = sheet.getSheetName() + ", row ";
 
 			Map<String, Integer> colIdx = new HashMap<>();
 			for (Cell c : header) {
-				c.setCellType(CellType.STRING);
-				colIdx.put(c.getStringCellValue().trim(), c.getColumnIndex());
+				colIdx.put(SheetGrid.text(new org.apache.poi.ss.usermodel.DataFormatter(Locale.ROOT), c), c.getColumnIndex());
 			}
 
 			List<String> required = List.of("ClientID", "ProjectID", "ProjectName", "Office", "ServiceLine",
@@ -170,12 +165,11 @@ public class ProjectBatchUploadService {
 				if (!colIdx.containsKey(req))
 					missing.add(req);
 			if (!missing.isEmpty()) {
-				pr.error = "Missing required column(s): " + String.join(", ", missing);
-				return pr;
+				if (lacking == null) lacking = String.join(", ", missing);
+				continue;
 			}
+			any = true;
 
-			// detect duplicates within the FILE (same project+task+subtask)
-			Set<String> seenTriples = new HashSet<>();
 
 			for (int i = 1; i <= sheet.getLastRowNum(); i++) {
 				Row row = sheet.getRow(i);
@@ -204,13 +198,14 @@ public class ProjectBatchUploadService {
 				}
 
 				if (projectCode.isEmpty() || projectName.isEmpty() || clientIdStr.isEmpty()) {
-					pr.error = "Row " + (i + 1) + ": ProjectCode/Name/ClientId cannot be empty.";
+					pr.error = where + (i + 1) + ": ProjectCode/Name/ClientId cannot be empty.";
 					return pr;
 				}
 
 				// check client exists (read-only)
-				if (clientRepository.findByClientCode(clientIdStr).isEmpty()) {
-					pr.error = "Row " + (i + 1) + ": no Client with ID " + clientIdStr;
+				var known = clientRepository.findByClientCode(clientIdStr);
+				if (known.isEmpty() || (clientRepository.existsByListedTrue() && !known.get().isListed())) {
+					pr.error = where + (i + 1) + ": no Client with ID " + clientIdStr + " on the client list";
 					return pr;
 				}
 
@@ -220,11 +215,11 @@ public class ProjectBatchUploadService {
 					subtaskProd = wholeNumber(subtaskProductivity);
 					upperBoundProd = wholeNumber(subtaskUpperBoundProductivity);
 				} catch (NumberFormatException | ArithmeticException e) {
-					pr.error = "Row " + (i + 1) + ": Productivity and Upper Bound must be integers.";
+					pr.error = where + (i + 1) + ": Productivity and Upper Bound must be integers.";
 					return pr;
 				}
 				if (upperBoundProd <= subtaskProd) {
-					pr.error = "Row " + (i + 1)
+					pr.error = where + (i + 1)
 							+ ": Upper bound productivity must be greater than subtask productivity.";
 					return pr;
 				}
@@ -232,20 +227,20 @@ public class ProjectBatchUploadService {
 				// parse enums (fail if unknown)
 				Office office = safeEnum(Office.class, officeStr, null);
 				if (office == null) {
-					pr.error = "Row " + (i + 1) + ": Invalid Office: " + officeStr;
+					pr.error = where + (i + 1) + ": Invalid Office: " + officeStr;
 					return pr;
 				}
 
 				ServiceLine serviceLine = safeEnum(ServiceLine.class, serviceLineStr, null);
 				if (serviceLine == null) {
-					pr.error = "Row " + (i + 1) + ": Invalid ServiceLine: " + serviceLineStr;
+					pr.error = where + (i + 1) + ": Invalid ServiceLine: " + serviceLineStr;
 					return pr;
 				}
 
 				SubTaskStatus projStatus = safeEnum(SubTaskStatus.class, statusStr, SubTaskStatus.OPEN);
 				UnitType unitType = safeEnum(UnitType.class, subtaskUnitType, null);
 				if (unitType == null) {
-					pr.error = "Row " + (i + 1) + ": Invalid SubtaskUnitType: " + subtaskUnitType;
+					pr.error = where + (i + 1) + ": Invalid SubtaskUnitType: " + subtaskUnitType;
 					return pr;
 				}
 
@@ -254,14 +249,14 @@ public class ProjectBatchUploadService {
 				// dup within file
 				String triple = projectCode + "|" + taskName + "|" + subtaskName;
 				if (!seenTriples.add(triple)) {
-					pr.error = "Row " + (i + 1) + ": duplicate Project/Task/Subtask in file: " + triple;
+					pr.error = where + (i + 1) + ": duplicate Project/Task/Subtask in file: " + triple;
 					return pr;
 				}
 
 				// check task already exists in DB for that project
 				List<Task> tasks = projectRepository.findTasksByProjectCodeAndTaskName(projectCode, taskName);
 				if (!tasks.isEmpty()) {
-					pr.error = "Row " + (i + 1) + ": Task '" + taskName + "' already exists in project " + projectCode;
+					pr.error = where + (i + 1) + ": Task '" + taskName + "' already exists in project " + projectCode;
 					return pr;
 				}
 
@@ -282,6 +277,8 @@ public class ProjectBatchUploadService {
 
 				pr.rows.add(plan);
 			}
+			}
+			if (!any) pr.error = lacking == null ? "Missing header row." : "Missing required column(s): " + lacking;
 		} catch (IOException e) {
 			pr.error = "Failed to read Excel file: " + e.getMessage();
 		}

@@ -76,8 +76,9 @@ public class ProjectManagerController {
 	private ddd.wave.service.TeamDashboard teamDashboard;
 
 	@GetMapping("/project-manager/panel")
-	public String projectManagerPanel(org.springframework.security.core.Authentication auth, org.springframework.ui.Model model) {
-		model.addAttribute("team", teamDashboard.build(auth));
+	public String projectManagerPanel(org.springframework.security.core.Authentication auth,
+			@org.springframework.web.bind.annotation.ModelAttribute("dashFilter") ddd.wave.service.TeamDashboard.Filter filter, org.springframework.ui.Model model) {
+		model.addAttribute("team", teamDashboard.build(auth, filter));
 
 		return "project-manager-panel";
 	}
@@ -195,7 +196,7 @@ public class ProjectManagerController {
 		// Kick off your background job (service should accept many IDs now)
 		// Example: String jobId = reportService.startBulkSubtaskReport(subtaskIds,
 		// startDate, endDate);
-		String jobId = allSubtasksFullReportGeneratorService.startBulkSubtaskReport(subtaskIds, startDate, endDate);
+		String jobId = allSubtasksFullReportGeneratorService.startBulkSubtaskReport(subtaskIds, startDate, endDate, reportScope.projectLimit(auth));
 
 		return ResponseEntity.ok(Map.of("jobId", jobId));
 	}
@@ -236,7 +237,7 @@ public class ProjectManagerController {
 			return ResponseEntity.badRequest().body(Map.of("error", "End date cannot be before start date."));
 		}
 
-		String jobId = allSubtasksSummaryReportGeneratorService.startBulkSummaryReport(subtaskIds, startDate, endDate);
+		String jobId = allSubtasksSummaryReportGeneratorService.startBulkSummaryReport(subtaskIds, startDate, endDate, reportScope.projectLimit(auth));
 		return ResponseEntity.ok(Map.of("jobId", jobId));
 	}
 

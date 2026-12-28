@@ -9,7 +9,7 @@
   <link rel="stylesheet" th:href="@{/css/wave-base.css}">
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
   <link rel="stylesheet" href="/vendor/tom-select/tom-select.bootstrap5.min.css">
-  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+  <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
   <style>
     .sa-kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:1rem; margin-bottom:1.5rem; }
     .sa-kpi { background:#fff; border:1px solid var(--w-line); border-radius:14px; padding:1rem 1.15rem; box-shadow:0 1px 3px rgba(16,24,40,.05); }
@@ -35,6 +35,7 @@
     .sa-pct .sa-bar { flex:1; margin:0; }
     .sa-periods .btn { border-radius:999px !important; margin-right:.3rem; }
   </style>
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
   <div class="container-fluid" style="padding: 0;">

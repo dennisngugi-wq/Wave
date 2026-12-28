@@ -12,7 +12,8 @@
     <link rel="stylesheet" th:href="@{/css/wave-base.css}">
     
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 
 <body>
@@ -30,25 +31,26 @@
                 <!-- Hidden ID field -->
                 <input type="hidden" th:field="*{id}" />
 
-                <div class="mb-3">
+                <div class="mb-3" data-section="Task" data-hint="Which project it belongs to and who manages it.">
                     <label for="taskName" class="form-label">Task Name</label>
-                    <select th:field="*{taskName}" class="form-select" id="taskName" data-create>
-                        <option value="" disabled selected>-- Select Task Name --</option>
-                        <option th:if="${taskForm.taskName != null and !#strings.isEmpty(taskForm.taskName) and !taskNames.![name].contains(taskForm.taskName)}" th:value="*{taskName}" th:text="*{taskName}"></option>
-                        <option th:each="tn : ${taskNames}" th:value="${tn.name}" th:text="${tn.name}"></option>
-                    </select>
+                    <input type="text" th:field="*{taskName}" class="form-control" id="taskName" maxlength="255" autocomplete="off" placeholder="Name of the new task">
                 </div>
 
-                <div class="mb-3">
+                <div class="mb-3" th:if="${fixedProject == null}" data-section="Task" data-hint="Which project it belongs to and who manages it.">
                     <label for="projectSelect" class="form-label">Select Project</label>
                     <select th:field="*{projectId}" class="form-select" id="projectSelect">
                         <option value="" disabled selected>-- Select Project --</option>
                         <option th:each="project : ${projects}" th:value="${project.id}"
-                            th:text="${project.projectCode + ' · ' + project.projectName + ' (' + project.client.clientName + ')'}"></option>
+                            th:text="${project.projectName + ' (' + project.client.clientName + ')'}"></option>
                     </select>
                 </div>
+                <div class="mb-3" th:if="${fixedProject != null}" data-section="Task" data-hint="Which project it belongs to and who manages it.">
+                    <input type="hidden" name="projectId" th:value="${fixedProject.id}">
+                    <span class="form-label d-block">Project</span>
+                    <b th:text="${fixedProject.projectName}">Project</b>
+                </div>
 
-                <div class="mb-3">
+                <div class="mb-3" data-section="Task" data-hint="Which project it belongs to and who manages it.">
                     <label for="taskOffice" class="form-label">Office</label>
                     <select th:field="*{office}" id="taskOffice" class="form-select" data-no-search>
                         <option value="">Same as the project</option>
@@ -59,12 +61,39 @@
                     </select>
                     <div class="form-text">Admins, managers and supervisors of this office see the task, its people and its reports.</div>
                 </div>
-                <div class="mb-3">
+                <div class="mb-3" data-section="Task" data-hint="Which project it belongs to and who manages it.">
                     <label for="pmSelect" class="form-label">Assign Project Manager(s)</label>
                     <select th:field="*{managerIds}" id="pmSelect" class="form-select" multiple>
                         <option th:each="pm : ${projectManagers}" th:if="${!pm.archived}" th:value="${pm.id}"
                             th:text="${pm.fullName} +' ('+ ${pm.email} +')'"></option>
                     </select>
+                </div>
+
+                <div class="mb-3 pf-wide" id="subtaskRows" th:if="${edit == null}" data-section="Subtasks" data-hint="Set them up now; target is 0 when there is none.">
+                    <div class="st-list"></div>
+                    <button type="button" class="btn btn-sm btn-outline-primary st-add"><i class="fas fa-plus me-1"></i> Add subtask</button>
+                    <template>
+                        <fieldset class="st-row border rounded-3 p-3 mb-3">
+                            <div class="row g-2">
+                                <div class="col-md-12"><label class="form-label">Subtask</label>
+                                    <input type="text" name="subtasks[__i__].subtaskName" class="form-control" maxlength="255" autocomplete="off" placeholder="Name of the subtask"></div>
+                                <div class="col-md-4"><label class="form-label">Unit Type</label>
+                                    <select name="subtasks[__i__].unitType" class="form-select">
+                                        <option value="" disabled selected>-- Select unit type --</option>
+                                        <option th:each="type : ${unitTypes}" th:value="${type}" th:text="${type}"></option>
+                                    </select></div>
+                                <div class="col-md-4"><label class="form-label">Target per hour</label>
+                                    <input type="number" min="0" value="0" name="subtasks[__i__].targetProductivity" class="form-control"></div>
+                                <div class="col-md-4"><label class="form-label">Upper bound</label>
+                                    <input type="number" min="0" value="0" name="subtasks[__i__].upperBoundProductivity" class="form-control"></div>
+                                <div class="col-md-12"><label class="form-label">Supervisor(s)</label>
+                                    <select name="subtasks[__i__].supervisorIds" class="form-select" multiple>
+                                        <option th:each="sv : ${supervisors}" th:if="${!sv.archived}" th:value="${sv.id}" th:text="${sv.fullName} + ' (' + ${sv.email} + ')'"></option>
+                                    </select></div>
+                            </div>
+                            <button type="button" class="btn btn-link btn-sm text-danger p-0 mt-2 st-remove">Remove</button>
+                        </fieldset>
+                    </template>
                 </div>
 
                 <button type="submit" class="btn btn-custom text-white">

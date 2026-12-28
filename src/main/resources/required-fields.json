@@ -1,15 +1,6 @@
 {
-  "/admin/add-client": [
-    {
-      "name": "clientCode",
-      "label": "Client ID"
-    }
-  ],
+  "/admin/add-client": [],
   "/admin/add-project": [
-    {
-      "name": "projectCode",
-      "label": "Project ID"
-    },
     {
       "name": "projectName",
       "label": "Project Name"
@@ -49,6 +40,10 @@
     {
       "name": "unitType",
       "label": "Unit Type"
+    },
+    {
+      "name": "targetProductivity",
+      "label": "Target Productivity"
     },
     {
       "name": "subTaskStatus",

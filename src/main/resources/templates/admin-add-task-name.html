@@ -11,7 +11,8 @@
         .form-wrapper { background: #fff; border-radius: 1rem; padding: 2rem; margin: 2rem auto; max-width: 500px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
     </style>
   <link rel="stylesheet" th:href="@{/css/wave-ui.css}">
-<link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+<link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+  <th:block th:replace="~{fragments/styles :: shell}"></th:block>
 </head>
 <body>
     <div class="container" style="padding:0;">

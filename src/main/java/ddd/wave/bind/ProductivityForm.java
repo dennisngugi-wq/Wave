@@ -54,10 +54,13 @@ public class ProductivityForm {
 	}
 	private boolean nightShift; // "Shift ends the next day": the date given is the end date
 	private boolean continuesPrev; // after-midnight part, counted under the day the shift started
+	private boolean sameShift; // the timer's "Night shift" box: the same, for timed entries
 	private String typingPractice; // HH:mm
 
 	public boolean isNightShift() { return nightShift; }
 	public void setNightShift(boolean nightShift) { this.nightShift = nightShift; }
+	public boolean isSameShift() { return sameShift; }
+	public void setSameShift(boolean sameShift) { this.sameShift = sameShift; }
 	public boolean isContinuesPrev() { return continuesPrev; }
 	public void setContinuesPrev(boolean continuesPrev) { this.continuesPrev = continuesPrev; }
 	public String getTypingPractice() { return typingPractice; }

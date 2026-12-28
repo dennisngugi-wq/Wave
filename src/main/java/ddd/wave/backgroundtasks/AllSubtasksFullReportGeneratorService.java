@@ -36,23 +36,26 @@ public class AllSubtasksFullReportGeneratorService {
     // --- simple in-memory job store ---
     private static final class JobInfo {
         volatile String status; // PENDING | PROCESSING | DONE | FAILED
+        volatile int found; // entries that went into the file
         String errorMessage;
         File resultFile;
         LocalDate startDate;
         LocalDate endDate;
         List<Long> subtaskIds;
+        java.util.Set<Long> projects;
         LocalDateTime createdAt = LocalDateTime.now();
         LocalDateTime completedAt;
     }
     private final Map<String, JobInfo> jobs = new ConcurrentHashMap<>();
 
-    public String startBulkSubtaskReport(List<Long> subtaskIds, LocalDate startDate, LocalDate endDate) {
+    public String startBulkSubtaskReport(List<Long> subtaskIds, LocalDate startDate, LocalDate endDate, java.util.Set<Long> projects) {
         String jobId = UUID.randomUUID().toString();
         JobInfo info = new JobInfo();
         info.status = "PENDING";
         info.startDate = startDate;
         info.endDate = endDate;
         info.subtaskIds = new ArrayList<>(subtaskIds);
+        info.projects = projects;
         jobs.put(jobId, info);
 
         // fire & forget
@@ -67,6 +70,7 @@ public class AllSubtasksFullReportGeneratorService {
         }
         Map<String, Object> resp = new LinkedHashMap<>();
         resp.put("status", info.status);
+        if ("DONE".equals(info.status)) resp.put("empty", info.found == 0);
         if (info.errorMessage != null) resp.put("errorMessage", info.errorMessage);
         return resp;
     }
@@ -108,27 +112,28 @@ public class AllSubtasksFullReportGeneratorService {
 
             // Header
             Row header = sheet.createRow(rowIdx++);
-            header.createCell(0).setCellValue("Project Name");
-            header.createCell(1).setCellValue("Task Name");
-            header.createCell(2).setCellValue("Subtask Name");
-            header.createCell(3).setCellValue("Staff ID");
-            header.createCell(4).setCellValue("Employee Name");
-            header.createCell(5).setCellValue("Supervisor Name(s)");
-            header.createCell(6).setCellValue("Date");
-            header.createCell(7).setCellValue("Start Time");
-            header.createCell(8).setCellValue("End Time");
-            header.createCell(9).setCellValue("Expected Target (Units/Hour)");
-            header.createCell(10).setCellValue("Total Units Completed");
-            header.createCell(11).setCellValue("Total Duration (Hours)");
-            header.createCell(12).setCellValue("Average Units/Hour Attained");
-            header.createCell(13).setCellValue("Percentage Variance");
-            header.createCell(14).setCellValue("Remark Notes");
-            header.createCell(15).setCellValue("Breaks");
-            header.createCell(16).setCellValue("Entry Type");
-			header.createCell(17).setCellValue("Typing Practice");
-			header.createCell(18).setCellValue("Night Shift");
-			header.createCell(19).setCellValue("Late Entry");
-			header.createCell(20).setCellValue("Late Reason");
+            header.createCell(0).setCellValue("Project ID");
+            header.createCell(1).setCellValue("Project Name");
+            header.createCell(2).setCellValue("Task Name");
+            header.createCell(3).setCellValue("Subtask Name");
+            header.createCell(4).setCellValue("Staff ID");
+            header.createCell(5).setCellValue("Employee Name");
+            header.createCell(6).setCellValue("Supervisor Name(s)");
+            header.createCell(7).setCellValue("Date");
+            header.createCell(8).setCellValue("Start Time");
+            header.createCell(9).setCellValue("End Time");
+            header.createCell(10).setCellValue("Expected Target (Units/Hour)");
+            header.createCell(11).setCellValue("Total Units Completed");
+            header.createCell(12).setCellValue("Total Duration (Hours)");
+            header.createCell(13).setCellValue("Average Units/Hour Attained");
+            header.createCell(14).setCellValue("Percentage Variance");
+            header.createCell(15).setCellValue("Remark Notes");
+            header.createCell(16).setCellValue("Breaks");
+            header.createCell(17).setCellValue("Entry Type");
+			header.createCell(18).setCellValue("Typing Practice");
+			header.createCell(19).setCellValue("Night Shift");
+			header.createCell(20).setCellValue("Late Entry");
+			header.createCell(21).setCellValue("Late Reason");
 
             // Reusable helpers
             java.util.function.Function<List<String>, String> firstStr =
@@ -140,7 +145,6 @@ public class AllSubtasksFullReportGeneratorService {
                 Subtask subtask = subtaskRepo.findByIdWithEmployees(subtaskId)
                         .orElseThrow(() -> new RuntimeException("Subtask not found: " + subtaskId));
 
-                String projectName = firstStr.apply(subtask.getProjectNames());
                 String taskName0   = firstStr.apply(subtask.getTaskNames());
 
                 // join all supervisors for this subtask
@@ -148,11 +152,11 @@ public class AllSubtasksFullReportGeneratorService {
                 for (Supervisor s : subtask.getSupervisors()) supNames.add(s.getFullName());
                 String joinedSupervisorNames = String.join(", ", supNames);
 
-                for (Employee employee : subtask.getEmployees()) {
+                for (Employee employee : ReportPeople.of(productivityRepo, subtask, job.startDate, job.endDate, job.projects)) {
                     // Pull productivity for THIS employee + THIS (affected) subtask within date range
                     List<Productivity> records =
-                        productivityRepo.findByEmployeeIdAndAffectedSubtaskIdAndDateBetween(
-                            employee.getId(), subtask.getId(), job.startDate, job.endDate);
+                        ReportPeople.entries(productivityRepo, employee, subtask, job.startDate, job.endDate, job.projects);
+                    job.found += records.size();
 
                     // Sort to make variance meaningful (by date then startTime)
                     records.sort(Comparator
@@ -162,6 +166,7 @@ public class AllSubtasksFullReportGeneratorService {
                     double prevUnitsPerHour = 0.0;
 
                     for (Productivity p : records) {
+                        String[] project = ReportProjects.of(subtask, java.util.List.of(p));
                         Row row = sheet.createRow(rowIdx++);
 
                         // duration in hours (allow fractional)
@@ -180,27 +185,28 @@ public class AllSubtasksFullReportGeneratorService {
                                 : 0.0;
                         prevUnitsPerHour = unitsPerHour;
 
-                        row.createCell(0).setCellValue(nz(projectName));
-                        row.createCell(1).setCellValue(nz(taskName != null ? taskName : taskName0));
-                        row.createCell(2).setCellValue(nz(subName));
-                        row.createCell(3).setCellValue(nz(employee.getUsername()));
-                        row.createCell(4).setCellValue(nz(employee.getFullName()));
-                        row.createCell(5).setCellValue(nz(joinedSupervisorNames));
-                        row.createCell(6).setCellValue(p.getDate() != null ? p.getDate().toString() : "");
-                        row.createCell(7).setCellValue(p.getStartTime() != null ? p.getStartTime().toString() : "");
-                        row.createCell(8).setCellValue(p.getEndTime() != null ? p.getEndTime().toString() : "");
-                        row.createCell(9).setCellValue(expected);
-                        row.createCell(10).setCellValue(p.getUnitsCompleted());
-                        row.createCell(11).setCellValue(hours);
-                        row.createCell(12).setCellValue(round2(unitsPerHour));
-                        row.createCell(13).setCellValue(round2(variancePct));
-                        row.createCell(14).setCellValue(nz(p.getNotes()));
-                        row.createCell(15).setCellValue(p.getBreaksShown());
-                        row.createCell(16).setCellValue(p.getEntryType());
-				row.createCell(17).setCellValue(p.getTypingPracticeText());
-				row.createCell(18).setCellValue(p.isNightShift() ? "Yes" : "No");
-				row.createCell(19).setCellValue(p.isLate() ? "Yes (" + p.getDaysLate() + (p.getDaysLate() == 1 ? " day" : " days") + ")" : "No");
-				row.createCell(20).setCellValue(p.getLateReason() == null ? "" : p.getLateReason());
+                        row.createCell(0).setCellValue(project[0]);
+                        row.createCell(1).setCellValue(project[1]);
+                        row.createCell(2).setCellValue(nz(taskName != null ? taskName : taskName0));
+                        row.createCell(3).setCellValue(nz(subName));
+                        row.createCell(4).setCellValue(nz(employee.getUsername()));
+                        row.createCell(5).setCellValue(nz(employee.getFullName()));
+                        row.createCell(6).setCellValue(nz(joinedSupervisorNames));
+                        row.createCell(7).setCellValue(p.getDate() != null ? p.getDate().toString() : "");
+                        row.createCell(8).setCellValue(p.getStartTime() != null ? p.getStartTime().toString() : "");
+                        row.createCell(9).setCellValue(p.getEndTime() != null ? p.getEndTime().toString() : "");
+                        row.createCell(10).setCellValue(expected);
+                        row.createCell(11).setCellValue(p.getUnitsCompleted());
+                        row.createCell(12).setCellValue(hours);
+                        row.createCell(13).setCellValue(round2(unitsPerHour));
+                        row.createCell(14).setCellValue(round2(variancePct));
+                        row.createCell(15).setCellValue(nz(p.getNotes()));
+                        row.createCell(16).setCellValue(p.getBreaksShown());
+                        row.createCell(17).setCellValue(p.getEntryType());
+				row.createCell(18).setCellValue(p.getTypingPracticeText());
+				row.createCell(19).setCellValue(p.isNightShift() ? "Yes" : "No");
+				row.createCell(20).setCellValue(p.isLate() ? "Yes (" + p.getDaysLate() + (p.getDaysLate() == 1 ? " day" : " days") + ")" : "No");
+				row.createCell(21).setCellValue(p.getLateReason() == null ? "" : p.getLateReason());
                     }
                 }
             }

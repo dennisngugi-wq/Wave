@@ -69,7 +69,7 @@ public class ReportScope {
 		String label;
 		Office office = users.findByUsername(auth.getName()).map(User::getOffice).orElse(null);
 		if (has(auth, "ROLE_SUPERADMIN") || has(auth, "ROLE_MANAGER") || has(auth, "ROLE_ADMIN")) {
-			boolean superAdmin = has(auth, "ROLE_SUPERADMIN");
+			boolean superAdmin = has(auth, "ROLE_SUPERADMIN") || has(auth, "ROLE_SOLUTIONS");
 			Office only = superAdmin ? null : (has(auth, "ROLE_ADMIN") ? office : null);
 			everyOffice = only == null;
 			label = everyOffice ? "All offices" : only.name();
@@ -97,7 +97,7 @@ public class ReportScope {
 			if (s.getSubTaskStatus() == SubTaskStatus.CLOSED) continue;
 			if (!seen.add(w.project().getId() + "/" + w.task().getId() + "/" + s.getId())) continue;
 			rows.add(new SubtaskRow(s.getId(), name(s.getSubtaskName()), w.project().getProjectCode(),
-					w.project().getProjectName(), w.task().getId(), name(w.task().getTaskName())));
+					w.project().getBareName(), w.task().getId(), name(w.task().getTaskName())));
 		}
 		rows.sort(Comparator.comparing(SubtaskRow::projectName, byText).thenComparing(SubtaskRow::projectCode, byText)
 				.thenComparing(SubtaskRow::taskName, byText).thenComparing(SubtaskRow::subtaskName, byText));
@@ -147,6 +147,13 @@ public class ReportScope {
 	public List<Long> allowedOnly(Authentication auth, List<Long> ids) {
 		Set<Long> ok = layoutFor(auth).allowed();
 		return ids == null ? List.of() : ids.stream().filter(ok::contains).distinct().toList();
+	}
+
+	/** The projects whose entries this person may see in a report; null means all of them. */
+	public Set<Long> projectLimit(Authentication auth) {
+		Layout layout = layoutFor(auth);
+		return layout.everyOffice() ? null
+				: layout.work().stream().map(w -> w.project().getId()).collect(java.util.stream.Collectors.toSet());
 	}
 
 	private static String name(String s) {

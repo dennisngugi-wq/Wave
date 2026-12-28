@@ -1,0 +1,4 @@
+# Inside the server { } block that proxies to WAVE. Copy 502.html and 503.html to /var/www/wave-errors/.
+error_page 502 504 /_errors/502.html;
+error_page 503 /_errors/503.html;
+location /_errors/ { alias /var/www/wave-errors/; internal; }
